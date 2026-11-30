@@ -18,6 +18,10 @@ return [
     'users.index.title' => 'Seznam uživatelů',
     'users.show.description' => 'Interaktivní informace o uživateli s připojenými identitami.',
     'users.show.title' => 'Detail uživatele',
+    'instances.members.title' => 'Členové',
+    'instances.members.description' => 'Kdo je členem a v jaké roli, kdo žádá o přidání a kdo je pozván.',
+    'instances.invitation.title' => 'Pozvánka',
+    'instances.invitation.description' => 'Přijetím pozvánky se stanete členem.',
 
     'role-list.title' => 'Role a oprávnění',
     'role-list.short-title' => 'Role',

@@ -11,14 +11,19 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use InternetGuru\LaravelUser\Http\Middleware\KeepRememberedSignIn;
 use InternetGuru\LaravelUser\Models\User;
+use InternetGuru\LaravelUser\Models\UserInstanceRole;
+use InternetGuru\LaravelUser\Policies\UserInstancePolicy;
 use InternetGuru\LaravelUser\Policies\UserPolicy;
 use InternetGuru\LaravelUser\SocialiteProviders\SeznamProvider;
+use InternetGuru\LaravelUser\Support\InstanceContext;
+use InternetGuru\LaravelUser\Support\Instances;
 
 class LaravelUserServiceProvider extends ServiceProvider
 {
     public function register()
     {
-        //
+        // Scoped, so what a request learned about instances never reaches the next one under Octane
+        $this->app->scoped(InstanceContext::class);
     }
 
     /**
@@ -45,6 +50,12 @@ class LaravelUserServiceProvider extends ServiceProvider
 
         // register UserPolicy
         Gate::policy(User::class, UserPolicy::class);
+
+        // Instance roles are opt-in: without the flag an application gets no routes and no policy
+        if (Instances::enabled()) {
+            Route::middleware('web')->group(__DIR__ . '/../routes/instances.php');
+            Gate::policy(UserInstanceRole::class, UserInstancePolicy::class);
+        }
 
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
 

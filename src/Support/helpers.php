@@ -2,7 +2,9 @@
 
 use Carbon\Carbon;
 use InternetGuru\LaravelCommon\Contracts\HasLabel;
+use InternetGuru\LaravelCommon\View\Components\Label;
 use InternetGuru\LaravelUser\Models\User;
+use InternetGuru\LaravelUser\Support\Instances;
 
 /**
  * @param  User  $user
@@ -58,6 +60,29 @@ function formatUserRoleLabel($role): string
 function formatUserRoleLabelSlim($role): string
 {
     return $role instanceof HasLabel ? $role->toLabelHtml(slim: true) : formatUserRole($role);
+}
+
+/**
+ * A role held in an instance as a label: the color and icon of the role, under the name the
+ * application gives it there.
+ *
+ * @param  mixed  $role
+ */
+function formatInstanceRoleLabel($role, bool $slim = false): string
+{
+    $name = Instances::roleLabel($role);
+
+    if (! $role instanceof HasLabel || ! $role instanceof UnitEnum) {
+        return e($name);
+    }
+
+    return Label::html(
+        $name,
+        group: $role::class,
+        key: $role->name,
+        icon: method_exists($role, 'icon') ? 'fa-solid fa-fw ' . $role->icon() : null,
+        slim: $slim,
+    );
 }
 
 /**

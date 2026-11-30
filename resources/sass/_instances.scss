@@ -1,0 +1,62 @@
+// The members screen: members, requests to join and invitations as rows of who, what and actions
+.instance-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.instance-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacer * 0.5 $spacer;
+    padding: $spacer * 0.75 0;
+
+    & + & {
+        border-top: thin solid $border-color;
+    }
+    form {
+        margin: 0;
+    }
+    .btn-link {
+        padding: 0;
+        font-weight: normal;
+    }
+}
+.instance-list-who {
+    flex: 1 1 14em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.instance-list-email {
+    display: block;
+}
+.instance-list-role {
+    flex: 0 1 auto;
+}
+.instance-list-actions {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacer * 0.5 $spacer;
+
+    .input-group {
+        flex-wrap: nowrap;
+        min-width: 14em;
+    }
+}
+.instance-invitation-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacer * 0.5;
+    margin-top: $spacer;
+    padding: $spacer;
+    border: thin solid $border-color;
+    border-radius: $border-radius;
+
+    code {
+        overflow-wrap: anywhere;
+        font-size: 1em;
+    }
+}

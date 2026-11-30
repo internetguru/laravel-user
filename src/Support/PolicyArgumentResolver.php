@@ -4,6 +4,7 @@ namespace InternetGuru\LaravelUser\Support;
 
 use App\Models\User;
 use BackedEnum;
+use Illuminate\Database\Eloquent\Model;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Models\User as BaseUser;
 use ReflectionNamedType;
@@ -22,6 +23,35 @@ use ReflectionParameter;
  */
 class PolicyArgumentResolver
 {
+    protected bool $inInstance = false;
+
+    /** @var Role|null */
+    protected ?BackedEnum $instanceRole = null;
+
+    /**
+     * The same resolver for what a role may do inside an instance.
+     *
+     * Its accounts keep the lowest role in the application and hold the given role in every
+     * instance, or none for someone who is not a member, and a parameter typed as an instance
+     * model gets an unsaved sample. An application resolver building its own models hangs them
+     * on such a sample, e.g. an offer of a venue of a new restaurant.
+     *
+     * @param  Role|null  $instanceRole
+     */
+    public function inInstance(?BackedEnum $instanceRole): static
+    {
+        $resolver = clone $this;
+        $resolver->inInstance = true;
+        $resolver->instanceRole = $instanceRole;
+
+        return $resolver;
+    }
+
+    public function isInInstance(): bool
+    {
+        return $this->inInstance;
+    }
+
     /**
      * A null role stands for a signed-out visitor, so every account argument becomes null and
      * an ability insisting on a real account drops out of the summary on its own.
@@ -44,6 +74,10 @@ class PolicyArgumentResolver
 
         if ($name === User::roles()) {
             return $this->lowestRole();
+        }
+
+        if ($this->inInstance && ($instance = $this->instance($name)) !== null) {
+            return $instance;
         }
 
         return match ($name) {
@@ -71,7 +105,28 @@ class PolicyArgumentResolver
         $user->name = $role->translation();
         $user->role = $role;
 
+        if ($this->inInstance) {
+            // Held in memory only: the sample is never stored, so its role is never read from the database either
+            app(InstanceContext::class)->assume($user, $this->instanceRole);
+            $user->name = $this->instanceRole === null ? $user->name : Instances::roleLabel($this->instanceRole);
+        }
+
         return $user;
+    }
+
+    /**
+     * An unsaved sample of the instance model a parameter asks for, or of the first declared one
+     * for a parameter typed as any model.
+     */
+    protected function instance(string $type): ?Model
+    {
+        foreach (Instances::models() as $class) {
+            if (is_a($class, $type, true)) {
+                return new $class;
+            }
+        }
+
+        return null;
     }
 
     /**

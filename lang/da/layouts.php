@@ -18,6 +18,10 @@ return [
     'users.index.title' => 'Brugerliste',
     'users.show.description' => 'Interaktive brugeroplysninger med tilknyttede identiteter.',
     'users.show.title' => 'Brugerdetaljer',
+    'instances.members.title' => 'Medlemmer',
+    'instances.members.description' => 'Hvem der er medlem og i hvilken rolle, hvem der anmoder om medlemskab, og hvem der er inviteret.',
+    'instances.invitation.title' => 'Invitation',
+    'instances.invitation.description' => 'Acceptér invitationen for at blive medlem.',
 
     'role-list.title' => 'Roller og rettigheder',
     'role-list.short-title' => 'Roller',

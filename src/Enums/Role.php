@@ -48,6 +48,21 @@ enum Role: string implements HasLabel
         };
     }
 
+    /**
+     * The name of the role held in one instance of the application, which an application words
+     * for its domain without renaming the roles above.
+     */
+    public function instanceTranslation(): string
+    {
+        return match ($this) {
+            self::CUSTOMER => __('ig-user::user.instance-roles.customer'),
+            self::OPERATOR => __('ig-user::user.instance-roles.operator'),
+            self::SUPERVISOR => __('ig-user::user.instance-roles.supervisor'),
+            self::MANAGER => __('ig-user::user.instance-roles.manager'),
+            self::ADMIN => __('ig-user::user.instance-roles.admin'),
+        };
+    }
+
     public function label(): string
     {
         return $this->translation();

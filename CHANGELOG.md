@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Roles held in one instance of the application, such as a restaurant or a team, turned on with `AUTH_INSTANCES_ENABLED` and off by default: the `HasInstanceRoles` trait (`instanceRole()`, `isManagerPlusIn()` and others) for the `User`, `HasInstanceMembers` for the instance model listed in `ig-user.instance_models`, and the `InstanceMemberships` service for every change of members.
+- People join an instance by a one-time invitation link, e-mailed to any address and capped at `SUPERVISOR` by default, or by asking to join with `<x-ig-user::instance-request>`, which a manager of the instance confirms.
+- The members screen `<x-ig-user::instance-members>` (route `instances.members.index`) with roles, requests to join and invitations, guarded by `UserInstancePolicy`; the last manager of an instance always stays.
+- The `InstanceMemberAdded` and `InstanceMemberRemoved` events.
+- Instance roles are named by `ig-user::user.instance-roles.*`, apart from the roles of the whole application, and `/role-list` shows what each of them may do in an instance.
+- `UserTests::registerInstances()` with the shared tests of instance roles.
+
 ## [9.22.0] - 2026-12-01
 
 _Stable release based on [9.22.0-rc.1]._

@@ -12,4 +12,11 @@ return [
     'UserPolicy@setRole' => 'Change user roles',
     'UserPolicy@merge' => 'Merge user accounts',
 
+    'instance-roles.title' => 'Roles in a workspace',
+    'instance-roles.description' => 'What a member may do in one workspace, by the role held there. A role in one workspace gives nothing in another.',
+
+    'UserInstancePolicy@manageMembers' => 'Manage members and their roles',
+    'UserInstancePolicy@invite' => 'Invite new members',
+    'UserInstancePolicy@requestToJoin' => 'Ask to join',
+
 ];

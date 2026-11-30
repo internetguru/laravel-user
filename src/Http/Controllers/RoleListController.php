@@ -15,6 +15,7 @@ class RoleListController extends Controller
             'prefix' => 'ig-user::',
             'props' => [
                 'rolePolicy' => $summary->groupedByRole(),
+                'instanceRolePolicy' => $summary->groupedByInstanceRole(),
                 'summary' => $summary,
             ],
         ]);
