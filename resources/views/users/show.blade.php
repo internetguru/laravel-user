@@ -21,6 +21,8 @@
 >
     @php
         $ownDetail = $user->id == auth()->user()->id;
+        // Where people hold roles in an instance, the account role says nothing to anyone but an administrator
+        $showAccountRole = ! InternetGuru\LaravelUser\Support\Instances::enabled() || auth()->user()->isAdmin();
     @endphp
     <div class="row row-stretched">
         <div class="card col col-centered">
@@ -87,6 +89,7 @@
                         </div>
                     </x-ig::form>
                 </dd>
+                @if ($showAccountRole)
                 {{-- role --}}
                 <dt>
                     @lang('ig-user::user.role')
@@ -115,6 +118,7 @@
                         </div>
                     </x-ig::form>
                 </dd>
+                @endif
             </dl>
             @if ($ownDetail)
                 <div class="text-start">

@@ -4,11 +4,12 @@
     margin: 0;
     padding: 0;
 }
+// On a phone a row is two lines: who, then what and the actions; from a tablet up it is one
 .instance-list-item {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: $spacer * 0.5 $spacer;
+    gap: $spacer * 0.25 $spacer;
     padding: $spacer * 0.75 0;
 
     & + & {
@@ -21,32 +22,55 @@
         padding: 0;
         font-weight: normal;
     }
+    // The form components bring the spacing of a form of their own, which a row has no room for
+    .mt-3 {
+        margin-top: 0 !important;
+    }
 }
 .instance-list-who {
-    flex: 1 1 14em;
+    flex: 1 1 100%;
     min-width: 0;
     overflow-wrap: anywhere;
+
+    @include media-2 {
+        flex-basis: 14em;
+    }
 }
 .instance-list-detail {
-    display: block;
+    margin-left: $spacer * 0.5;
+
+    @include media-2 {
+        display: block;
+        margin-left: 0;
+    }
 }
 .instance-list-role {
     flex: 0 1 auto;
 }
 .instance-list-actions {
     display: flex;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: $spacer * 0.5 $spacer;
 
+    @include media-2 {
+        flex-grow: 0;
+    }
     form {
         display: flex;
-        align-items: flex-end;
+        align-items: center;
         gap: $spacer * 0.5;
     }
+    form:has(.form-floating),
     .form-floating {
-        min-width: 12em;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    @include media-2 {
+        .form-floating {
+            min-width: 12em;
+        }
     }
 }
 .instance-invitation-link {

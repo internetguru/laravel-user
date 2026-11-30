@@ -12,6 +12,7 @@ use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
 use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use InternetGuru\LaravelUser\Notifications\InstanceInvitationNotification;
+use InternetGuru\LaravelUser\Notifications\InstanceRequestNotification;
 use InternetGuru\LaravelUser\Support\Instances;
 use Tests\InstanceTestCase;
 
@@ -45,10 +46,74 @@ class InstanceMembersTest extends InstanceTestCase
             ->assertSee(Instances::route('members.update', $team, ['membership' => $this->membership($team, $supervisor)->id]), false);
     }
 
-    public function test_an_unknown_instance_is_not_found()
+    public function test_a_missing_instance_answers_as_a_foreign_one_to_all_but_administrators()
     {
-        $this->actingAs($this->customer())->get('/instances/team/999/members')->assertNotFound();
-        $this->actingAs($this->customer())->get('/instances/user/1/members')->assertNotFound();
+        $team = $this->team();
+
+        foreach (['/instances/team/999/members', '/instances/user/1/members', Instances::route('members.index', $team)] as $url) {
+            $this->actingAs($this->customer())->get($url)->assertForbidden();
+        }
+        $this->actingAs($this->customer())->post('/instances/team/999/requests')->assertForbidden();
+
+        $this->actingAs(User::factory()->withRole(Role::ADMIN)->create())->get('/instances/team/999/members')->assertNotFound();
+    }
+
+    public function test_a_row_says_the_role_once_and_names_whose_it_is_to_a_screen_reader()
+    {
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+        $supervisor = User::factory()->withRole(Role::CUSTOMER)->create(['name' => 'Vera Novak']);
+        $this->memberships()->add($team, $supervisor, Role::SUPERVISOR);
+
+        $this->actingAs($manager)->get(Instances::route('members.index', $team))
+            ->assertOk()
+            ->assertSee('aria-label="' . __('ig-user::instances.members.role.name', ['name' => 'Vera Novak']) . '"', false)
+            ->assertSee('<label for="instance-member-role-' . $supervisor->id . '">' . __('ig-user::instances.members.role') . '</label>', false)
+            ->assertDontSee('class="instance-list-role"', false);
+    }
+
+    public function test_a_request_to_an_instance_without_a_manager_reaches_the_administrators()
+    {
+        $team = $this->team();
+        $this->member($team, Role::OPERATOR);
+        $admin = User::factory()->withRole(Role::ADMIN)->create();
+        $manager = User::factory()->withRole(Role::MANAGER)->create();
+        $user = $this->customer();
+
+        $this->actingAs($user)->post(Instances::route('requests.store', $team))
+            ->assertSessionHas('success', __('ig-user::instances.request.sent.administrators', ['instance' => 'Corner Bistro']));
+
+        Notification::assertSentTo($admin, InstanceRequestNotification::class);
+        Notification::assertNotSentTo($manager, InstanceRequestNotification::class);
+
+        $request = UserInstanceRequest::query()->forInstance($team)->firstOrFail();
+        $this->actingAs($admin)
+            ->post(Instances::route('requests.approve', $team, ['joinRequest' => $request->id]), ['request_role' => 'operator'])
+            ->assertSessionHas('success');
+        $this->assertSame(Role::OPERATOR, $this->membership($team, $user)->role);
+    }
+
+    public function test_the_account_role_is_shown_only_to_administrators()
+    {
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+        $admin = User::factory()->withRole(Role::ADMIN)->create();
+        $this->app['translator']->addLines(['user.instance-roles.manager' => 'Owner'], 'en', 'ig-user');
+        // Outside a request no middleware shares the validation errors the form fields read
+        view()->share('errors', new ViewErrorBag);
+
+        $this->actingAs($manager)->get(route('users.show', $manager))
+            ->assertOk()
+            ->assertSee('Owner')
+            ->assertDontSee(Role::CUSTOMER->translation())
+            ->assertDontSee('name="role"', false);
+        $this->assertStringNotContainsString(Role::CUSTOMER->translation(), Blade::render('<x-ig-user::user-menu />'));
+
+        $this->actingAs($admin)->get(route('users.show', $manager))
+            ->assertOk()
+            ->assertSee(Role::CUSTOMER->translation())
+            ->assertSee('name="role"', false);
+        $this->assertStringContainsString(Role::ADMIN->translation(), Blade::render('<x-ig-user::user-menu />'));
     }
 
     public function test_a_manager_changes_a_role_and_removes_a_member()

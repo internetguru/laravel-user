@@ -27,7 +27,9 @@ class InstanceRequestController extends Controller
             return back()->withErrors($e->getMessage());
         }
 
-        return back()->with('success', __('ig-user::instances.request.sent', ['instance' => Instances::name($instance)]));
+        $message = $memberships->hasManager($instance) ? 'ig-user::instances.request.sent' : 'ig-user::instances.request.sent.administrators';
+
+        return back()->with('success', __($message, ['instance' => Instances::name($instance)]));
     }
 
     public function approve(Request $request, InstanceMemberships $memberships, string $instanceType, string $instanceKey, string $joinRequest): RedirectResponse

@@ -10,15 +10,19 @@
                         $memberName = (string) $member->user?->name;
                         $own = $actor->is($member->user);
                         $withinReach = in_array($member->role, $assignableRoles, true);
+                        $roleChangeable = $withinReach && count($assignableRoles) > 1;
                     @endphp
                     <li class="instance-list-item" data-testid="instance-member-{{ $member->user_id }}">
                         <div class="instance-list-who">
                             <strong>{{ $memberName }}</strong>{{ $member->user ? getYouSuffix($member->user) : '' }}
                             <span class="instance-list-detail">{{ $member->user?->email }}</span>
                         </div>
-                        <div class="instance-list-role">{!! formatInstanceRoleLabel($member->role) !!}</div>
+                        {{-- The select already says the role --}}
+                        @if (! $roleChangeable)
+                            <div class="instance-list-role">{!! formatInstanceRoleLabel($member->role) !!}</div>
+                        @endif
                         <div class="instance-list-actions">
-                            @if ($withinReach && count($assignableRoles) > 1)
+                            @if ($roleChangeable)
                                 <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('members.update', $instance, ['membership' => $member->id])">
                                     <x-ig::input
                                         type="select"
@@ -26,7 +30,8 @@
                                         :id="'instance-member-role-' . $member->user_id"
                                         :options="$roleOptions($assignableRoles)"
                                         :value="$member->role->value"
-                                    >{{ __('ig-user::instances.members.role', ['name' => $memberName]) }}</x-ig::input>
+                                        :aria-label="__('ig-user::instances.members.role.name', ['name' => $memberName])"
+                                    >@lang('ig-user::instances.members.role')</x-ig::input>
                                     <x-ig::submit>@lang('ig-user::user.save')</x-ig::submit>
                                 </x-ig::form>
                             @endif
@@ -72,7 +77,7 @@
                                 <strong>{{ $joinRequest->user?->name }}</strong>
                                 <span class="instance-list-detail">{{ $joinRequest->user?->email }}</span>
                             </div>
-                            <div class="instance-list-role">{{ $joinRequest->created_at->toDisplayTimezone()->dateTimeForHumans() }}</div>
+                            <div class="instance-list-role">{{ $joinRequest->created_at->toDisplayTimezone()->dateForHumans() }}</div>
                             <div class="instance-list-actions">
                                 <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.approve', $instance, ['joinRequest' => $joinRequest->id])">
                                     <x-ig::input
@@ -80,7 +85,8 @@
                                         name="request_role"
                                         :id="'instance-request-role-' . $joinRequest->user_id"
                                         :options="$roleOptions($approvableRoles)"
-                                    >{{ __('ig-user::instances.requests.role', ['name' => (string) $joinRequest->user?->name]) }}</x-ig::input>
+                                        :aria-label="__('ig-user::instances.members.role.name', ['name' => (string) $joinRequest->user?->name])"
+                                    >@lang('ig-user::instances.members.role')</x-ig::input>
                                     <x-ig::submit>@lang('ig-user::instances.requests.approve')</x-ig::submit>
                                 </x-ig::form>
                                 <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.decline', $instance, ['joinRequest' => $joinRequest->id])">

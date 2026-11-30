@@ -630,7 +630,8 @@ rows deleted by a query.
 
 A signed-in user asks to join through `<x-ig-user::instance-request>`, and a `MANAGER` of the instance confirms the
 request on the members screen and picks the role. The managers are e-mailed about a new request and the user about
-its approval; neither e-mail shows the other side's IP address or time zone.
+its approval; neither e-mail shows the other side's IP address or time zone. A request to an instance that has no
+manager goes to the administrators of the application instead, and the user is told so.
 
 - One request per user and instance waits at a time, and at most `instance_request_max_waiting` per user over all
   instances. The route is throttled to 5 requests an hour.
@@ -710,7 +711,11 @@ An application may place the members screen on a page of its own and return that
 
 A manager who gives up their own role is sent to the instance's `instanceUrl()`, and a member who leaves to their own
 detail. Removing a membership answers 403 to someone who may not manage members, whether the membership exists or
-not, unless it is their own.
+not, unless it is their own, and an instance that does not exist answers 403 like a foreign one to everyone but an
+administrator.
+
+Where people hold their roles in instances, the role in the whole application says nothing to them: with the feature
+on, the user detail and the user menu show it only to an administrator.
 
 ### Policy
 
@@ -751,7 +756,8 @@ its `translation()` is used.
 
 With the feature on, `/role-list` gains a second section: what each instance role may do in an instance, compared to
 the role below it, the lowest one compared to a signed-in user who is not a member. Its heading and introduction are
-`ig-user::role-list.instance-roles.title` and `.description`.
+`ig-user::role-list.instance-roles.title` and `.description`. Only an administrator still sees the roles of the whole
+application above it; everyone else sees the instance roles alone.
 
 The abilities are evaluated with an unsaved account of the lowest role in the application that holds the instance
 role in memory only, and a parameter typed as an instance model gets an unsaved sample. Nothing is read from the

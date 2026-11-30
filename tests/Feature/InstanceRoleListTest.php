@@ -129,7 +129,21 @@ class InstanceRoleListTest extends InstanceTestCase
             ->assertOk()
             ->assertSee(__('ig-user::role-list.instance-roles.title'))
             ->assertSee('Owner')
-            ->assertSee(Role::MANAGER->translation())
             ->assertSee(__('ig-user::role-list.UserInstancePolicy@manageMembers'));
+    }
+
+    public function test_the_roles_of_the_whole_application_are_listed_only_for_its_administrators()
+    {
+        $this->actingAs($this->customer())->get(route('role-list'))
+            ->assertOk()
+            ->assertViewHas('props.rolePolicy', [])
+            ->assertDontSee(Role::CUSTOMER->translation())
+            ->assertDontSee(__('ig-user::role-list.UserPolicy@crud'))
+            ->assertSee(__('ig-user::role-list.UserInstancePolicy@manageMembers'));
+
+        $this->actingAs(User::factory()->withRole(Role::ADMIN)->create())->get(route('role-list'))
+            ->assertOk()
+            ->assertSee(Role::CUSTOMER->translation())
+            ->assertSee(__('ig-user::role-list.instance-roles.title'));
     }
 }

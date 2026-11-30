@@ -132,12 +132,19 @@ class InstanceMemberships
 
         if ($isNew) {
             Log::info('Instance join requested', $this->logContext($instance, $user));
-            foreach ($managers as $manager) {
-                $manager->notify($this->localized(new InstanceRequestNotification($instance, $user), $manager));
+            // Without a manager nobody in the instance could confirm the request
+            foreach ($managers === [] ? $this->administrators() : $managers as $recipient) {
+                $recipient->notify($this->localized(new InstanceRequestNotification($instance, $user), $recipient));
             }
         }
 
         return $request;
+    }
+
+    public function hasManager(Model $instance): bool
+    {
+        return UserInstanceRole::query()->forInstance($instance)->get()
+            ->contains(fn (UserInstanceRole $member): bool => Instances::isManager($member->role));
     }
 
     /** @param  Role  $role */
@@ -521,6 +528,12 @@ class InstanceMemberships
             ->map(fn (UserInstanceRole $member): ?User => $member->user)
             ->filter()
             ->all());
+    }
+
+    /** @return list<User> */
+    protected function administrators(): array
+    {
+        return array_values(User::query()->where('role', User::roles()::ADMIN)->get()->all());
     }
 
     protected function instanceOf(UserInstanceRole|UserInstanceRequest|UserInstanceInvitation $row): Model

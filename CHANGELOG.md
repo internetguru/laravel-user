@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Instance roles are named by `ig-user::user.instance-roles.*`, apart from the roles of the whole application, and `/role-list` shows what each of them may do in an instance.
 - `UserTests::registerInstances()` with the shared tests of instance roles.
 
+### Changed
+
+- The role cards of `/role-list` are laid out as a grid that fills the width, instead of one narrow column.
+- With instance roles on, the role in the whole application is shown only to administrators: on `/role-list`, the user detail and the user menu.
+
 ## [9.22.0] - 2026-12-01
 
 _Stable release based on [9.22.0-rc.1]._

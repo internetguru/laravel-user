@@ -45,9 +45,13 @@ class Instances
         return $class === null ? null : (new $class)->resolveRouteBinding($routeKey);
     }
 
+    /** A missing instance answers as a foreign one does, so the answer does not tell which instances exist. */
     public static function findOrFail(string $alias, int|string $routeKey): Model
     {
-        return self::find($alias, $routeKey) ?? abort(404);
+        /** @var User|null $user */
+        $user = auth()->user();
+
+        return self::find($alias, $routeKey) ?? abort($user?->isAdmin() ? 404 : 403);
     }
 
     public static function findByKey(string $alias, int|string $key): ?Model
