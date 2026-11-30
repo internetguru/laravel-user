@@ -191,6 +191,22 @@ class InstanceMembersTest extends InstanceTestCase
         $this->assertSame(0, UserInstanceRequest::query()->pending()->count());
     }
 
+    public function test_asking_to_join_is_throttled_on_its_own()
+    {
+        $user = $this->customer();
+        $manager = $this->member($this->team(), Role::MANAGER);
+
+        foreach (range(1, 5) as $number) {
+            $this->actingAs($user)->post(Instances::route('requests.store', $this->team("Team $number")))->assertRedirect();
+        }
+        $this->actingAs($user)->post(Instances::route('requests.store', $this->team('One too many')))->assertTooManyRequests();
+
+        // The counter is the requester's and of this route alone
+        $this->actingAs($user)->get(route('instances.invitation.show'))->assertNotFound();
+        $this->actingAs($manager)->post(Instances::route('requests.store', $this->team('Another')))->assertRedirect();
+        $this->assertSame(5, UserInstanceRequest::query()->where('user_id', $user->id)->count());
+    }
+
     public function test_the_join_form_follows_where_the_user_stands()
     {
         $team = $this->team();

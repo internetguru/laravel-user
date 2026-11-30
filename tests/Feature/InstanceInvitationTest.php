@@ -101,6 +101,15 @@ class InstanceInvitationTest extends InstanceTestCase
             ->assertSee(__('ig-user::instances.invitation.invalid'));
     }
 
+    public function test_opening_invitations_does_not_use_up_the_attempts_at_a_sign_in_pin()
+    {
+        foreach (range(1, 6) as $ignored) {
+            $this->get(route('instances.invitation.show'));
+        }
+
+        $this->post(route('pin-login.verify.submit'), ['pin' => '123456'])->assertRedirect(route('login'));
+    }
+
     public function test_an_unknown_link_says_so()
     {
         $this->get(route('instances.invitation.show'))
