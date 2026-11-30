@@ -1,4 +1,4 @@
-// The members screen: members, requests to join and invitations as rows of who, what and actions
+// Members, requests to join and invitations as rows of who, what and actions
 .instance-list {
     list-style: none;
     margin: 0;
@@ -27,7 +27,7 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
-.instance-list-email {
+.instance-list-detail {
     display: block;
 }
 .instance-list-role {
@@ -40,9 +40,13 @@
     align-items: center;
     gap: $spacer * 0.5 $spacer;
 
-    .input-group {
-        flex-wrap: nowrap;
-        min-width: 14em;
+    form {
+        display: flex;
+        align-items: flex-end;
+        gap: $spacer * 0.5;
+    }
+    .form-floating {
+        min-width: 12em;
     }
 }
 .instance-invitation-link {

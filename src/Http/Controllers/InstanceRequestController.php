@@ -36,12 +36,12 @@ class InstanceRequestController extends Controller
         Gate::authorize('manageMembers', [UserInstanceRole::class, $instance]);
 
         $request->validate([
-            'role' => ['required', Rule::enum(User::roles())],
+            'request_role' => ['required', Rule::enum(User::roles())],
         ]);
         $waiting = UserInstanceRequest::query()->forInstance($instance)->findOrFail($joinRequest);
 
         try {
-            $membership = $memberships->approve($waiting, User::roles()::from($request->input('role')), $this->user($request));
+            $membership = $memberships->approve($waiting, User::roles()::from($request->input('request_role')), $this->user($request));
         } catch (InstanceMembershipException $e) {
             return back()->withErrors($e->getMessage());
         }

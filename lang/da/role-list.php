@@ -2,6 +2,7 @@
 
 return [
 
+    'arguments' => 'Argumenter',
     'close' => 'Luk',
     'no-additional-permissions' => 'Ingen yderligere rettigheder.',
 

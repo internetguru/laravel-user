@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Team;
 use App\Models\User;
+use BackedEnum;
 use Illuminate\Support\Facades\DB;
 use InternetGuru\LaravelUser\Enums\Role;
+use InternetGuru\LaravelUser\Models\User as BaseUser;
 use InternetGuru\LaravelUser\Support\PermissionSummary;
+use InternetGuru\LaravelUser\Support\PolicyArgumentResolver;
+use ReflectionMethod;
 use Tests\InstanceTestCase;
 
 class InstanceRoleListTest extends InstanceTestCase
@@ -73,6 +77,48 @@ class InstanceRoleListTest extends InstanceTestCase
         $this->assertSame(Role::CUSTOMER, $user->role);
         $this->assertInstanceOf(Team::class, $team);
         $this->assertFalse($team->exists);
+    }
+
+    public function test_an_application_resolver_that_builds_its_own_accounts_still_gets_members()
+    {
+        $this->app->bind(PolicyArgumentResolver::class, fn () => new class extends PolicyArgumentResolver
+        {
+            protected function user(BackedEnum $role): BaseUser
+            {
+                $user = new User;
+                $user->name = 'Sample of the application';
+                $user->role = $role;
+
+                return $user;
+            }
+        });
+
+        $grouped = $this->summary()->groupedByInstanceRole();
+
+        $this->assertSame(['TeamPolicy@serve'], array_keys($grouped['operator']['granted']));
+        $this->assertSame('Sample of the application', $grouped['operator']['granted']['TeamPolicy@serve']['arguments'][0]->name);
+    }
+
+    public function test_a_summary_that_overrides_the_evaluation_keeps_its_say()
+    {
+        $summary = new class(app(PolicyArgumentResolver::class)) extends PermissionSummary
+        {
+            public int $evaluated = 0;
+
+            protected function evaluate(string $className, ReflectionMethod $method, ?BackedEnum $role): ?array
+            {
+                $this->evaluated++;
+
+                return parent::evaluate($className, $method, $role);
+            }
+        };
+
+        $grouped = $summary->groupedByInstanceRole();
+
+        $this->assertSame(['TeamPolicy@serve'], array_keys($grouped['operator']['granted']));
+        $this->assertGreaterThan(0, $summary->evaluated);
+        // The resolver of the whole application is back in place afterwards
+        $this->assertArrayNotHasKey('TeamPolicy@serve', $summary->matrix()['operator']);
     }
 
     public function test_the_page_shows_the_instance_roles_under_their_own_names()

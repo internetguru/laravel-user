@@ -5,16 +5,16 @@ namespace InternetGuru\LaravelUser\Models;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Traits\BelongsToInstance;
+use SensitiveParameter;
 
 /**
- * An invitation to an instance in a role: a one-time secret link, of which only the hash is kept.
- *
  * @property string $email
  * @property Role $role
  * @property string $token_hash
@@ -27,6 +27,7 @@ use InternetGuru\LaravelUser\Traits\BelongsToInstance;
 class UserInstanceInvitation extends Model
 {
     use BelongsToInstance;
+    use MassPrunable;
 
     public const TOKEN_LENGTH = 48;
 
@@ -57,6 +58,7 @@ class UserInstanceInvitation extends Model
         ];
     }
 
+    /** @return Attribute<string, string> */
     protected function email(): Attribute
     {
         return Attribute::make(
@@ -64,14 +66,12 @@ class UserInstanceInvitation extends Model
         );
     }
 
-    public static function hashToken(string $token): string
+    public static function hashToken(#[SensitiveParameter] string $token): string
     {
         return hash('sha256', $token);
     }
 
     /**
-     * Invitations that can still be accepted.
-     *
      * @param  Builder<static>  $query
      * @return Builder<static>
      */
@@ -83,9 +83,21 @@ class UserInstanceInvitation extends Model
             ->where($this->qualifyColumn('expires_at'), '>', now());
     }
 
-    /**
-     * @return BelongsTo<User, $this>
-     */
+    /** @return Builder<static> */
+    public function prunable(): Builder
+    {
+        $days = (int) config('ig-user.instance_prune_days', 30);
+        $before = now()->subDays($days);
+
+        return static::query()
+            ->when($days <= 0, fn (Builder $none) => $none->whereRaw('1 = 0'))
+            ->where(fn (Builder $settled) => $settled
+                ->where('accepted_at', '<', $before)
+                ->orWhere('revoked_at', '<', $before)
+                ->orWhere('expires_at', '<', $before));
+    }
+
+    /** @return BelongsTo<User, $this> */
     public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');

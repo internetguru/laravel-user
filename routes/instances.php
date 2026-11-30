@@ -5,12 +5,7 @@ use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
 use InternetGuru\LaravelUser\Http\Controllers\InstanceMemberController;
 use InternetGuru\LaravelUser\Http\Controllers\InstanceRequestController;
 
-// Registered only while ig-user.instances is on. The instance is named by its alias from
-// ig-user.instance_models and its route key; who may do what is checked in the controllers,
-// which know the instance.
-//
-// Each throttle names its own counter: without a name every throttled route counts one user or
-// one address together, and opening invitations would use up the attempts at a sign-in PIN.
+// Each throttle names its own counter; unnamed ones count a user or an address together across all routes
 Route::prefix('instances/{instanceType}/{instanceKey}')
     ->middleware(['web', 'auth'])
     ->group(function () {

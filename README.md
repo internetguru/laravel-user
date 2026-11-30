@@ -95,7 +95,12 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 | `AUTH_INSTANCES_ENABLED` | `false` | Set to `true` to turn on [roles held in an instance](#instance-roles) |
 | `AUTH_INSTANCE_INVITATION_MAX_ROLE` | `supervisor` | The highest role an invitation to an instance may carry; never `manager` or above |
 | `AUTH_INSTANCE_INVITATION_DAYS` | `7` | How many days an invitation link works |
+| `AUTH_INSTANCE_INVITATION_RECIPIENT_LIMIT` | `3` | Invitations one address may get in a day, from all instances together; `0` for no limit |
+| `AUTH_INSTANCE_INVITATION_INSTANCE_LIMIT` | `20` | Invitations one instance may send in a day; `0` for no limit |
+| `AUTH_INSTANCE_REQUEST_MAX_WAITING` | `3` | Requests to join one user may have waiting at a time; `0` for no limit |
+| `AUTH_INSTANCE_REQUEST_DAYS` | `30` | How many days a request to join waits before it expires |
 | `AUTH_INSTANCE_REQUEST_RETRY_DAYS` | `7` | How many days after a declined request the user may ask to join the same instance again |
+| `AUTH_INSTANCE_PRUNE_DAYS` | `30` | How many days settled invitations and requests are kept; `0` keeps them |
 | `LANG_DOMAINS` | `""` | Comma-separated `lang:domain` pairs, e.g. `cs:example.cz,da:example.dk` |
 
 ### Disabling a Provider
@@ -546,7 +551,12 @@ it, and an application that does not use it does not change. Only the three tabl
 | `instance_roles` | `operator`, `supervisor`, `manager` | Roles a user may hold in an instance |
 | `instance_invitation_max_role` | `supervisor` | The highest role an invitation may carry |
 | `instance_invitation_days` | `7` | Lifetime of an invitation link |
+| `instance_invitation_recipient_limit` | `3` | Invitations to one address in a day, over all instances |
+| `instance_invitation_instance_limit` | `20` | Invitations from one instance in a day |
+| `instance_request_max_waiting` | `3` | Requests of one user waiting at a time |
+| `instance_request_days` | `30` | Days a request waits before it expires |
 | `instance_request_retry_days` | `7` | Wait before a declined request may be repeated |
+| `instance_prune_days` | `30` | Days settled invitations and requests are kept |
 
 ### Checking a Role
 
@@ -606,8 +616,9 @@ the user, or an `AuthorizationException`.
   (`ADMIN`) is the exception and looks after every instance.
 - **MANAGER.** A member becomes `MANAGER` only by a promotion from a `MANAGER` of that instance. A request is confirmed
   in a role below it and an invitation never carries it. The first manager is added by the application with `add()`.
-- **The last MANAGER** is never removed or demoted, whoever asks. Deleting memberships directly, by a query or with
-  the account, goes past this rule.
+- **The last MANAGER** is never removed or demoted, whoever asks. Deleting their account throws the same
+  `InstanceMembershipException` until someone else holds the role. Deleting memberships directly by a query goes past
+  this rule.
 - **Joining again** never moves a member down.
 
 `InstanceMemberAdded` and `InstanceMemberRemoved` are fired once the change is committed, each with the
@@ -618,9 +629,14 @@ rows deleted by a query.
 ### Requests to Join
 
 A signed-in user asks to join through `<x-ig-user::instance-request>`, and a `MANAGER` of the instance confirms the
-request on the members screen and picks the role. One request per user and instance waits at a time, the route is
-throttled to 5 requests an hour, and a declined request may be repeated after `instance_request_retry_days`. The
-managers are e-mailed about a new request and the user about its approval.
+request on the members screen and picks the role. The managers are e-mailed about a new request and the user about
+its approval; neither e-mail shows the other side's IP address or time zone.
+
+- One request per user and instance waits at a time, and at most `instance_request_max_waiting` per user over all
+  instances. The route is throttled to 5 requests an hour.
+- A request nobody settles expires after `instance_request_days`, and a declined one may be repeated after
+  `instance_request_retry_days`.
+- Becoming a member in any other way settles the request.
 
 ```blade
 {{-- The application already knows the instance --}}
@@ -639,31 +655,40 @@ In the second form the application's controller resolves the instance and calls 
 An invitation is a one-time link bound to an instance and a role, e-mailed to any address. Whoever opens it signs in
 or registers by any method and becomes a member; the managers are e-mailed when that happens.
 
-- The link holds 48 random characters as `?token=`, which laravel-common masks in logs. Only their SHA-256 is stored,
-  so the link is shown once, right after it is made, and the queued e-mail is encrypted.
-- Opening the link only previews the invitation. The first request moves the secret into the session and redirects to
-  the same address without it, so the page a browser renders has no secret in its address, for analytics or as a
-  referrer, and is sent with `Referrer-Policy: no-referrer`. Accepting is a `POST` by a signed-in user with a CSRF
-  token, which uses the link up by one conditional update.
+- The link holds 48 random characters as `?token=`, which laravel-common masks in logs. The database stores only
+  their SHA-256, so the link is shown once, right after it is made. On its way there it is flashed to the manager's
+  session encrypted, for that one page, and the queued e-mail is encrypted too.
+- Opening the link only previews the invitation. The first request moves the secret into the visitor's session,
+  encrypted, and redirects to the same address without it; a value of another length is dropped. The page a browser
+  renders therefore has no secret in its address, for analytics or as a referrer, the session never records the
+  address with the secret as the previous page, and the page is sent with `Referrer-Policy: no-referrer`.
+- Accepting is a `POST` by a signed-in user with a CSRF token, which uses the link up by one conditional update.
 - The role is capped at `instance_invitation_max_role` and at the inviter's own role, and is never `MANAGER` or above.
   Both are applied again when the link is opened: a link of an inviter who may no longer invite opens nothing.
 - A member who already holds the role or a higher one keeps it, and the link stays usable.
 - Inviting the same address again revokes its earlier link. A link expires after `instance_invitation_days` and can
   be revoked on the members screen.
+- One address gets at most `instance_invitation_recipient_limit` invitations a day, from all instances together, and
+  one instance sends at most `instance_invitation_instance_limit` a day.
+- The e-mail names the inviter and shows neither their IP address nor their time zone. laravel-common 9.6 or newer is
+  required, which no longer stores the bodies of sent mail.
 - In demo mode (`app.demo`), where anyone signs in as anyone, an invitation can be accepted only by the account of the
-  address it was sent to.
+  address it was sent to, and it is e-mailed only when that address has an account.
+
+Settled invitations (accepted, revoked or expired) and requests (declined or expired) are deleted
+`instance_prune_days` after they were settled, by a `model:prune` the package schedules daily while the feature is on.
 
 ### Screens and Routes
 
 | Route name | URI | Description |
 |---|---|---|
 | `instances.members.index` | GET `/instances/{instanceType}/{instanceKey}/members` | The members screen |
-| `instances.members.update` | POST `/instances/{instanceType}/{instanceKey}/members/{membership}` | Change a role (`role`) |
+| `instances.members.update` | POST `/instances/{instanceType}/{instanceKey}/members/{membership}` | Change a role (`member_role`) |
 | `instances.members.remove` | POST `…/members/{membership}/remove` | Remove a member, or leave |
 | `instances.invitations.store` | POST `…/invitations` | Invite (`email`, `role`) — throttled: 20 per hour |
 | `instances.invitations.revoke` | POST `…/invitations/{invitation}/revoke` | Revoke an invitation |
 | `instances.requests.store` | POST `…/requests` | Ask to join — throttled: 5 per hour |
-| `instances.requests.approve` | POST `…/requests/{joinRequest}/approve` | Confirm a request (`role`) |
+| `instances.requests.approve` | POST `…/requests/{joinRequest}/approve` | Confirm a request (`request_role`) |
 | `instances.requests.decline` | POST `…/requests/{joinRequest}/decline` | Decline a request |
 | `instances.invitation.show` | GET `/instance-invitation` | Preview an invitation |
 | `instances.invitation.accept` | POST `/instance-invitation` | Accept the previewed invitation |
@@ -671,11 +696,21 @@ or registers by any method and becomes a member; the managers are e-mailed when 
 `{instanceType}` is the alias and `{instanceKey}` the model's route key. Build an address with
 `Instances::route('members.index', $restaurant)` (`InternetGuru\LaravelUser\Support\Instances`).
 
-The members screen is the `<x-ig-user::instance-members :instance="$restaurant" />` component: the members with their
-roles, requests to join, and invitations. An application may place it on a page of its own and return that page from
-the instance's `instanceMembersUrl()`. The invitation page is the `ig-user::instances.invitation` view. All of them
-are overridden in `resources/views/vendor/ig-user` like the other views, and their texts are in
-`ig-user::instances`.
+The screens are components, each deciding by itself whether it has anything to show:
+
+| Component | Shows |
+|---|---|
+| `<x-ig-user::instance-members :instance="$restaurant" />` | The members with their roles, requests to join, and invitations; nothing to someone who may not `manageMembers` |
+| `<x-ig-user::instance-request :instance="$restaurant" />` | The form to ask to join, or where the request stands |
+| `<x-ig-user::instance-roles />` | The instances the signed-in user is a member of, each with a way to leave; the user detail page shows it on one's own detail |
+
+An application may place the members screen on a page of its own and return that page from the instance's
+`instanceMembersUrl()`. The invitation page is the `ig-user::instances.invitation` view. The views are overridden in
+`resources/views/vendor/ig-user` like the others, and their texts are in `ig-user::instances`.
+
+A manager who gives up their own role is sent to the instance's `instanceUrl()`, and a member who leaves to their own
+detail. Removing a membership answers 403 to someone who may not manage members, whether the membership exists or
+not, unless it is their own.
 
 ### Policy
 
@@ -709,7 +744,8 @@ return [
 ```
 
 `Instances::roleLabel($role)` gives the name and `formatInstanceRoleLabel($role)` the label. An application's own
-roles enum provides the names through an `instanceTranslation()` method; without one its `translation()` is used.
+roles enum provides the names by implementing `InternetGuru\LaravelUser\Contracts\HasInstanceTranslation`; without it
+its `translation()` is used.
 
 ### Role List
 

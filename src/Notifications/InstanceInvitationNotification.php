@@ -9,11 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Support\Instances;
+use SensitiveParameter;
 
-/**
- * The invitation link, sent to the invited address. Encrypted in the queue: the link holds the
- * secret, of which the database otherwise keeps only the hash.
- */
+/** Encrypted in the queue: the link holds the secret, of which the database keeps only the hash. */
 class InstanceInvitationNotification extends InstanceNotification implements ShouldBeEncrypted
 {
     public string $instanceName;
@@ -22,10 +20,8 @@ class InstanceInvitationNotification extends InstanceNotification implements Sho
 
     public string $expires;
 
-    /**
-     * @param  Role  $role
-     */
-    public function __construct(Model $instance, BackedEnum $role, public string $inviterName, public string $invitationUrl, DateTimeInterface $expiresAt)
+    /** @param  Role  $role */
+    public function __construct(Model $instance, BackedEnum $role, public string $inviterName, #[SensitiveParameter] public string $invitationUrl, DateTimeInterface $expiresAt)
     {
         parent::__construct();
         $this->instanceName = Instances::name($instance);

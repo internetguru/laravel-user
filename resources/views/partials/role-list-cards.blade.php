@@ -1,9 +1,8 @@
-{{-- One card per role with what it gains or loses; $instanceRoles names the roles as held in an instance --}}
 @foreach ($rolePolicy as $roleStructure)
-    <div class="card" style="max-width: 25em;">
+    <div class="card">
         <h2 class="h4">{!! $instanceRoles ? formatInstanceRoleLabel($roleStructure['role']) : formatUserRoleLabel($roleStructure['role']) !!}</h2>
         @if (! $roleStructure['granted'] && ! $roleStructure['revoked'])
-            <p class="text-muted">@lang('ig-user::role-list.no-additional-permissions')</p>
+            <p>@lang('ig-user::role-list.no-additional-permissions')</p>
         @endif
         <ul class="list-unstyled">
             @foreach ($roleStructure['granted'] + $roleStructure['revoked'] as $policyMethod => $policyStructure)
@@ -17,21 +16,21 @@
                             @endif
                             {{ $summary->label($policyMethod) }}
                             @if (app()->hasDebugModeEnabled())
-                                <a href="#" x-on:click.prevent="open = true">args</a>
+                                <a href="#" x-on:click.prevent="open = true">@lang('ig-user::role-list.arguments')</a>
                             @endif
                         </div>
                     </div>
                     @if (app()->hasDebugModeEnabled())
                         <template x-teleport="body">
                             <div x-show="open" x-cloak>
-                                <div class="modal fade show" style="display: block;" tabindex="-1" role="dialog" aria-modal="true" aria-label="Arguments"
+                                <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-label="{{ __('ig-user::role-list.arguments') }}"
                                     x-on:keydown.escape.window="open = false"
                                     x-on:click.self="open = false">
                                     <div class="modal-dialog modal-dialog-centered">
                                         <div class="modal-content">
                                             <div class="modal-header">
                                                 <h5 class="modal-title">{{ $policyMethod }}</h5>
-                                                <button type="button" class="btn-close" aria-label="Close" x-on:click="open = false"></button>
+                                                <button type="button" class="btn-close" aria-label="{{ __('ig-user::role-list.close') }}" x-on:click="open = false"></button>
                                             </div>
                                             <div class="modal-body">
                                                 <pre class="pre-scrollable"><code>{{ $summary->describeArguments($policyStructure['arguments']) }}</code></pre>

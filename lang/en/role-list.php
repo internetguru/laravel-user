@@ -2,6 +2,7 @@
 
 return [
 
+    'arguments' => 'Arguments',
     'close' => 'Close',
     'no-additional-permissions' => 'No additional permissions.',
 

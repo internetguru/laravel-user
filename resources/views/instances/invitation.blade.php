@@ -1,8 +1,5 @@
-@php
-    use InternetGuru\LaravelUser\Support\Instances;
-@endphp
+@use('InternetGuru\LaravelUser\Support\Instances')
 
-{{-- The address never holds the secret, and nothing this page links to learns where the visitor came from --}}
 <section class="section section-instance-invitation" data-testid="instance-invitation">
     <div class="row row-basic row-stretched">
         <div class="card">

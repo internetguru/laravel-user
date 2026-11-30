@@ -6,9 +6,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use InternetGuru\LaravelUser\Support\Instances;
 
-/**
- * Tells a manager of an instance that someone asks to join it.
- */
 class InstanceRequestNotification extends InstanceNotification
 {
     public string $instanceName;

@@ -4,10 +4,13 @@ return [
 
     'error.already-member' => 'Du er allerede medlem af :instance.',
     'error.last-manager' => ':instance skal have mindst ét medlem i den højeste rolle.',
+    'error.last-manager-account' => 'Denne konto er det eneste medlem af :instance i den højeste rolle. Giv først rollen til en anden.',
     'error.not-member' => 'Denne person er ikke længere medlem.',
     'error.request-gone' => 'Denne anmodning er allerede behandlet.',
     'error.request-too-soon' => 'Din anmodning om at blive medlem af :instance blev afvist. Du kan anmode igen senere.',
     'error.role-not-allowed' => 'Du kan ikke tildele denne rolle.',
+    'error.too-many-invitations' => 'Der er sendt for mange invitationer i dag. Prøv igen i morgen.',
+    'error.too-many-requests' => 'Du har for mange ventende anmodninger om medlemskab. Vent, til de er behandlet.',
     'invitation.accept' => 'Bliv medlem af :instance',
     'invitation.accepted' => 'Du er nu medlem af :instance i rollen :role.',
     'invitation.demo' => 'I demoen kan en invitation kun accepteres af den konto, den blev sendt til.',
@@ -22,6 +25,7 @@ return [
     'invitations.heading' => 'Invitationer',
     'invitations.info' => 'Den inviterede får en e-mail med et link, der virker én gang. Vedkommende logger ind eller opretter en konto og bliver medlem.',
     'invitations.link' => 'Invitationslinket til :email. Kopiér det nu, det vises ikke igen.',
+    'invitations.made' => 'Invitationen til :email er klar. I demoen sendes e-mails kun til eksisterende konti.',
     'invitations.revoke' => 'Tilbagekald',
     'invitations.revoked' => 'Invitationen til :email blev tilbagekaldt.',
     'invitations.role' => 'Rolle',
@@ -63,5 +67,6 @@ return [
     'requests.empty' => 'Ingen anmoder om medlemskab.',
     'requests.heading' => 'Anmodninger om medlemskab',
     'requests.role' => 'Rolle til :name',
+    'roles.heading' => 'Medlemskaber',
 
 ];

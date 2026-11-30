@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\ViewErrorBag;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
@@ -57,7 +59,7 @@ class InstanceMembersTest extends InstanceTestCase
         $membership = $this->membership($team, $operator);
 
         $this->actingAs($manager)
-            ->post(Instances::route('members.update', $team, ['membership' => $membership->id]), ['role' => 'supervisor'])
+            ->post(Instances::route('members.update', $team, ['membership' => $membership->id]), ['member_role' => 'supervisor'])
             ->assertRedirect()
             ->assertSessionHas('success');
         $this->assertSame(Role::SUPERVISOR, $this->membership($team, $operator)->role);
@@ -67,6 +69,86 @@ class InstanceMembersTest extends InstanceTestCase
             ->assertRedirect()
             ->assertSessionHas('success');
         $this->assertNull($this->membership($team, $operator));
+    }
+
+    public function test_the_members_component_shows_nothing_to_who_may_not_manage_them()
+    {
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+        $supervisor = $this->member($team, Role::SUPERVISOR);
+        $render = fn () => trim(Blade::render('<x-ig-user::instance-members :instance="$team" />', ['team' => $team]));
+
+        $this->assertSame('', $render());
+
+        $this->actingAs($supervisor);
+        $this->assertSame('', $render());
+
+        // Outside a request no middleware shares the validation errors the form fields read
+        view()->share('errors', new ViewErrorBag);
+        $this->actingAs($manager);
+        $this->assertStringContainsString('data-testid="instance-members"', $render());
+    }
+
+    public function test_a_manager_who_gives_up_the_role_is_sent_to_the_instance_instead_of_a_refusal()
+    {
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+        $this->member($team, Role::MANAGER);
+
+        $this->actingAs($manager)->from(Instances::route('members.index', $team))
+            ->post(Instances::route('members.update', $team, ['membership' => $this->membership($team, $manager)->id]), ['member_role' => 'operator'])
+            ->assertRedirect($team->instanceUrl())
+            ->assertSessionHas('success');
+
+        $this->assertSame(Role::OPERATOR, $this->membership($team, $manager)->role);
+    }
+
+    public function test_who_may_not_manage_members_learns_nothing_about_which_memberships_exist()
+    {
+        $team = $this->team();
+        $this->member($team, Role::MANAGER);
+        $operator = $this->member($team, Role::OPERATOR);
+        $supervisor = $this->member($team, Role::SUPERVISOR);
+
+        foreach ([$this->membership($team, $supervisor)->id, 999] as $id) {
+            $this->actingAs($operator)->post(Instances::route('members.remove', $team, ['membership' => $id]))->assertForbidden();
+            $this->actingAs($operator)->post(Instances::route('members.update', $team, ['membership' => $id]), ['member_role' => 'operator'])->assertForbidden();
+        }
+    }
+
+    public function test_a_member_finds_their_instances_on_their_own_detail_and_leaves_from_there()
+    {
+        $team = $this->team();
+        $this->member($team, Role::MANAGER);
+        $operator = $this->member($team, Role::OPERATOR);
+        $leave = Instances::route('members.remove', $team, ['membership' => $this->membership($team, $operator)->id]);
+
+        $this->actingAs($operator)->get(route('users.show', $operator))
+            ->assertOk()
+            ->assertSee('data-testid="instance-roles"', false)
+            ->assertSee('Corner Bistro')
+            ->assertSee($leave, false);
+
+        // Somebody else's detail says nothing of the instances they are in
+        $this->actingAs(User::factory()->withRole(Role::ADMIN)->create())->get(route('users.show', $operator))
+            ->assertOk()
+            ->assertDontSee('data-testid="instance-roles"', false);
+
+        $this->actingAs($operator)->post($leave)->assertRedirect(route('users.show', $operator));
+        $this->assertNull($this->membership($team, $operator));
+    }
+
+    public function test_a_demo_says_when_no_mail_went_out()
+    {
+        config(['app.demo' => true]);
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+
+        $this->actingAs($manager)
+            ->post(Instances::route('invitations.store', $team), ['email' => 'stranger@example.com', 'role' => 'operator'])
+            ->assertSessionHas('success', __('ig-user::instances.invitations.made', ['email' => 'stranger@example.com']));
+
+        Notification::assertNothingSent();
     }
 
     public function test_a_membership_of_another_instance_is_out_of_reach()
@@ -109,7 +191,7 @@ class InstanceMembersTest extends InstanceTestCase
 
         $this->actingAs($operator)
             ->post(Instances::route('members.remove', $team, ['membership' => $this->membership($team, $operator)->id]))
-            ->assertRedirect('/');
+            ->assertRedirect(route('users.show', $operator));
 
         $this->assertNull($this->membership($team, $operator));
         $this->assertNotNull($this->membership($team, $supervisor));
@@ -125,7 +207,9 @@ class InstanceMembersTest extends InstanceTestCase
             ->post(Instances::route('invitations.store', $team), ['email' => 'new@example.com', 'role' => 'operator'])
             ->assertRedirect($members);
 
-        $link = session(InstanceInvitationController::LINK_FLASH_KEY)['url'];
+        $flashed = session(InstanceInvitationController::LINK_FLASH_KEY)['url'];
+        $link = Crypt::decryptString($flashed);
+        $this->assertStringNotContainsString('token=', $flashed);
         Notification::assertSentOnDemand(InstanceInvitationNotification::class);
 
         $this->get($members)->assertOk()->assertSee($link)->assertSee('new@example.com');
@@ -172,7 +256,7 @@ class InstanceMembersTest extends InstanceTestCase
             $this->actingAs($user)->post(Instances::route('requests.store', $team))->assertRedirect()->assertSessionHas('success');
         }
         $this->actingAs($first)
-            ->post(Instances::route('requests.approve', $team, ['joinRequest' => UserInstanceRequest::first()->id]), ['role' => 'operator'])
+            ->post(Instances::route('requests.approve', $team, ['joinRequest' => UserInstanceRequest::first()->id]), ['request_role' => 'operator'])
             ->assertForbidden();
 
         $this->actingAs($manager)->get(Instances::route('members.index', $team))
@@ -180,7 +264,7 @@ class InstanceMembersTest extends InstanceTestCase
 
         $requests = UserInstanceRequest::query()->forInstance($team)->get()->keyBy('user_id');
         $this->actingAs($manager)
-            ->post(Instances::route('requests.approve', $team, ['joinRequest' => $requests[$first->id]->id]), ['role' => 'operator'])
+            ->post(Instances::route('requests.approve', $team, ['joinRequest' => $requests[$first->id]->id]), ['request_role' => 'operator'])
             ->assertRedirect()->assertSessionHas('success');
         $this->actingAs($manager)
             ->post(Instances::route('requests.decline', $team, ['joinRequest' => $requests[$second->id]->id]))
@@ -193,6 +277,7 @@ class InstanceMembersTest extends InstanceTestCase
 
     public function test_asking_to_join_is_throttled_on_its_own()
     {
+        config(['ig-user.instance_request_max_waiting' => 0]);
         $user = $this->customer();
         $manager = $this->member($this->team(), Role::MANAGER);
 

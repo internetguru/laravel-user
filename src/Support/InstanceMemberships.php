@@ -19,29 +19,19 @@ use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
 use InternetGuru\LaravelUser\Notifications\InstanceInvitationAcceptedNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceInvitationNotification;
+use InternetGuru\LaravelUser\Notifications\InstanceNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceRequestApprovedNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceRequestNotification;
 use InvalidArgumentException;
+use SensitiveParameter;
 
-/**
- * Every change of who is a member of an instance and in which role.
- *
- * Each change runs in a transaction that first locks the instance's own row, so two changes of
- * the same instance never run side by side, and then reads the members with a lock rather than
- * from what the request remembers. That is what keeps the rules true under concurrency: the
- * person acting still holds the role that lets them, and the last MANAGER stays.
- *
- * A change made on someone's behalf names them as `$by` and is checked against `UserInstancePolicy`
- * and the reach of their role. Without `$by` the application itself acts and only the last MANAGER
- * rule applies: that is how an instance gets its first MANAGER.
- */
+/** Every change of an instance's members; without `$by` the application itself acts and only the last MANAGER rule applies. */
 class InstanceMemberships
 {
-    /**
-     * Make a user a member, or raise their role. A member is never moved down by joining again.
-     *
-     * @param  Role  $role
-     */
+    /** A transaction that lost a deadlock on the instance lock is tried again */
+    protected const ATTEMPTS = 3;
+
+    /** @param  Role  $role */
     public function add(Model $instance, User $user, BackedEnum $role, ?User $by = null): UserInstanceRole
     {
         $this->assertInstanceRole($role);
@@ -55,12 +45,10 @@ class InstanceMemberships
             }
 
             return $this->join($instance, $members, $user, $role, $by);
-        });
+        }, self::ATTEMPTS);
     }
 
-    /**
-     * @param  Role  $role
-     */
+    /** @param  Role  $role */
     public function changeRole(UserInstanceRole $membership, BackedEnum $role, ?User $by = null): UserInstanceRole
     {
         $this->assertInstanceRole($role);
@@ -82,12 +70,9 @@ class InstanceMemberships
             $current->update(['role' => $role, 'granted_by' => $by?->getKey() ?? $current->granted_by]);
 
             return $current;
-        });
+        }, self::ATTEMPTS);
     }
 
-    /**
-     * Remove a member. Anyone may remove themselves; the last MANAGER stays whoever asks.
-     */
     public function remove(UserInstanceRole $membership, ?User $by = null): void
     {
         DB::transaction(function () use ($membership, $by) {
@@ -99,6 +84,7 @@ class InstanceMemberships
                 return;
             }
 
+            // Anyone may leave; removing someone else is the policy's to allow
             if ($by !== null && ! $by->is($current->user)) {
                 $this->authorize($by, 'manageMembers', $instance, $members);
                 $this->assertWithinReach($by, $members, $current->role);
@@ -109,12 +95,9 @@ class InstanceMemberships
             }
 
             $current->delete();
-        });
+        }, self::ATTEMPTS);
     }
 
-    /**
-     * Ask to join an instance. Asking again while a request waits changes nothing.
-     */
     public function request(Model $instance, User $user): UserInstanceRequest
     {
         [$request, $isNew, $managers] = DB::transaction(function () use ($instance, $user) {
@@ -130,17 +113,13 @@ class InstanceMemberships
                 ->lockForUpdate()
                 ->first();
 
-            if ($request !== null && $request->declined_at === null) {
+            if ($request?->isPending()) {
                 return [$request, false, []];
             }
 
-            if ($request !== null) {
-                $retryDays = (int) config('ig-user.instance_request_retry_days', 7);
-                if ($request->declined_at->copy()->addDays($retryDays)->isFuture()) {
-                    throw InstanceMembershipException::requestTooSoon($instance);
-                }
-                $request->delete();
-            }
+            $this->assertMayAskAgain($instance, $request);
+            $this->assertFewWaitingRequests($user);
+            $request?->delete();
 
             $request = UserInstanceRequest::create([
                 'instance_type' => Instances::alias($instance),
@@ -149,7 +128,7 @@ class InstanceMemberships
             ]);
 
             return [$request, true, $this->managers($members)];
-        });
+        }, self::ATTEMPTS);
 
         if ($isNew) {
             Log::info('Instance join requested', $this->logContext($instance, $user));
@@ -161,12 +140,7 @@ class InstanceMemberships
         return $request;
     }
 
-    /**
-     * Confirm a request in a role below MANAGER. The approver's own role is read again here, so a
-     * manager demoted a moment ago approves nothing.
-     *
-     * @param  Role  $role
-     */
+    /** @param  Role  $role */
     public function approve(UserInstanceRequest $request, BackedEnum $role, User $by): UserInstanceRole
     {
         [$membership, $instance] = DB::transaction(function () use ($request, $role, $by) {
@@ -182,11 +156,9 @@ class InstanceMemberships
             $this->assertWithinReach($by, $members, $role);
 
             $user = $waiting->user ?? throw InstanceMembershipException::requestGone();
-            $membership = $this->join($instance, $members, $user, $role, $by);
-            $waiting->delete();
 
-            return [$membership, $instance];
-        });
+            return [$this->join($instance, $members, $user, $role, $by), $instance];
+        }, self::ATTEMPTS);
 
         $user = $membership->user;
         if ($user !== null) {
@@ -206,17 +178,12 @@ class InstanceMemberships
             $this->authorize($by, 'manageMembers', $instance, $members);
 
             $waiting->update(['declined_at' => now(), 'decided_by' => $by->getKey()]);
-        });
+        }, self::ATTEMPTS);
     }
 
     /**
-     * Invite an e-mail address to an instance in a role. An earlier invitation of the same address
-     * that still waits is revoked, so one address holds one working link.
-     *
-     * The link is returned and e-mailed here and nowhere else: only the hash of its secret is kept.
-     *
      * @param  Role  $role
-     * @return array{0: UserInstanceInvitation, 1: string}
+     * @return array{0: UserInstanceInvitation, 1: string} the invitation and its link, which is not kept anywhere
      */
     public function invite(Model $instance, string $email, BackedEnum $role, User $by): array
     {
@@ -231,7 +198,9 @@ class InstanceMemberships
             if (! in_array($role, $this->invitableRoles($instance, $by), true)) {
                 throw InstanceMembershipException::roleNotAllowed();
             }
+            $this->assertFewInvitations($instance, $email);
 
+            // One address holds one working link
             UserInstanceInvitation::query()
                 ->forInstance($instance)
                 ->pending()
@@ -247,13 +216,21 @@ class InstanceMemberships
                 'invited_by' => $by->getKey(),
                 'expires_at' => now()->addDays((int) config('ig-user.instance_invitation_days', 7)),
             ]);
-        });
+        }, self::ATTEMPTS);
 
-        Log::info('Instance invitation sent', ['invitation' => $invitation->getKey()] + $this->logContext($instance, $by));
-        $notification = new InstanceInvitationNotification($instance, $invitation->role, $by->name, $url, $invitation->expires_at);
-        Notification::route('mail', $invitation->email)->notify($notification->locale(app()->getLocale()));
+        Log::info('Instance invitation made', ['invitation' => $invitation->getKey()] + $this->logContext($instance, $by));
+        if ($this->mailsInvitationTo($invitation->email)) {
+            $notification = new InstanceInvitationNotification($instance, $invitation->role, $by->name, $url, $invitation->expires_at);
+            Notification::route('mail', $invitation->email)->notify($notification->locale(app()->getLocale()));
+        }
 
         return [$invitation, $url];
+    }
+
+    /** A demo is open to anyone, so it mails invitations only to the addresses of its own accounts. */
+    public function mailsInvitationTo(string $email): bool
+    {
+        return ! config('app.demo') || User::query()->where('email', Str::lower($email))->exists();
     }
 
     public function revoke(UserInstanceInvitation $invitation, User $by): void
@@ -268,13 +245,10 @@ class InstanceMemberships
                 ->whereKey($invitation->getKey())
                 ->pending()
                 ->update(['revoked_at' => now()]);
-        });
+        }, self::ATTEMPTS);
     }
 
-    /**
-     * The invitation a link's secret opens, while it can still be accepted.
-     */
-    public function findInvitation(string $token): ?UserInstanceInvitation
+    public function findInvitation(#[SensitiveParameter] string $token): ?UserInstanceInvitation
     {
         if (strlen($token) !== UserInstanceInvitation::TOKEN_LENGTH) {
             return null;
@@ -286,24 +260,13 @@ class InstanceMemberships
             ->first();
     }
 
-    /**
-     * Whether this account may redeem the invitation at all. A demo signs anyone in as anyone, so
-     * there the invitation belongs only to the account of the address it was sent to.
-     */
+    /** A demo signs anyone in as anyone, so there an invitation belongs only to the account of its address. */
     public function mayRedeem(UserInstanceInvitation $invitation, User $user): bool
     {
         return ! config('app.demo') || Str::lower((string) $user->email) === $invitation->email;
     }
 
-    /**
-     * Use an invitation up and make the user a member.
-     *
-     * The secret is consumed by one conditional update, so of two people opening the link at once
-     * only one joins. The role is the invitation's, lowered to what the inviter holds now and to
-     * what an invitation may carry now. A member who already holds that much keeps their role and
-     * the link stays usable.
-     */
-    public function accept(string $token, User $user): UserInstanceRole
+    public function accept(#[SensitiveParameter] string $token, User $user): UserInstanceRole
     {
         [$membership, $instance, $managers] = DB::transaction(function () use ($token, $user) {
             $invitation = $this->findInvitation($token) ?? throw InstanceMembershipException::invitationInvalid();
@@ -315,11 +278,13 @@ class InstanceMemberships
                 throw InstanceMembershipException::invitationInDemo();
             }
 
+            // A member who already holds that much keeps the role, and the link stays usable
             $current = $members->get($user->getKey());
             if ($current !== null && $current->role->level() >= $role->level()) {
                 throw InstanceMembershipException::alreadyMember($instance);
             }
 
+            // One conditional update, so of two people opening the link at once only one joins
             $consumed = UserInstanceInvitation::query()
                 ->whereKey($invitation->getKey())
                 ->pending()
@@ -332,7 +297,7 @@ class InstanceMemberships
             $membership = $this->join($instance, $members, $user, $role, $invitation->inviter);
 
             return [$membership, $instance, $this->managers($members)];
-        });
+        }, self::ATTEMPTS);
 
         Log::info('Instance invitation accepted', $this->logContext($instance, $user));
         foreach ($managers as $manager) {
@@ -344,32 +309,19 @@ class InstanceMemberships
         return $membership;
     }
 
-    /**
-     * Roles the user may give a member of the instance: up to their own, every one for an
-     * administrator of the application.
-     *
-     * @return list<Role>
-     */
+    /** @return list<Role> */
     public function assignableRoles(Model $instance, User $by): array
     {
         return $this->withinReach(Instances::roles(), $instance, $by);
     }
 
-    /**
-     * Roles the user may confirm a request to join in.
-     *
-     * @return list<Role>
-     */
+    /** @return list<Role> */
     public function approvableRoles(Model $instance, User $by): array
     {
         return $this->withinReach(Instances::joinRoles(), $instance, $by);
     }
 
-    /**
-     * Roles the user may invite someone in.
-     *
-     * @return list<Role>
-     */
+    /** @return list<Role> */
     public function invitableRoles(Model $instance, User $by): array
     {
         return $this->withinReach(Instances::invitationRoles(), $instance, $by);
@@ -391,11 +343,8 @@ class InstanceMemberships
     }
 
     /**
-     * The role an invitation gives today, or null when it gives none: the inviter is gone or may
-     * no longer invite, or the role is out of what an invitation may carry.
-     *
      * @param  Collection<int, UserInstanceRole>  $members
-     * @return Role|null
+     * @return Role|null the invitation's role lowered to what its inviter holds and an invitation may carry today
      */
     protected function redeemableRole(UserInstanceInvitation $invitation, Model $instance, Collection $members): ?BackedEnum
     {
@@ -426,6 +375,8 @@ class InstanceMemberships
      */
     protected function join(Model $instance, Collection $members, User $user, BackedEnum $role, ?User $by): UserInstanceRole
     {
+        UserInstanceRequest::query()->forInstance($instance)->where('user_id', $user->getKey())->delete();
+
         $current = $members->get($user->getKey());
 
         if ($current === null) {
@@ -438,6 +389,7 @@ class InstanceMemberships
             ]);
         }
 
+        // Joining again never moves a member down
         if ($current->role->level() < $role->level()) {
             $current->update(['role' => $role, 'granted_by' => $by?->getKey()]);
         }
@@ -445,20 +397,13 @@ class InstanceMemberships
         return $current;
     }
 
-    /**
-     * Lock the instance and read its members as they are stored now, keyed by user.
-     *
-     * The instance's own row is the lock every change of its members takes first. The members are
-     * then read with a lock as well: a locking read sees what is committed, where a plain one
-     * would repeat the snapshot of a transaction the caller may have opened earlier.
-     *
-     * @return Collection<int, UserInstanceRole>
-     */
+    /** @return Collection<int, UserInstanceRole> the members as stored now, keyed by user, read under the instance's lock */
     protected function lockedMembers(Model $instance): Collection
     {
         $instance->newQueryWithoutScopes()->whereKey($instance->getKey())->lockForUpdate()->first()
             ?? throw new InvalidArgumentException('The instance is not stored.');
 
+        // A locking read sees what is committed, where a plain one repeats the snapshot of a caller's transaction
         return UserInstanceRole::query()
             ->forInstance($instance)
             ->with('user')
@@ -477,24 +422,19 @@ class InstanceMemberships
     }
 
     /**
-     * Ask the policy again, with the role the person holds now instead of the one the request
-     * remembers.
-     *
      * @param  Collection<int, UserInstanceRole>  $members
      *
      * @throws AuthorizationException
      */
     protected function authorize(User $by, string $ability, Model $instance, Collection $members): void
     {
+        // The policy answers from the role held now, not from the one the request remembers
         app(InstanceContext::class)->prime($by, $instance, $members->get($by->getKey())?->role);
 
         Gate::forUser($by)->authorize($ability, [UserInstanceRole::class, $instance]);
     }
 
     /**
-     * Nobody touches a role above their own, apart from an administrator of the application: a
-     * MANAGER is therefore made only by a MANAGER.
-     *
      * @param  Collection<int, UserInstanceRole>  $members
      * @param  Role  ...$roles
      */
@@ -513,9 +453,7 @@ class InstanceMemberships
         }
     }
 
-    /**
-     * @param  Collection<int, UserInstanceRole>  $members
-     */
+    /** @param  Collection<int, UserInstanceRole>  $members */
     protected function assertNotLastManager(Model $instance, Collection $members, UserInstanceRole $leaving): void
     {
         $others = $members->filter(
@@ -527,14 +465,49 @@ class InstanceMemberships
         }
     }
 
-    /**
-     * @param  Role  $role
-     */
+    /** @param  Role  $role */
     protected function assertInstanceRole(BackedEnum $role): void
     {
         if (! in_array($role, Instances::roles(), true)) {
             throw InstanceMembershipException::roleNotAllowed();
         }
+    }
+
+    protected function assertMayAskAgain(Model $instance, ?UserInstanceRequest $earlier): void
+    {
+        $retryDays = (int) config('ig-user.instance_request_retry_days', 7);
+
+        if ($earlier?->declined_at?->copy()->addDays($retryDays)->isFuture()) {
+            throw InstanceMembershipException::requestTooSoon($instance);
+        }
+    }
+
+    protected function assertFewWaitingRequests(User $user): void
+    {
+        $waiting = UserInstanceRequest::query()->pending()->where('user_id', $user->getKey())->count();
+
+        if ($this->reached('instance_request_max_waiting', 3, $waiting)) {
+            throw InstanceMembershipException::tooManyRequests();
+        }
+    }
+
+    protected function assertFewInvitations(Model $instance, string $email): void
+    {
+        $today = UserInstanceInvitation::query()->where('created_at', '>', now()->subDay());
+        $toAddress = (clone $today)->where('email', Str::lower($email))->count();
+        $fromInstance = (clone $today)->forInstance($instance)->count();
+
+        if ($this->reached('instance_invitation_recipient_limit', 3, $toAddress)
+            || $this->reached('instance_invitation_instance_limit', 20, $fromInstance)) {
+            throw InstanceMembershipException::tooManyInvitations();
+        }
+    }
+
+    protected function reached(string $limitKey, int $default, int $count): bool
+    {
+        $limit = (int) config("ig-user.$limitKey", $default);
+
+        return $limit > 0 && $count >= $limit;
     }
 
     /**
@@ -556,19 +529,17 @@ class InstanceMemberships
     }
 
     /**
-     * @template TNotification of \Illuminate\Notifications\Notification
+     * @template TNotification of InstanceNotification
      *
      * @param  TNotification  $notification
      * @return TNotification
      */
-    protected function localized(object $notification, User $recipient): object
+    protected function localized(InstanceNotification $notification, User $recipient): InstanceNotification
     {
         return $notification->locale($recipient->preferredLocale() ?? app()->getLocale());
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     protected function logContext(Model $instance, User $user): array
     {
         return [

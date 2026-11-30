@@ -56,6 +56,67 @@ class InstanceInvitationsTest extends InstanceTestCase
         });
     }
 
+    public function test_the_mail_says_nothing_of_who_sent_the_invitation_beyond_the_name()
+    {
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+        $this->actingAs($manager);
+
+        $this->memberships()->invite($team, 'new@example.com', Role::OPERATOR, $manager);
+
+        Notification::assertSentOnDemand(InstanceInvitationNotification::class, fn (InstanceInvitationNotification $notification) => $notification->ipAddress === null
+            && $notification->userId === null
+            && $notification->url === null);
+    }
+
+    public function test_one_address_and_one_instance_get_only_so_many_invitations_a_day()
+    {
+        config(['ig-user.instance_invitation_recipient_limit' => 2, 'ig-user.instance_invitation_instance_limit' => 4]);
+        $team = $this->team();
+        $other = $this->team('Other');
+        $manager = $this->member($team, Role::MANAGER);
+        $otherManager = $this->member($other, Role::MANAGER);
+        $refused = function (callable $invite) {
+            try {
+                $invite();
+                $this->fail('One invitation too many was sent.');
+            } catch (InstanceMembershipException $e) {
+                $this->assertSame(__('ig-user::instances.error.too-many-invitations'), $e->getMessage());
+            }
+        };
+
+        // An address is counted over all instances
+        $this->memberships()->invite($team, 'often@example.com', Role::OPERATOR, $manager);
+        $this->memberships()->invite($other, 'often@example.com', Role::OPERATOR, $otherManager);
+        $refused(fn () => $this->memberships()->invite($team, 'OFTEN@example.com', Role::OPERATOR, $manager));
+
+        $this->memberships()->invite($team, 'second@example.com', Role::OPERATOR, $manager);
+        $this->memberships()->invite($team, 'third@example.com', Role::OPERATOR, $manager);
+        $this->memberships()->invite($team, 'fourth@example.com', Role::OPERATOR, $manager);
+        $refused(fn () => $this->memberships()->invite($team, 'fifth@example.com', Role::OPERATOR, $manager));
+        $this->memberships()->invite($other, 'fifth@example.com', Role::OPERATOR, $otherManager);
+
+        $this->travel(25)->hours();
+        $this->memberships()->invite($team, 'often@example.com', Role::OPERATOR, $manager);
+
+        Notification::assertSentOnDemandTimes(InstanceInvitationNotification::class, 7);
+    }
+
+    public function test_a_demo_mails_invitations_only_to_its_own_accounts()
+    {
+        config(['app.demo' => true]);
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+        User::factory()->create(['email' => 'known@example.com']);
+
+        [$invitation] = $this->memberships()->invite($team, 'stranger@example.com', Role::OPERATOR, $manager);
+        Notification::assertNothingSent();
+        $this->assertNotNull($invitation->id);
+
+        $this->memberships()->invite($team, 'Known@example.com', Role::OPERATOR, $manager);
+        Notification::assertSentOnDemandTimes(InstanceInvitationNotification::class, 1);
+    }
+
     public function test_an_invitation_never_carries_manager_and_stays_under_the_configured_role()
     {
         $team = $this->team();

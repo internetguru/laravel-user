@@ -169,6 +169,7 @@
         </div>
     </div>
 </section>
+<x-ig-user::instance-roles :user="$user" />
 @can('merge', [$user, $user])
 <section class="section user-merges" style="padding-top: 0;">
     <div class="row row-stretched">

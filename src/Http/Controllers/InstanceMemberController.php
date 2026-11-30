@@ -35,33 +35,34 @@ class InstanceMemberController extends Controller
         Gate::authorize('manageMembers', [UserInstanceRole::class, $instance]);
 
         $request->validate([
-            'role' => ['required', Rule::enum(User::roles())],
+            'member_role' => ['required', Rule::enum(User::roles())],
         ]);
         $member = UserInstanceRole::query()->forInstance($instance)->findOrFail($membership);
+        $user = $this->user($request);
 
         try {
-            $memberships->changeRole($member, User::roles()::from($request->input('role')), $this->user($request));
+            $memberships->changeRole($member, User::roles()::from($request->input('member_role')), $user);
         } catch (InstanceMembershipException $e) {
             return back()->withErrors($e->getMessage());
         }
 
-        return back()->with('success', __('ig-user::instances.members.updated', ['name' => (string) $member->user?->name]));
+        // Someone who gave up their own role would be sent back to a screen they may no longer see
+        $target = $user->can('manageMembers', [UserInstanceRole::class, $instance]) ? back() : redirect()->to(Instances::url($instance));
+
+        return $target->with('success', __('ig-user::instances.members.updated', ['name' => (string) $member->user?->name]));
     }
 
-    /**
-     * Remove a member, or leave: the service lets anyone remove themselves and asks the policy
-     * about anyone else.
-     */
     public function remove(Request $request, InstanceMemberships $memberships, string $instanceType, string $instanceKey, string $membership): RedirectResponse
     {
         $instance = Instances::findOrFail($instanceType, $instanceKey);
-        $member = UserInstanceRole::query()->forInstance($instance)->findOrFail($membership);
         $user = $this->user($request);
-        $leaving = $user->is($member->user);
+        $own = UserInstanceRole::query()->forInstance($instance)->where('user_id', $user->getKey())->find($membership);
 
-        if (! $leaving) {
+        // Refused before the membership is looked up, so the answer does not tell which ones exist
+        if ($own === null) {
             Gate::authorize('manageMembers', [UserInstanceRole::class, $instance]);
         }
+        $member = $own ?? UserInstanceRole::query()->forInstance($instance)->findOrFail($membership);
 
         try {
             $memberships->remove($member, $user);
@@ -69,8 +70,9 @@ class InstanceMemberController extends Controller
             return back()->withErrors($e->getMessage());
         }
 
-        if ($leaving) {
-            return redirect()->to('/')->with('success', __('ig-user::instances.members.left', ['instance' => Instances::name($instance)]));
+        if ($own !== null) {
+            return redirect()->route('users.show', $user)
+                ->with('success', __('ig-user::instances.members.left', ['instance' => Instances::name($instance)]));
         }
 
         return back()->with('success', __('ig-user::instances.members.removed', ['name' => (string) $member->user?->name]));

@@ -8,15 +8,7 @@ use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
 use WeakMap;
 
-/**
- * What one request knows about instances: the instance it works in and the roles it has already
- * looked up.
- *
- * Bound as scoped, so nothing here outlives the request under Octane. The roles are remembered
- * because a page asks for the same one many times over, once per policy check. They are forgotten
- * whenever a membership is saved or deleted through its model; a change written past the model is
- * seen by the next request.
- */
+/** What one request knows about instances; bound as scoped, so nothing outlives the request under Octane. */
 class InstanceContext
 {
     private ?Model $current = null;
@@ -32,9 +24,6 @@ class InstanceContext
         $this->assumed = new WeakMap;
     }
 
-    /**
-     * The instance the request works in, which the application sets, typically in a middleware.
-     */
     public function setCurrent(?Model $instance): void
     {
         $this->current = $instance;
@@ -45,11 +34,7 @@ class InstanceContext
         return $this->current;
     }
 
-    /**
-     * The role a user holds in an instance, or null when they are not its member.
-     *
-     * @return Role|null
-     */
+    /** @return Role|null */
     public function role(Model $user, Model $instance): ?BackedEnum
     {
         if ($this->assumed->offsetExists($user)) {
@@ -72,23 +57,13 @@ class InstanceContext
         return $this->roles[$key];
     }
 
-    /**
-     * Remember a role that was just read from the database, so the next check does not read an
-     * older one.
-     *
-     * @param  Role|null  $role
-     */
+    /** @param  Role|null  $role  just read from the database, so the next check does not use an older one */
     public function prime(Model $user, Model $instance, ?BackedEnum $role): void
     {
         $this->roles[$this->key($user, $instance)] = $role;
     }
 
-    /**
-     * Give a user object a role in every instance without storing anything, for the role list,
-     * which evaluates policies with sample accounts. Null stands for someone who is no member.
-     *
-     * @param  Role|null  $role
-     */
+    /** @param  Role|null  $role  held in every instance by this object only, for the role list's sample accounts */
     public function assume(Model $user, ?BackedEnum $role): void
     {
         $this->assumed[$user] = $role;

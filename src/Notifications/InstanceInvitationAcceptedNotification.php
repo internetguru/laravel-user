@@ -8,9 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Support\Instances;
 
-/**
- * Tells a manager of an instance that someone joined it through an invitation.
- */
 class InstanceInvitationAcceptedNotification extends InstanceNotification
 {
     public string $instanceName;
@@ -23,9 +20,7 @@ class InstanceInvitationAcceptedNotification extends InstanceNotification
 
     public string $roleValue;
 
-    /**
-     * @param  Role  $role
-     */
+    /** @param  Role  $role */
     public function __construct(Model $instance, User $user, BackedEnum $role)
     {
         parent::__construct();

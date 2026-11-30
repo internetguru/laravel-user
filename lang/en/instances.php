@@ -4,10 +4,13 @@ return [
 
     'error.already-member' => 'You are already a member of :instance.',
     'error.last-manager' => ':instance must keep at least one member in its highest role.',
+    'error.last-manager-account' => 'This account is the only member of :instance in its highest role. Give the role to someone else first.',
     'error.not-member' => 'This person is no longer a member.',
     'error.request-gone' => 'This request has already been settled.',
     'error.request-too-soon' => 'Your request to join :instance was declined. You can ask again later.',
     'error.role-not-allowed' => 'You cannot give this role.',
+    'error.too-many-invitations' => 'Too many invitations were sent today. Try again tomorrow.',
+    'error.too-many-requests' => 'You have too many requests to join waiting. Wait until they are settled.',
     'invitation.accept' => 'Join :instance',
     'invitation.accepted' => 'You are now a member of :instance in the role :role.',
     'invitation.demo' => 'In the demo, an invitation can be accepted only by the account it was sent to.',
@@ -22,6 +25,7 @@ return [
     'invitations.heading' => 'Invitations',
     'invitations.info' => 'The invited person gets an e-mail with a link that works once. They sign in or create an account and become a member.',
     'invitations.link' => 'The invitation link for :email. Copy it now, it will not be shown again.',
+    'invitations.made' => 'The invitation for :email is ready. In the demo, e-mails go only to existing accounts.',
     'invitations.revoke' => 'Revoke',
     'invitations.revoked' => 'The invitation for :email was revoked.',
     'invitations.role' => 'Role',
@@ -63,5 +67,6 @@ return [
     'requests.empty' => 'Nobody is asking to join.',
     'requests.heading' => 'Requests to join',
     'requests.role' => 'Role for :name',
+    'roles.heading' => 'Memberships',
 
 ];

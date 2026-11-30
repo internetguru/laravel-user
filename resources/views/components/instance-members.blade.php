@@ -1,37 +1,6 @@
-@props([
-    'instance',
-])
+@use('InternetGuru\LaravelUser\Support\Instances')
 
-@php
-    use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
-    use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
-    use InternetGuru\LaravelUser\Models\UserInstanceRequest;
-    use InternetGuru\LaravelUser\Models\UserInstanceRole;
-    use InternetGuru\LaravelUser\Support\InstanceMemberships;
-    use InternetGuru\LaravelUser\Support\Instances;
-
-    $actor = auth()->user();
-    $instanceName = Instances::name($instance);
-    $memberships = app(InstanceMemberships::class);
-    $assignableRoles = $memberships->assignableRoles($instance, $actor);
-    $approvableRoles = $memberships->approvableRoles($instance, $actor);
-    $invitableRoles = $actor->can('invite', [UserInstanceRole::class, $instance])
-        ? $memberships->invitableRoles($instance, $actor)
-        : [];
-    $roleOptions = fn (array $roles) => array_map(
-        fn ($role) => ['id' => $role->value, 'name' => Instances::roleLabel($role)],
-        $roles
-    );
-
-    $members = UserInstanceRole::query()->forInstance($instance)->with('user')->get()
-        ->sortBy(fn ($member) => [-$member->role->level(), (string) $member->user?->name])
-        ->values();
-    $requests = UserInstanceRequest::query()->forInstance($instance)->pending()->with('user')->oldest()->get();
-    $invitations = UserInstanceInvitation::query()->forInstance($instance)->pending()->latest()->get();
-    $newLink = session(InstanceInvitationController::LINK_FLASH_KEY);
-@endphp
-
-<section class="section section-instance-members" data-testid="instance-members">
+<section {{ $attributes->class(['section', 'section-instance-members']) }} data-testid="instance-members">
     <div class="row row-stretched">
         <div class="card col col-centered">
             <h2 class="h3 mb-3 fw-normal">@lang('ig-user::instances.members.heading')</h2>
@@ -41,27 +10,24 @@
                         $memberName = (string) $member->user?->name;
                         $own = $actor->is($member->user);
                         $withinReach = in_array($member->role, $assignableRoles, true);
-                        $confirmRemoval = $own
-                            ? __('ig-user::instances.members.leave.confirm', ['instance' => $instanceName])
-                            : __('ig-user::instances.members.remove.confirm', ['name' => $memberName, 'instance' => $instanceName]);
                     @endphp
                     <li class="instance-list-item" data-testid="instance-member-{{ $member->user_id }}">
                         <div class="instance-list-who">
                             <strong>{{ $memberName }}</strong>{{ $member->user ? getYouSuffix($member->user) : '' }}
-                            <span class="instance-list-email">{{ $member->user?->email }}</span>
+                            <span class="instance-list-detail">{{ $member->user?->email }}</span>
                         </div>
                         <div class="instance-list-role">{!! formatInstanceRoleLabel($member->role) !!}</div>
                         <div class="instance-list-actions">
                             @if ($withinReach && count($assignableRoles) > 1)
                                 <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('members.update', $instance, ['membership' => $member->id])">
-                                    <div class="input-group">
-                                        <select name="role" class="form-select" aria-label="{{ __('ig-user::instances.members.role', ['name' => $memberName]) }}" data-testid="instance-member-role-{{ $member->user_id }}">
-                                            @foreach ($roleOptions($assignableRoles) as $option)
-                                                <option value="{{ $option['id'] }}" @selected($option['id'] === $member->role->value)>{{ $option['name'] }}</option>
-                                            @endforeach
-                                        </select>
-                                        <button type="submit" class="btn btn-primary">@lang('ig-user::user.save')</button>
-                                    </div>
+                                    <x-ig::input
+                                        type="select"
+                                        name="member_role"
+                                        :id="'instance-member-role-' . $member->user_id"
+                                        :options="$roleOptions($assignableRoles)"
+                                        :value="$member->role->value"
+                                    >{{ __('ig-user::instances.members.role', ['name' => $memberName]) }}</x-ig::input>
+                                    <x-ig::submit>@lang('ig-user::user.save')</x-ig::submit>
                                 </x-ig::form>
                             @endif
                             @if ($own || $withinReach)
@@ -69,7 +35,9 @@
                                     class="editable-skip"
                                     :recaptcha="false"
                                     :action="Instances::route('members.remove', $instance, ['membership' => $member->id])"
-                                    :data-confirm="$confirmRemoval"
+                                    :data-confirm="$own
+                                        ? __('ig-user::instances.members.leave.confirm', ['instance' => $instanceName])
+                                        : __('ig-user::instances.members.remove.confirm', ['name' => $memberName, 'instance' => $instanceName])"
                                     x-data
                                     x-on:submit="confirm($el.dataset.confirm) || $event.preventDefault()"
                                 >
@@ -95,29 +63,25 @@
         <div class="card col col-centered">
             <h2 class="h3 mb-3 fw-normal">@lang('ig-user::instances.requests.heading')</h2>
             @if ($requests->isEmpty())
-                <div class="mb-0">@lang('ig-user::instances.requests.empty')</div>
+                <div>@lang('ig-user::instances.requests.empty')</div>
             @else
                 <ul class="instance-list">
                     @foreach ($requests as $joinRequest)
-                        @php
-                            $requesterName = (string) $joinRequest->user?->name;
-                        @endphp
                         <li class="instance-list-item" data-testid="instance-request-{{ $joinRequest->user_id }}">
                             <div class="instance-list-who">
-                                <strong>{{ $requesterName }}</strong>
-                                <span class="instance-list-email">{{ $joinRequest->user?->email }}</span>
+                                <strong>{{ $joinRequest->user?->name }}</strong>
+                                <span class="instance-list-detail">{{ $joinRequest->user?->email }}</span>
                             </div>
-                            <div class="instance-list-role">{{ $joinRequest->created_at?->toDisplayTimezone()->dateTimeForHumans() }}</div>
+                            <div class="instance-list-role">{{ $joinRequest->created_at->toDisplayTimezone()->dateTimeForHumans() }}</div>
                             <div class="instance-list-actions">
                                 <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.approve', $instance, ['joinRequest' => $joinRequest->id])">
-                                    <div class="input-group">
-                                        <select name="role" class="form-select" aria-label="{{ __('ig-user::instances.requests.role', ['name' => $requesterName]) }}">
-                                            @foreach ($roleOptions($approvableRoles) as $option)
-                                                <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
-                                            @endforeach
-                                        </select>
-                                        <button type="submit" class="btn btn-primary" data-testid="instance-request-approve-{{ $joinRequest->user_id }}">@lang('ig-user::instances.requests.approve')</button>
-                                    </div>
+                                    <x-ig::input
+                                        type="select"
+                                        name="request_role"
+                                        :id="'instance-request-role-' . $joinRequest->user_id"
+                                        :options="$roleOptions($approvableRoles)"
+                                    >{{ __('ig-user::instances.requests.role', ['name' => (string) $joinRequest->user?->name]) }}</x-ig::input>
+                                    <x-ig::submit>@lang('ig-user::instances.requests.approve')</x-ig::submit>
                                 </x-ig::form>
                                 <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.decline', $instance, ['joinRequest' => $joinRequest->id])">
                                     <button type="submit" class="btn btn-link link-danger" data-testid="instance-request-decline-{{ $joinRequest->user_id }}">@lang('ig-user::instances.requests.decline')</button>
@@ -138,7 +102,7 @@
                 <h2 class="h3 mb-3 fw-normal">@lang('ig-user::instances.invitations.heading')</h2>
                 <div>@lang('ig-user::instances.invitations.info')</div>
 
-                @if (is_array($newLink))
+                @if ($newLink !== null)
                     <div class="instance-invitation-link" data-testid="instance-invitation-link">
                         <div>{{ __('ig-user::instances.invitations.link', ['email' => $newLink['email']]) }}</div>
                         <code>{{ $newLink['url'] }}</code>
@@ -159,7 +123,7 @@
                             <li class="instance-list-item" data-testid="instance-invitation-{{ $invitation->id }}">
                                 <div class="instance-list-who">
                                     <strong>{{ $invitation->email }}</strong>
-                                    <span class="instance-list-email">{{ __('ig-user::instances.invitations.expires', ['date' => $invitation->expires_at->toDisplayTimezone()->dateTimeForHumans()]) }}</span>
+                                    <span class="instance-list-detail">{{ __('ig-user::instances.invitations.expires', ['date' => $invitation->expires_at->toDisplayTimezone()->dateTimeForHumans()]) }}</span>
                                 </div>
                                 <div class="instance-list-role">{!! formatInstanceRoleLabel($invitation->role) !!}</div>
                                 <div class="instance-list-actions">

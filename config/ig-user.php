@@ -25,25 +25,36 @@ return [
 
     'system_notice_role' => env('AUTH_SYSTEM_NOTICE_ROLE', 'operator'),
 
-    // Roles held in one instance of the application (a restaurant, a company, a team) rather than
-    // in all of it. Off by default: no routes, no policy and no section on the role list.
+    // Roles held in one instance of the application, such as a restaurant or a team; off by default
     'instances' => env('AUTH_INSTANCES_ENABLED', false),
 
-    // The models that are instances, as alias => class. The alias is what the tables store and
-    // the URLs carry, so it stays the same when the class is renamed or moved.
+    // Instance models as alias => class; the alias is stored and carried in URLs, so it must not change
     'instance_models' => [],
 
-    // Roles a user may hold in an instance, by value of the roles enum.
     'instance_roles' => ['operator', 'supervisor', 'manager'],
 
-    // The highest role an invitation may carry. An invitation never gives MANAGER or above,
-    // whatever is set here.
+    // The highest role an invitation may carry; never MANAGER or above, whatever is set here
     'instance_invitation_max_role' => env('AUTH_INSTANCE_INVITATION_MAX_ROLE', 'supervisor'),
 
     'instance_invitation_days' => (int) env('AUTH_INSTANCE_INVITATION_DAYS', 7),
 
-    // How long after a declined request the same user may ask to join the same instance again.
+    // Invitations one address may get in a day, from all instances together
+    'instance_invitation_recipient_limit' => (int) env('AUTH_INSTANCE_INVITATION_RECIPIENT_LIMIT', 3),
+
+    // Invitations one instance may send in a day
+    'instance_invitation_instance_limit' => (int) env('AUTH_INSTANCE_INVITATION_INSTANCE_LIMIT', 20),
+
+    // Requests to join one user may have waiting at a time
+    'instance_request_max_waiting' => (int) env('AUTH_INSTANCE_REQUEST_MAX_WAITING', 3),
+
+    // Days a request to join waits before it expires
+    'instance_request_days' => (int) env('AUTH_INSTANCE_REQUEST_DAYS', 30),
+
+    // Days after which a declined request may be repeated
     'instance_request_retry_days' => (int) env('AUTH_INSTANCE_REQUEST_RETRY_DAYS', 7),
+
+    // Days settled invitations and requests are kept before the daily prune deletes them; 0 keeps them
+    'instance_prune_days' => (int) env('AUTH_INSTANCE_PRUNE_DAYS', 30),
 
     'lang_domains' => collect(explode(',', env('LANG_DOMAINS', '')))
         ->filter()

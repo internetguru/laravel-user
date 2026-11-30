@@ -88,14 +88,7 @@ class PermissionSummary
     }
 
     /**
-     * Permissions each role held in an instance gains (or loses) compared to the role below it,
-     * the lowest one compared to a signed-in user who is not a member. Empty while instance roles
-     * are off.
-     *
-     * Abilities that do not depend on the instance answer the same for everyone here and so
-     * never show; they belong to the roles of the whole application.
-     *
-     * @return array<string, array{role: BackedEnum, base: bool, granted: array<string, Permission>, revoked: array<string, Permission>}>
+     * @return array<string, array{role: BackedEnum, base: bool, granted: array<string, Permission>, revoked: array<string, Permission>}> what each instance role gains or loses over the role below it, the lowest over a user who is no member
      */
     public function groupedByInstanceRole(): array
     {
@@ -135,36 +128,39 @@ class PermissionSummary
     }
 
     /**
-     * Every ability evaluated for an account of the lowest role in the application that holds the
-     * given role in an instance, or is not a member when null, keyed by `Policy@ability`.
-     *
      * @param  array<string, class-string>  $policies
      * @param  Role|null  $instanceRole
      * @return array<string, Permission>
      */
     protected function instancePermissions(array $policies, ?BackedEnum $instanceRole): array
     {
-        $resolver = $this->resolver->inInstance($instanceRole);
         $role = $this->roles()[0];
+        $resolver = $this->resolver;
+        // Swapped rather than passed along, so evaluate() keeps the signature subclasses override
+        $this->resolver = $resolver->inInstance($instanceRole);
 
-        $permissions = [];
-        foreach ($policies as $policy => $className) {
-            foreach ($this->abilities($className) as $method) {
-                $permission = $this->evaluate($className, $method, $role, $resolver);
-                if ($permission === null) {
-                    continue;
+        try {
+            $permissions = [];
+            foreach ($policies as $policy => $className) {
+                foreach ($this->abilities($className) as $method) {
+                    $permission = $this->evaluate($className, $method, $role);
+                    if ($permission === null) {
+                        continue;
+                    }
+
+                    $permissions["$policy@{$method->getName()}"] = [
+                        'role' => $instanceRole ?? $role,
+                        'policy' => $policy,
+                        'ability' => $method->getName(),
+                        ...$permission,
+                    ];
                 }
-
-                $permissions["$policy@{$method->getName()}"] = [
-                    'role' => $instanceRole ?? $role,
-                    'policy' => $policy,
-                    'ability' => $method->getName(),
-                    ...$permission,
-                ];
             }
-        }
 
-        return $permissions;
+            return $permissions;
+        } finally {
+            $this->resolver = $resolver;
+        }
     }
 
     /**
@@ -380,13 +376,11 @@ class PermissionSummary
      * @param  Role|null  $role
      * @return array{arguments: array<int, mixed>, allowed: bool}|null
      */
-    protected function evaluate(string $className, ReflectionMethod $method, ?BackedEnum $role, ?PolicyArgumentResolver $resolver = null): ?array
+    protected function evaluate(string $className, ReflectionMethod $method, ?BackedEnum $role): ?array
     {
-        $resolver ??= $this->resolver;
-
         $arguments = [];
         foreach ($method->getParameters() as $parameter) {
-            $argument = $resolver->resolve($parameter, $role);
+            $argument = $this->resolver->resolve($parameter, $role);
 
             if ($argument === null && ! $this->acceptsNull($parameter)) {
                 return null;

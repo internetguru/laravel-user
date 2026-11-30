@@ -4,8 +4,9 @@ namespace InternetGuru\LaravelUser\Enums;
 
 use InternetGuru\LaravelCommon\Contracts\HasLabel;
 use InternetGuru\LaravelCommon\Traits\RendersLabel;
+use InternetGuru\LaravelUser\Contracts\HasInstanceTranslation;
 
-enum Role: string implements HasLabel
+enum Role: string implements HasInstanceTranslation, HasLabel
 {
     use RendersLabel;
 
@@ -48,10 +49,6 @@ enum Role: string implements HasLabel
         };
     }
 
-    /**
-     * The name of the role held in one instance of the application, which an application words
-     * for its domain without renaming the roles above.
-     */
     public function instanceTranslation(): string
     {
         return match ($this) {

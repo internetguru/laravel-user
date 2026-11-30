@@ -2,6 +2,7 @@
 
 return [
 
+    'arguments' => 'Argumenty',
     'close' => 'Zavřít',
     'no-additional-permissions' => 'Žádná další oprávnění.',
 

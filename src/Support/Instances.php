@@ -5,18 +5,11 @@ namespace InternetGuru\LaravelUser\Support;
 use App\Models\User;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Model;
+use InternetGuru\LaravelUser\Contracts\HasInstanceTranslation;
 use InternetGuru\LaravelUser\Enums\Role;
 use InvalidArgumentException;
 
-/**
- * What the application declared about its instances: which models they are, under which alias,
- * and which roles a user may hold in one.
- *
- * An instance is one unit of the application a user works in, such as a restaurant, a company or
- * a team. The alias from `ig-user.instance_models` is what the tables store, rather than the class
- * name or the application's global morph map, so renaming a model or mapping it elsewhere leaves
- * the stored memberships alone.
- */
+/** What the application declared about its instances: the models, their aliases and the roles held in one. */
 class Instances
 {
     public static function enabled(): bool
@@ -24,17 +17,13 @@ class Instances
         return (bool) config('ig-user.instances', false);
     }
 
-    /**
-     * @return array<string, class-string<Model>>
-     */
+    /** @return array<string, class-string<Model>> */
     public static function models(): array
     {
         return config('ig-user.instance_models', []);
     }
 
-    /**
-     * @param  Model|class-string  $instance
-     */
+    /** @param  Model|class-string  $instance */
     public static function alias(Model|string $instance): string
     {
         foreach (self::models() as $alias => $class) {
@@ -49,9 +38,6 @@ class Instances
         ));
     }
 
-    /**
-     * The instance an address names, by the alias and the model's own route key.
-     */
     public static function find(string $alias, int|string $routeKey): ?Model
     {
         $class = self::models()[$alias] ?? null;
@@ -64,9 +50,6 @@ class Instances
         return self::find($alias, $routeKey) ?? abort(404);
     }
 
-    /**
-     * The instance a stored row belongs to, by the alias and the primary key.
-     */
     public static function findByKey(string $alias, int|string $key): ?Model
     {
         $class = self::models()[$alias] ?? null;
@@ -81,9 +64,6 @@ class Instances
             : (string) ($instance->getAttribute('name') ?? $instance->getKey());
     }
 
-    /**
-     * Where a member works in the instance: where a person lands after joining it.
-     */
     public static function url(Model $instance): string
     {
         return method_exists($instance, 'instanceUrl') ? $instance->instanceUrl() : url('/');
@@ -96,11 +76,7 @@ class Instances
             : self::route('members.index', $instance);
     }
 
-    /**
-     * The address of one of the package's `instances.*` routes for an instance.
-     *
-     * @param  array<string, mixed>  $parameters
-     */
+    /** @param  array<string, mixed>  $parameters */
     public static function route(string $name, Model $instance, array $parameters = []): string
     {
         return route("instances.$name", [
@@ -110,11 +86,7 @@ class Instances
         ]);
     }
 
-    /**
-     * Roles a user may hold in an instance, from the least to the most privileged.
-     *
-     * @return list<Role>
-     */
+    /** @return list<Role> from the least to the most privileged */
     public static function roles(): array
     {
         $roles = [];
@@ -129,9 +101,7 @@ class Instances
         return $roles;
     }
 
-    /**
-     * @return Role|null
-     */
+    /** @return Role|null */
     public static function role(?string $value): ?BackedEnum
     {
         foreach (self::roles() as $role) {
@@ -143,12 +113,7 @@ class Instances
         return null;
     }
 
-    /**
-     * Roles a person may be given on joining, by a request or an invitation: MANAGER and above
-     * are reached only by a promotion from inside.
-     *
-     * @return list<Role>
-     */
+    /** @return list<Role> roles a request or an invitation may give: MANAGER and above come only by promotion */
     public static function joinRoles(): array
     {
         return array_values(array_filter(
@@ -157,11 +122,7 @@ class Instances
         ));
     }
 
-    /**
-     * Roles an invitation may carry: the joining roles up to `ig-user.instance_invitation_max_role`.
-     *
-     * @return list<Role>
-     */
+    /** @return list<Role> */
     public static function invitationRoles(): array
     {
         $max = User::roles()::tryFrom((string) config('ig-user.instance_invitation_max_role'));
@@ -172,23 +133,18 @@ class Instances
         ));
     }
 
-    /**
-     * @param  Role  $role
-     */
+    /** @param  Role  $role */
     public static function isManager(BackedEnum $role): bool
     {
         return $role->level() >= User::MANAGER_LEVEL;
     }
 
-    /**
-     * The name of a role held in an instance, which an application words for its own domain
-     * (`ig-user::user.instance-roles.*`) without renaming the roles of the whole application.
-     *
-     * @param  Role  $role
-     */
     public static function roleLabel(BackedEnum $role): string
     {
-        // @phpstan-ignore function.alreadyNarrowedType (an application's own roles enum may not word its roles for an instance)
-        return method_exists($role, 'instanceTranslation') ? $role->instanceTranslation() : $role->translation();
+        if ($role instanceof HasInstanceTranslation) {
+            return $role->instanceTranslation();
+        }
+
+        return method_exists($role, 'translation') ? (string) $role->translation() : (string) $role->value;
     }
 }

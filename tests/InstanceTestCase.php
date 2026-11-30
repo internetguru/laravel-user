@@ -11,10 +11,7 @@ use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
 use InternetGuru\LaravelUser\Support\InstanceMemberships;
 
-/**
- * Tests of roles held in an instance, with the feature turned on before the provider boots, as an
- * application turns it on in its configuration.
- */
+/** Turns instance roles on before the provider boots, as an application's configuration does. */
 abstract class InstanceTestCase extends TestCase
 {
     protected function getEnvironmentSetUp($app)
@@ -46,9 +43,7 @@ abstract class InstanceTestCase extends TestCase
         return Team::create(['name' => $name]);
     }
 
-    /**
-     * An account with the lowest role in the application and the given role in the team.
-     */
+    /** An account with the lowest role in the application and the given role in the team. */
     protected function member(Team $team, Role $role): User
     {
         $user = User::factory()->withRole(Role::CUSTOMER)->create();

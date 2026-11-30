@@ -63,10 +63,7 @@ function formatUserRoleLabelSlim($role): string
 }
 
 /**
- * A role held in an instance as a label: the color and icon of the role, under the name the
- * application gives it there.
- *
- * @param  mixed  $role
+ * @param  mixed  $role  shown as a label under the name the application gives the role in an instance
  */
 function formatInstanceRoleLabel($role, bool $slim = false): string
 {
@@ -76,10 +73,14 @@ function formatInstanceRoleLabel($role, bool $slim = false): string
         return e($name);
     }
 
+    // A case with a variant of its own has no slot in the palette its enum shares
+    $variant = $role->variant();
+
     return Label::html(
         $name,
-        group: $role::class,
-        key: $role->name,
+        variant: $variant,
+        group: $variant === null ? $role::class : null,
+        key: $variant === null ? $role->name : null,
         icon: method_exists($role, 'icon') ? 'fa-solid fa-fw ' . $role->icon() : null,
         slim: $slim,
     );

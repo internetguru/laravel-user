@@ -7,44 +7,31 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder;
 use InternetGuru\LaravelUser\Enums\Role;
+use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
 use InternetGuru\LaravelUser\Support\InstanceContext;
 use InternetGuru\LaravelUser\Support\Instances;
 
-/**
- * Roles a user holds in single instances of the application, for the application's User model.
- *
- * A member of an instance keeps the lowest role in the application as a whole, and the two are
- * never mixed: `isManagerPlus()` asks about the application, `isManagerPlusIn($restaurant)` about
- * one instance. The magic `is{Role}()` methods do not reach the instance checks, which is why
- * they are spelled out here; an application with roles of its own adds its own next to them.
- */
-trait HasInstanceRoles // @phpstan-ignore trait.unused (used by the applications)
+/** Roles held in single instances, for the application's User; the magic `is{Role}()` methods ask about the whole application. */
+trait HasInstanceRoles
 {
-    /**
-     * Deleting an account removes its memberships one by one, so each fires `InstanceMemberRemoved`,
-     * which a cascade in the database would not.
-     */
     public static function bootHasInstanceRoles(): void
     {
-        static::deleting(function ($user) {
+        static::deleting(function (self $user) {
+            $user->assertNotLastInstanceManager();
+
+            // One by one, so each fires InstanceMemberRemoved, which a cascade in the database would not
             $user->instanceMemberships()->get()->each->delete();
         });
     }
 
-    /**
-     * @return HasMany<UserInstanceRole, $this>
-     */
+    /** @return HasMany<UserInstanceRole, $this> */
     public function instanceMemberships(): HasMany
     {
         return $this->hasMany(UserInstanceRole::class, 'user_id');
     }
 
-    /**
-     * The role held in an instance, or null when the user is not its member.
-     *
-     * @return Role|null
-     */
+    /** @return Role|null */
     public function instanceRole(Model $instance): ?BackedEnum
     {
         return app(InstanceContext::class)->role($this, $instance);
@@ -55,17 +42,13 @@ trait HasInstanceRoles // @phpstan-ignore trait.unused (used by the applications
         return $this->instanceRole($instance) !== null;
     }
 
-    /**
-     * @param  Role  $role
-     */
+    /** @param  Role  $role */
     public function hasInstanceRole(Model $instance, BackedEnum $role): bool
     {
         return $this->instanceRole($instance) === $role;
     }
 
-    /**
-     * @param  Role  $role
-     */
+    /** @param  Role  $role */
     public function hasInstanceRoleAtLeast(Model $instance, BackedEnum $role): bool
     {
         return ($this->instanceRole($instance)?->level() ?? 0) >= $role->level();
@@ -91,18 +74,34 @@ trait HasInstanceRoles // @phpstan-ignore trait.unused (used by the applications
         return $this->hasInstanceRole($instance, static::roles()::MANAGER);
     }
 
-    /**
-     * The keys of the instances of one model the user is a member of, as a subquery:
-     *
-     *     Venue::query()->whereIn('restaurant_id', $user->instanceIds(Restaurant::class))
-     *
-     * @param  class-string<Model>  $instanceClass
-     */
+    /** @param  class-string<Model>  $instanceClass */
     public function instanceIds(string $instanceClass): Builder
     {
         return $this->instanceMemberships()
             ->where('instance_type', Instances::alias($instanceClass))
             ->select('instance_id')
             ->toBase();
+    }
+
+    /** @throws InstanceMembershipException when deleting the account would leave an instance without a manager */
+    public function assertNotLastInstanceManager(): void
+    {
+        foreach ($this->instanceMemberships()->get() as $membership) {
+            if (! Instances::isManager($membership->role)) {
+                continue;
+            }
+
+            $otherManagers = UserInstanceRole::query()
+                ->where('instance_type', $membership->instance_type)
+                ->where('instance_id', $membership->instance_id)
+                ->where('user_id', '!=', $this->getKey())
+                ->get()
+                ->filter(fn (UserInstanceRole $member): bool => Instances::isManager($member->role));
+            $instance = $membership->resolveInstance();
+
+            if ($otherManagers->isEmpty() && $instance !== null) {
+                throw InstanceMembershipException::lastManagerAccount($instance);
+            }
+        }
     }
 }

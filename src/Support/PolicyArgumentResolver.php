@@ -28,16 +28,7 @@ class PolicyArgumentResolver
     /** @var Role|null */
     protected ?BackedEnum $instanceRole = null;
 
-    /**
-     * The same resolver for what a role may do inside an instance.
-     *
-     * Its accounts keep the lowest role in the application and hold the given role in every
-     * instance, or none for someone who is not a member, and a parameter typed as an instance
-     * model gets an unsaved sample. An application resolver building its own models hangs them
-     * on such a sample, e.g. an offer of a venue of a new restaurant.
-     *
-     * @param  Role|null  $instanceRole
-     */
+    /** @param  Role|null  $instanceRole  held by the sample accounts in every instance; null for someone who is no member */
     public function inInstance(?BackedEnum $instanceRole): static
     {
         $resolver = clone $this;
@@ -69,7 +60,7 @@ class PolicyArgumentResolver
         $name = $type->getName();
 
         if (is_a($name, BaseUser::class, true)) {
-            return $role === null ? null : $this->user($role);
+            return $role === null ? null : $this->member($this->user($role));
         }
 
         if ($name === User::roles()) {
@@ -105,19 +96,20 @@ class PolicyArgumentResolver
         $user->name = $role->translation();
         $user->role = $role;
 
+        return $user;
+    }
+
+    protected function member(BaseUser $user): BaseUser
+    {
         if ($this->inInstance) {
             // Held in memory only: the sample is never stored, so its role is never read from the database either
             app(InstanceContext::class)->assume($user, $this->instanceRole);
-            $user->name = $this->instanceRole === null ? $user->name : Instances::roleLabel($this->instanceRole);
         }
 
         return $user;
     }
 
-    /**
-     * An unsaved sample of the instance model a parameter asks for, or of the first declared one
-     * for a parameter typed as any model.
-     */
+    /** An unsaved sample of the declared instance model the parameter's type accepts. */
     protected function instance(string $type): ?Model
     {
         foreach (Instances::models() as $class) {

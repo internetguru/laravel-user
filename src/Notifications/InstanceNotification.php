@@ -6,19 +6,19 @@ use Illuminate\Notifications\Messages\MailMessage;
 use InternetGuru\LaravelCommon\Mail\MailMessage as IgMailMessage;
 use InternetGuru\LaravelCommon\Notifications\BaseNotification;
 
-/**
- * An e-mail about the members of an instance: a subject, a few lines and one link.
- *
- * The instance is carried as its name and addresses rather than as a model, so the queued mail
- * says what was true when it was raised and needs nothing from the database.
- */
+/** An e-mail about the members of an instance, which carries names and addresses rather than models. */
 abstract class InstanceNotification extends BaseNotification
 {
+    public function __construct()
+    {
+        parent::__construct();
+        // The reader is someone else than the person acting, whose address and time zone are not theirs to see
+        $this->withoutRequester();
+    }
+
     abstract protected function subjectLine(): string;
 
-    /**
-     * @return list<string>
-     */
+    /** @return list<string> */
     abstract protected function lines(): array;
 
     abstract protected function actionText(): string;

@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Notification;
 use InternetGuru\LaravelUser\Enums\Role;
+use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
 use Tests\InstanceTestCase;
 
@@ -33,6 +35,25 @@ class InstanceInvitationTest extends InstanceTestCase
         $response->assertRedirect(route('instances.invitation.show'));
         $response->assertHeader('Referrer-Policy', 'no-referrer');
         $this->assertStringNotContainsString($this->token, $response->headers->get('Location'));
+    }
+
+    public function test_the_session_holds_the_secret_encrypted_and_never_as_the_previous_page()
+    {
+        $this->get(route('instances.invitation.show', ['token' => $this->token]));
+
+        $stored = session(InstanceInvitationController::SESSION_KEY);
+        $this->assertStringNotContainsString($this->token, json_encode(session()->all()));
+        $this->assertSame($this->token, Crypt::decryptString($stored));
+        $this->assertSame(route('instances.invitation.show'), session('_previous.url'));
+    }
+
+    public function test_a_secret_of_a_wrong_length_is_not_kept()
+    {
+        $this->get(route('instances.invitation.show', ['token' => $this->token]));
+        $this->get(route('instances.invitation.show', ['token' => str_repeat('a', 500)]))->assertRedirect(route('instances.invitation.show'));
+
+        $this->assertNull(session(InstanceInvitationController::SESSION_KEY));
+        $this->get(route('instances.invitation.show'))->assertNotFound();
     }
 
     public function test_a_guest_sees_what_is_offered_and_the_secret_appears_nowhere_on_the_way_to_sign_in()

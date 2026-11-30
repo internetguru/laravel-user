@@ -22,10 +22,6 @@ use InternetGuru\LaravelUser\Support\Instances;
  *
  *     UserTests::register(demo: false);
  *     UserTests::registerBrowser(demo: false);
- *
- * An application with roles held in instances (`ig-user.instances`) registers those checks too, with a closure
- * that creates one of its instances:
- *
  *     UserTests::registerInstances(fn () => Restaurant::factory()->create());
  */
 class UserTests
@@ -198,9 +194,7 @@ class UserTests
         });
     }
 
-    /**
-     * @param  Closure(): Model  $instance  creates an instance of a model listed in `ig-user.instance_models`
-     */
+    /** @param  Closure(): Model  $instance  creates an instance of a model listed in `ig-user.instance_models` */
     public static function registerInstances(Closure $instance): void
     {
         describe('laravel-user instance roles', function () use ($instance) {
@@ -254,7 +248,7 @@ class UserTests
                 expect($user->isMemberOf($model))->toBeFalse();
 
                 $this->actingAs($manager)
-                    ->post(Instances::route('requests.approve', $model, ['joinRequest' => $request->id]), ['role' => $role->value])
+                    ->post(Instances::route('requests.approve', $model, ['joinRequest' => $request->id]), ['request_role' => $role->value])
                     ->assertSessionHasNoErrors();
 
                 expect(UserInstanceRole::query()->forInstance($model)->where('user_id', $user->id)->value('role'))->toBe($role);
@@ -289,9 +283,7 @@ class UserTests
         });
     }
 
-    /**
-     * An account with the lowest role in the application and the given role in the instance.
-     */
+    /** An account with the lowest role in the application and the given role in the instance. */
     public static function instanceMember(Model $instance, mixed $role): User
     {
         $user = User::factory()->withRole(self::lowestRole())->create();

@@ -12,8 +12,6 @@ use InternetGuru\LaravelUser\Support\InstanceContext;
 use InternetGuru\LaravelUser\Traits\BelongsToInstance;
 
 /**
- * The role a user holds in one instance of the application.
- *
  * @property int $user_id
  * @property Role $role
  * @property int|null $granted_by
@@ -46,9 +44,7 @@ class UserInstanceRole extends Model
         static::deleted(fn (self $membership) => InstanceMemberRemoved::dispatch($membership));
     }
 
-    /**
-     * @return BelongsTo<User, $this>
-     */
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
