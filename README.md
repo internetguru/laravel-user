@@ -261,6 +261,10 @@ The package provides a user list at `/users` and a user detail page at `/users/{
 
 Users can update their own `name`, `email`, `phone`, and `role` via POST to `/users/{user}`. Role changes are subject to the `setRole` policy.
 
+### Phone Numbers
+
+`users.phone` is stored in E.164 by laravel-common's `E164PhoneCast` and validated with its `Phone` rule, so a number typed without a country code gets the default region's (`IG_PHONE_DEFAULT_REGION`, else the region of `app.locale`). The user detail page shows it as a dial link and prefills the edit field in the international format.
+
 ### User Names
 
 The `InternetGuru\LaravelUser\Rules\PersonName` rule validates a name: it starts with a letter or digit, holds at least two letters or digits, and uses only letters, digits, spaces and `. ' -`. The user detail form applies it.
@@ -537,6 +541,8 @@ Changes worth considering that were not carried out yet: what to do and why.
 - **OAuth: show every configured provider.** `Provider::enabledCases()` hides providers by `{X}_OAUTH_ENABLED`. Instead, show every provider whose `client_id` and `client_secret` are set (detected, no flag), so a missing client never renders a failing button. Show the highlighted ones as full buttons and the rest behind a "More providers" button, hidden when empty. Keep a stable order: highlighted ones in the order of their default set, the rest in enum order, so buttons do not jump between visits.
 - **OAuth: highlight by language, with an override.** Pick the highlighted providers from hard-coded default sets in the package, keyed by app locale or `Accept-Language` rather than IP (e.g. `cs`/`sk` → Seznam, Google; otherwise Google, Facebook), since language predicts which accounts a user has better than location does. Resolve it per request, not in config, so `config:cache` does not freeze it. Replace `{X}_OAUTH_ENABLED` with `{X}_OAUTH_HIGHLIGHT`: unset follows the default set, `true`/`false` overrides it.
 - **OAuth: last-used provider first.** Remember the provider the user last signed in with in a cookie and always show it first as a full button, ahead of the default set.
+- **Shared accounts with a personal PIN.** Let a shared login, such as one for a shop counter, work with its regular permissions while selected sensitive operations ask for a personal PIN that identifies the real user. The operation then runs and is logged under that user, and only if that user has the permission. It belongs here because it is about identity and permissions, and every app with a shared terminal would reuse it. Settle PIN hashing, lockout after failed attempts and the audit trail first.
+- **Add-to-homescreen guide on `<x-ig::modal>`.** Replace the `pwa-add-to-homescreen` library with a component on `<x-ig::modal>`: one block of steps per platform, a native Install button where the browser offers one, and text in `lang/`. The library needs a layer of patches and looks unlike the other modals, while the modal now handles focus itself (laravel-common). Needs a major version and Pavel's review first. Once done, remove the npm package, the `addToHomescreenAssets` Vite plugin, `resources/js/add-to-homescreen.js`, `add-to-homescreen.scss` and their README setup.
 
 ## License & Commercial Terms
 
