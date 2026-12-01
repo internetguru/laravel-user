@@ -1,5 +1,9 @@
-// Members, requests to join and invitations as rows of who, what and actions; every row of a list takes the list's
-// columns, so they line up whatever a row holds
+// The members of an instance on one card, wide enough for a row of who, role and action in one line
+.section-instance-members .card {
+    max-width: 48rem;
+}
+// Members, requests to join, the line to invite and invitations as rows of who, what and action; every row takes the
+// list's columns, so they line up whatever a row holds
 .instance-list {
     display: grid;
     // On a phone a row is two lines: who, then what beside the action
@@ -12,22 +16,15 @@
     @include media-3 {
         grid-template-columns: minmax(0, 1fr) auto auto;
     }
-}
-// A list whose rows also say when, between who and what; on a phone beside who
-.instance-list-dated {
-    @include media-3 {
-        grid-template-columns: minmax(0, 1fr) auto auto auto;
+    > li {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: center;
+        row-gap: $spacer * 0.5;
+        padding: $spacer * 0.75 0;
     }
-}
-.instance-list-item {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: center;
-    row-gap: $spacer * 0.5;
-    padding: $spacer * 0.75 0;
-
-    & + & {
+    > li + li {
         border-top: thin solid $border-color;
     }
     form {
@@ -47,9 +44,6 @@
     min-width: 0;
     overflow-wrap: anywhere;
 
-    .instance-list-dated & {
-        grid-column: auto;
-    }
     @include media-3 {
         grid-column: auto;
     }
@@ -57,37 +51,69 @@
 .instance-list-detail {
     display: block;
 }
-.instance-list-when {
-    align-self: start;
-    justify-self: end;
-
-    @include media-3 {
-        align-self: center;
-    }
-}
 .instance-list-role {
     min-width: 0;
 
+    &,
     form {
         display: flex;
         align-items: center;
         gap: $spacer * 0.5;
     }
+    form,
     .form-floating {
         flex: 1 1 auto;
         min-width: 0;
-
+    }
+    .form-floating {
         @include media-3 {
             min-width: 12em;
         }
     }
 }
+// The line to invite keeps to the same columns: the address under who, the role and its button under the roles
+.instance-list-invite {
+    form {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: center;
+        row-gap: $spacer * 0.5;
+    }
+    .instance-list-who {
+        display: flex;
+        flex-direction: column;
+        gap: $spacer * 0.5;
+
+        @include media-3 {
+            flex-direction: row;
+            align-items: center;
+            gap: $spacer;
+        }
+    }
+    .instance-list-role {
+        grid-column: 1 / -1;
+
+        @include media-3 {
+            grid-column: auto;
+        }
+    }
+    h3 {
+        margin: 0;
+        font-size: 1em;
+        font-weight: $font-weight-bold;
+    }
+    .form-floating {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
 .instance-invitation-link {
     display: flex;
     flex-direction: column;
+    grid-column: 1 / -1;
     align-items: flex-start;
     gap: $spacer * 0.5;
-    margin-top: $spacer;
     padding: $spacer;
     border: thin solid $border-color;
     border-radius: $border-radius;

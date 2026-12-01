@@ -46,6 +46,41 @@ class InstanceMembersTest extends InstanceTestCase
             ->assertSee(Instances::route('members.update', $team, ['membership' => $this->membership($team, $supervisor)->id]), false);
     }
 
+    public function test_the_members_card_holds_who_asks_to_join_the_line_to_invite_and_the_invitations_and_nothing_for_what_is_empty()
+    {
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+        $url = Instances::route('members.index', $team);
+
+        $this->actingAs($manager)->get($url)
+            ->assertOk()
+            ->assertSee('id="instance-invitation-email"', false)
+            ->assertDontSee('data-testid="instance-request-', false)
+            ->assertDontSee('data-testid="instance-invitation-', false)
+            ->assertDontSee('data-testid="instance-requests"', false);
+
+        $asking = $this->customer();
+        $this->memberships()->request($team, $asking);
+        $invitation = $this->memberships()->invite($team, 'new@example.com', Role::OPERATOR, $manager)[0];
+
+        // One list in one card: the members, who asks to join, the line to invite, the invitations
+        $this->actingAs($manager)->get($url)
+            ->assertOk()
+            ->assertSeeInOrder([
+                'data-testid="instance-members"',
+                'data-testid="instance-member-' . $manager->id . '"',
+                'data-testid="instance-request-' . $asking->id . '"',
+                __('ig-user::instances.requests.mark'),
+                __('ig-user::instances.requests.approve'),
+                'data-testid="instance-request-decline-' . $asking->id . '"',
+                'data-testid="instance-invitations"',
+                'id="instance-invitation-email"',
+                'data-testid="instance-invitation-' . $invitation->id . '"',
+                '</ul>',
+            ], false);
+        $this->assertSame(1, substr_count((string) $this->get($url)->getContent(), 'class="instance-list"'));
+    }
+
     public function test_a_missing_instance_answers_as_a_foreign_one_to_all_but_administrators()
     {
         $team = $this->team();

@@ -59,92 +59,74 @@
                         </div>
                     </li>
                 @endforeach
-            </ul>
-        </div>
-    </div>
-</section>
 
-<section class="section section-instance-requests" data-testid="instance-requests">
-    <div class="row row-stretched">
-        <div class="card col col-centered">
-            <h2 class="h3 mb-3 fw-normal">@lang('ig-user::instances.requests.heading')</h2>
-            @if ($requests->isEmpty())
-                <div>@lang('ig-user::instances.requests.empty')</div>
-            @else
-                <ul class="instance-list instance-list-dated">
-                    @foreach ($requests as $joinRequest)
-                        <li class="instance-list-item" data-testid="instance-request-{{ $joinRequest->user_id }}">
+                {{-- Who asks to join waits among the members, for the role to give them --}}
+                @foreach ($requests as $joinRequest)
+                    <li class="instance-list-item" data-testid="instance-request-{{ $joinRequest->user_id }}">
+                        <div class="instance-list-who">
+                            <strong>{{ $joinRequest->user?->name }}</strong>
+                            · @lang('ig-user::instances.requests.mark')
+                            <span class="instance-list-detail">{{ $breakableEmail($joinRequest->user?->email) }}</span>
+                        </div>
+                        <div class="instance-list-role">
+                            <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.approve', $instance, ['joinRequest' => $joinRequest->id])">
+                                <x-ig::input
+                                    type="select"
+                                    name="request_role"
+                                    :id="'instance-request-role-' . $joinRequest->user_id"
+                                    :options="$roleOptions($approvableRoles)"
+                                    :aria-label="__('ig-user::instances.members.role.name', ['name' => (string) $joinRequest->user?->name])"
+                                >@lang('ig-user::instances.members.role')</x-ig::input>
+                                <x-ig::submit>@lang('ig-user::instances.requests.approve')</x-ig::submit>
+                            </x-ig::form>
+                        </div>
+                        <div class="instance-list-actions">
+                            <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.decline', $instance, ['joinRequest' => $joinRequest->id])">
+                                <button type="submit" class="btn btn-link link-danger" data-testid="instance-request-decline-{{ $joinRequest->user_id }}">@lang('ig-user::instances.requests.decline')</button>
+                            </x-ig::form>
+                        </div>
+                    </li>
+                @endforeach
+
+                @if ($invitableRoles !== [])
+                    {{-- One line to invite, in the columns of the rows above it --}}
+                    <li class="instance-list-invite" data-testid="instance-invitations">
+                        <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('invitations.store', $instance)">
                             <div class="instance-list-who">
-                                <strong>{{ $joinRequest->user?->name }}</strong>
-                                <span class="instance-list-detail">{{ $breakableEmail($joinRequest->user?->email) }}</span>
+                                <h3>@lang('ig-user::instances.invitations.invite')</h3>
+                                <x-ig::input type="email" name="email" id="instance-invitation-email" autocomplete="off" required>@lang('ig-user::instances.invitations.email')</x-ig::input>
                             </div>
-                            <div class="instance-list-when">{{ $joinRequest->created_at->toDisplayTimezone()->dateForHumans() }}</div>
                             <div class="instance-list-role">
-                                <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.approve', $instance, ['joinRequest' => $joinRequest->id])">
-                                    <x-ig::input
-                                        type="select"
-                                        name="request_role"
-                                        :id="'instance-request-role-' . $joinRequest->user_id"
-                                        :options="$roleOptions($approvableRoles)"
-                                        :aria-label="__('ig-user::instances.members.role.name', ['name' => (string) $joinRequest->user?->name])"
-                                    >@lang('ig-user::instances.members.role')</x-ig::input>
-                                    <x-ig::submit>@lang('ig-user::instances.requests.approve')</x-ig::submit>
-                                </x-ig::form>
+                                <x-ig::input type="select" name="role" id="instance-invitation-role" :options="$roleOptions($invitableRoles)">@lang('ig-user::instances.invitations.role')</x-ig::input>
+                                <x-ig::submit>@lang('ig-user::instances.invitations.invite')</x-ig::submit>
                             </div>
+                        </x-ig::form>
+
+                        @if ($newLink !== null)
+                            <div class="instance-invitation-link" data-testid="instance-invitation-link">
+                                <div>{{ __('ig-user::instances.invitations.link', ['email' => $newLink['email']]) }}</div>
+                                <code>{{ $newLink['url'] }}</code>
+                                <x-ig::copy-url :url="$newLink['url']" class="btn btn-primary" rel="noreferrer">@lang('ig-user::instances.invitations.copy')</x-ig::copy-url>
+                            </div>
+                        @endif
+                    </li>
+
+                    @foreach ($invitations as $invitation)
+                        <li class="instance-list-item" data-testid="instance-invitation-{{ $invitation->id }}">
+                            <div class="instance-list-who">
+                                <strong>{{ $breakableEmail($invitation->email) }}</strong>
+                                <span class="instance-list-detail">{{ __('ig-user::instances.invitations.expires', ['date' => $invitation->expires_at->toDisplayTimezone()->dateTimeForHumans()]) }}</span>
+                            </div>
+                            <div class="instance-list-role">{!! formatInstanceRoleLabel($invitation->role) !!}</div>
                             <div class="instance-list-actions">
-                                <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.decline', $instance, ['joinRequest' => $joinRequest->id])">
-                                    <button type="submit" class="btn btn-link link-danger" data-testid="instance-request-decline-{{ $joinRequest->user_id }}">@lang('ig-user::instances.requests.decline')</button>
+                                <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('invitations.revoke', $instance, ['invitation' => $invitation->id])">
+                                    <button type="submit" class="btn btn-link link-danger">@lang('ig-user::instances.invitations.revoke')</button>
                                 </x-ig::form>
                             </div>
                         </li>
                     @endforeach
-                </ul>
-            @endif
+                @endif
+            </ul>
         </div>
     </div>
 </section>
-
-@if ($invitableRoles !== [])
-    <section class="section section-instance-invitations" data-testid="instance-invitations">
-        <div class="row row-stretched">
-            <div class="card col col-centered">
-                <h2 class="h3 mb-3 fw-normal">@lang('ig-user::instances.invitations.heading')</h2>
-                <div>@lang('ig-user::instances.invitations.info')</div>
-
-                @if ($newLink !== null)
-                    <div class="instance-invitation-link" data-testid="instance-invitation-link">
-                        <div>{{ __('ig-user::instances.invitations.link', ['email' => $newLink['email']]) }}</div>
-                        <code>{{ $newLink['url'] }}</code>
-                        <x-ig::copy-url :url="$newLink['url']" class="btn btn-primary" rel="noreferrer">@lang('ig-user::instances.invitations.copy')</x-ig::copy-url>
-                    </div>
-                @endif
-
-                <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('invitations.store', $instance)">
-                    <x-ig::input type="email" name="email" id="instance-invitation-email" autocomplete="off" required>@lang('ig-user::instances.invitations.email')</x-ig::input>
-                    <x-ig::input type="select" name="role" id="instance-invitation-role" :options="$roleOptions($invitableRoles)">@lang('ig-user::instances.invitations.role')</x-ig::input>
-                    <x-ig::submit>@lang('ig-user::instances.invitations.send')</x-ig::submit>
-                </x-ig::form>
-
-                @if ($invitations->isNotEmpty())
-                    <h3 class="h4 mt-4 mb-3 fw-normal">@lang('ig-user::instances.invitations.waiting')</h3>
-                    <ul class="instance-list">
-                        @foreach ($invitations as $invitation)
-                            <li class="instance-list-item" data-testid="instance-invitation-{{ $invitation->id }}">
-                                <div class="instance-list-who">
-                                    <strong>{{ $breakableEmail($invitation->email) }}</strong>
-                                    <span class="instance-list-detail">{{ __('ig-user::instances.invitations.expires', ['date' => $invitation->expires_at->toDisplayTimezone()->dateTimeForHumans()]) }}</span>
-                                </div>
-                                <div class="instance-list-role">{!! formatInstanceRoleLabel($invitation->role) !!}</div>
-                                <div class="instance-list-actions">
-                                    <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('invitations.revoke', $instance, ['invitation' => $invitation->id])">
-                                        <button type="submit" class="btn btn-link link-danger">@lang('ig-user::instances.invitations.revoke')</button>
-                                    </x-ig::form>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </div>
-        </div>
-    </section>
-@endif

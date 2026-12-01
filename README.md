@@ -701,7 +701,7 @@ The screens are components, each deciding by itself whether it has anything to s
 
 | Component | Shows |
 |---|---|
-| `<x-ig-user::instance-members :instance="$restaurant" />` | The members with their roles, requests to join, and invitations; nothing to someone who may not `manageMembers` |
+| `<x-ig-user::instance-members :instance="$restaurant" />` | One card with the members and their roles, who asks to join, a line to invite and the waiting invitations; nothing to someone who may not `manageMembers` |
 | `<x-ig-user::instance-request :instance="$restaurant" />` | The form to ask to join, or where the request stands |
 | `<x-ig-user::instance-roles />` | The instances the signed-in user is a member of, each with a way to leave; the user detail page shows it on one's own detail |
 
