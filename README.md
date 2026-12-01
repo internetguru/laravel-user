@@ -261,6 +261,10 @@ The package provides a user list at `/users` and a user detail page at `/users/{
 
 Users can update their own `name`, `email`, `phone`, and `role` via POST to `/users/{user}`. Role changes are subject to the `setRole` policy.
 
+### Phone Numbers
+
+`users.phone` is stored in E.164 by laravel-common's `E164PhoneCast` and validated with its `Phone` rule, so a number typed without a country code gets the default region's (`IG_PHONE_DEFAULT_REGION`, else the region of `app.locale`). The user detail page shows it as a dial link and prefills the edit field in the international format.
+
 ### User Names
 
 The `InternetGuru\LaravelUser\Rules\PersonName` rule validates a name: it starts with a letter or digit, holds at least two letters or digits, and uses only letters, digits, spaces and `. ' -`. The user detail form applies it.

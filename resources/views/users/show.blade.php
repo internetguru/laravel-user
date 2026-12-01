@@ -1,3 +1,5 @@
+@use('InternetGuru\LaravelCommon\Support\PhoneNumber')
+
 <section
     class="section section-user-detail"
     style="padding-bottom: 1em"
@@ -76,11 +78,11 @@
                 </dt>
                 <dd x-bind:class="{ 'user-edit-active': editPhone }">
                     <span x-show="!editPhone">
-                        {{ $user->phone ?? '—' }}
+                        <x-ig::phone :number="$user->phone" />
                     </span>
                     <x-ig::form class="editable-skip" :recaptcha="false" x-show="editPhone" :action="route('users.update', $user)">
                         <div class="input-group">
-                            <input name="phone" type="tel" class="form-control" value="{{ $user->phone }}" autocomplete="tel" />
+                            <input name="phone" type="tel" class="form-control" value="{{ PhoneNumber::format($user->phone) }}" autocomplete="tel" />
                             <button type="submit" class="btn btn-primary">@lang('ig-user::user.save')</button>
                         </div>
                     </x-ig::form>

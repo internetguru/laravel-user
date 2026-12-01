@@ -10,6 +10,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InternetGuru\LaravelCommon\Rules\Phone;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Rules\PersonName;
 
@@ -181,7 +182,7 @@ class UserController extends Controller
     private function updatePhone(Request $request, User $user): RedirectResponse
     {
         $request->validate([
-            'phone' => 'nullable|string|max:50',
+            'phone' => ['nullable', 'string', 'max:50', new Phone],
         ]);
         $user->phone = $request->phone ?: null;
         $user->save();
