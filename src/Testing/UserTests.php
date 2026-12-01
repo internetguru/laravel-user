@@ -220,7 +220,7 @@ class UserTests
                 $this->actingAs($manager)->get(Instances::route('members.index', $model))
                     ->assertOk()
                     ->assertSee('data-testid="instance-members"', false)
-                    ->assertSee($member->email);
+                    ->assertSeeText($member->email);
             });
 
             it('never leaves an instance without a manager', function () use ($instance) {

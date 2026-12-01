@@ -1,15 +1,30 @@
-// Members, requests to join and invitations as rows of who, what and actions
+// Members, requests to join and invitations as rows of who, what and actions; every row of a list takes the list's
+// columns, so they line up whatever a row holds
 .instance-list {
+    display: grid;
+    // On a phone a row is two lines: who, then what beside the action
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: $spacer;
     list-style: none;
     margin: 0;
     padding: 0;
+
+    @include media-3 {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
 }
-// On a phone a row is two lines: who, then what and the actions; from a tablet up it is one
+// A list whose rows also say when, between who and what; on a phone beside who
+.instance-list-dated {
+    @include media-3 {
+        grid-template-columns: minmax(0, 1fr) auto auto auto;
+    }
+}
 .instance-list-item {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: $spacer * 0.25 $spacer;
+    row-gap: $spacer * 0.5;
     padding: $spacer * 0.75 0;
 
     & + & {
@@ -28,47 +43,41 @@
     }
 }
 .instance-list-who {
-    flex: 1 1 100%;
+    grid-column: 1 / -1;
     min-width: 0;
     overflow-wrap: anywhere;
 
-    @include media-2 {
-        flex-basis: 14em;
+    .instance-list-dated & {
+        grid-column: auto;
+    }
+    @include media-3 {
+        grid-column: auto;
     }
 }
 .instance-list-detail {
-    margin-left: $spacer * 0.5;
+    display: block;
+}
+.instance-list-when {
+    align-self: start;
+    justify-self: end;
 
-    @include media-2 {
-        display: block;
-        margin-left: 0;
+    @include media-3 {
+        align-self: center;
     }
 }
 .instance-list-role {
-    flex: 0 1 auto;
-}
-.instance-list-actions {
-    display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: $spacer * 0.5 $spacer;
+    min-width: 0;
 
-    @include media-2 {
-        flex-grow: 0;
-    }
     form {
         display: flex;
         align-items: center;
         gap: $spacer * 0.5;
     }
-    form:has(.form-floating),
     .form-floating {
         flex: 1 1 auto;
         min-width: 0;
-    }
-    @include media-2 {
-        .form-floating {
+
+        @include media-3 {
             min-width: 12em;
         }
     }

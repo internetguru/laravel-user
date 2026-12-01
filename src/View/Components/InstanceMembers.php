@@ -7,6 +7,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 use InternetGuru\LaravelUser\Enums\Role;
@@ -55,6 +56,12 @@ class InstanceMembers extends Component
     public function roleOptions(array $roles): array
     {
         return array_map(fn ($role): array => ['id' => $role->value, 'name' => Instances::roleLabel($role)], $roles);
+    }
+
+    /** An e-mail address that, where a row is too narrow for it, breaks before the @ rather than anywhere. */
+    public function breakableEmail(?string $email): HtmlString
+    {
+        return new HtmlString(str_replace('@', '<wbr>@', e((string) $email)));
     }
 
     /** @return Collection<int, UserInstanceRole> */

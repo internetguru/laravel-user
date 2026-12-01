@@ -41,7 +41,7 @@ class InstanceMembersTest extends InstanceTestCase
         $this->actingAs($manager)->get($url)
             ->assertOk()
             ->assertSee(__('ig-user::instances.members.title', ['instance' => 'Corner Bistro']))
-            ->assertSee($supervisor->email)
+            ->assertSeeText($supervisor->email)
             ->assertDontSee($elsewhere->email)
             ->assertSee(Instances::route('members.update', $team, ['membership' => $this->membership($team, $supervisor)->id]), false);
     }
@@ -69,7 +69,7 @@ class InstanceMembersTest extends InstanceTestCase
             ->assertOk()
             ->assertSee('aria-label="' . __('ig-user::instances.members.role.name', ['name' => 'Vera Novak']) . '"', false)
             ->assertSee('<label for="instance-member-role-' . $supervisor->id . '">' . __('ig-user::instances.members.role') . '</label>', false)
-            ->assertDontSee('class="instance-list-role"', false);
+            ->assertDontSee(formatInstanceRoleLabel(Role::SUPERVISOR), false);
     }
 
     public function test_a_request_to_an_instance_without_a_manager_reaches_the_administrators()
@@ -277,8 +277,8 @@ class InstanceMembersTest extends InstanceTestCase
         $this->assertStringNotContainsString('token=', $flashed);
         Notification::assertSentOnDemand(InstanceInvitationNotification::class);
 
-        $this->get($members)->assertOk()->assertSee($link)->assertSee('new@example.com');
-        $this->get($members)->assertOk()->assertDontSee($link)->assertSee('new@example.com');
+        $this->get($members)->assertOk()->assertSee($link)->assertSeeText('new@example.com');
+        $this->get($members)->assertOk()->assertDontSee($link)->assertSeeText('new@example.com');
     }
 
     public function test_an_invitation_above_the_allowed_role_is_refused()
@@ -325,7 +325,7 @@ class InstanceMembersTest extends InstanceTestCase
             ->assertForbidden();
 
         $this->actingAs($manager)->get(Instances::route('members.index', $team))
-            ->assertOk()->assertSee($first->email)->assertSee($second->email);
+            ->assertOk()->assertSeeText($first->email)->assertSeeText($second->email);
 
         $requests = UserInstanceRequest::query()->forInstance($team)->get()->keyBy('user_id');
         $this->actingAs($manager)
