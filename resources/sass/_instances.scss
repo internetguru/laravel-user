@@ -140,3 +140,12 @@
         font-size: 1em;
     }
 }
+
+// One's own instances: the name, the role and the way out side by side on one line, not spread over the card's width
+.instance-list-own .instance-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: $spacer * 1.5;
+    align-items: center;
+}
+
