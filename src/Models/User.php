@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\Access\Authorizable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
+use InternetGuru\LaravelCommon\Casts\E164PhoneCast;
 use InternetGuru\LaravelCommon\Traits\AssociationHistory;
 use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\Enums\Role;
@@ -75,6 +76,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         return [
             'role' => static::roles(),
             'logged_at' => 'datetime',
+            'phone' => E164PhoneCast::class,
         ];
     }
 

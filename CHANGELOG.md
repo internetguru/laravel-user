@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [9.21.0] - 2026-11-30
+
+_Stable release based on [9.21.0-rc.1]._
+
+## [9.21.0-rc.1] - 2026-11-30
+
+### Changed
+
+- A user's phone number is stored in E.164, accepted with or without a country code (the default region's is added, see laravel-common's `IG_PHONE_DEFAULT_REGION`), and shown on the user page as a dial link such as `+420 777 123 456`. Input that is not a phone number is refused.
+- A migration converts stored phone numbers to E.164; one that cannot be read as a phone number is set to null and logged with the user id. The migration stops without a default region when a stored number lacks a country code. Requires laravel-common 10.9.
+- Saving a user whose phone is not a phone number now throws `InvalidArgumentException`; validate the input with laravel-common's `Phone` rule first.
+
 ## [9.20.0] - 2026-11-26
 
 _Stable release based on [9.20.0-rc.1]._
@@ -1866,6 +1878,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[9.21.0]: https://github.com/internetguru/laravel-user/compare/v9.20.0...v9.21.0
+[9.21.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.20.0
 [9.20.0]: https://github.com/internetguru/laravel-user/compare/v9.19.0...v9.20.0
 [9.20.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.19.0
 [9.19.0]: https://github.com/internetguru/laravel-user/compare/v9.18.0...v9.19.0

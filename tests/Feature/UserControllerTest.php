@@ -115,6 +115,45 @@ class UserControllerTest extends TestCase
         $this->assertEquals('+420123456789', $user->fresh()->phone);
     }
 
+    public function test_update_phone_stores_national_input_in_e164()
+    {
+        config(['ig-common.phone.default_region' => 'CZ']);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $user = User::factory()->create(['phone' => null]);
+
+        $response = $this->actingAs($admin)->post(route('users.update', $user), [
+            'phone' => '777 123 456',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertEquals('+420777123456', $user->fresh()->phone);
+    }
+
+    public function test_update_phone_rejects_what_is_not_a_phone_number()
+    {
+        config(['ig-common.phone.default_region' => 'CZ']);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $user = User::factory()->create(['phone' => '+420777123456']);
+
+        $response = $this->actingAs($admin)->post(route('users.update', $user), [
+            'phone' => '12345',
+        ]);
+
+        $response->assertSessionHasErrors('phone');
+        $this->assertEquals('+420777123456', $user->fresh()->phone);
+    }
+
+    public function test_show_links_the_formatted_phone()
+    {
+        config(['ig-common.phone.default_region' => 'CZ']);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $user = User::factory()->create(['phone' => '+420777123456']);
+
+        $this->actingAs($admin)->get(route('users.show', $user))
+            ->assertSee('href="tel:+420777123456"', false)
+            ->assertSee('+420 777 123 456');
+    }
+
     public function test_update_phone_to_null()
     {
         $admin = User::factory()->create(['role' => Role::ADMIN]);
