@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [9.21.0] - 2026-11-30
+
+_Stable release based on [9.21.0-rc.1]._
+
 ## [9.21.0-rc.1] - 2026-11-30
 
 ### Changed
@@ -1877,6 +1881,7 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
+[9.21.0]: https://github.com/internetguru/laravel-user/compare/v9.20.0...v9.21.0
 [9.21.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.20.0
 [9.20.0]: https://github.com/internetguru/laravel-user/compare/v9.19.0...v9.20.0
 [9.20.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.19.0
