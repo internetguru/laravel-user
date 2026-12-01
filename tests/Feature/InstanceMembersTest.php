@@ -74,7 +74,9 @@ class InstanceMembersTest extends InstanceTestCase
                 __('ig-user::instances.requests.approve'),
                 'data-testid="instance-request-decline-' . $asking->id . '"',
                 'data-testid="instance-invitations"',
+                '<label class="instance-list-lead" for="instance-invitation-email">' . __('ig-user::instances.invitations.new') . '</label>',
                 'id="instance-invitation-email"',
+                __('ig-user::instances.invitations.send'),
                 'data-testid="instance-invitation-' . $invitation->id . '"',
                 '</ul>',
             ], false);
@@ -104,7 +106,11 @@ class InstanceMembersTest extends InstanceTestCase
             ->assertOk()
             ->assertSee('aria-label="' . __('ig-user::instances.members.role.name', ['name' => 'Vera Novak']) . '"', false)
             ->assertSee('<label for="instance-member-role-' . $supervisor->id . '">' . __('ig-user::instances.members.role') . '</label>', false)
-            ->assertDontSee(formatInstanceRoleLabel(Role::SUPERVISOR), false);
+            ->assertDontSee(formatInstanceRoleLabel(Role::SUPERVISOR), false)
+            // With scripts the role is saved only once another one is chosen; without them the button stays enabled
+            ->assertSee('data-role="supervisor"', false)
+            ->assertSee('x-bind:disabled="! changed"', false)
+            ->assertDontSee(' disabled', false);
     }
 
     public function test_a_request_to_an_instance_without_a_manager_reaches_the_administrators()

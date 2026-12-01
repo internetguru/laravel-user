@@ -20,7 +20,8 @@
                         {{-- The role as a label, or as the select that changes it --}}
                         <div class="instance-list-role">
                             @if ($roleChangeable)
-                                <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('members.update', $instance, ['membership' => $member->id])">
+                                {{-- With scripts, there is something to save only once another role is chosen --}}
+                                <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('members.update', $instance, ['membership' => $member->id])" x-data="{ changed: false }">
                                     <x-ig::input
                                         type="select"
                                         name="member_role"
@@ -28,8 +29,10 @@
                                         :options="$roleOptions($assignableRoles)"
                                         :value="$member->role->value"
                                         :aria-label="__('ig-user::instances.members.role.name', ['name' => $memberName])"
+                                        :data-role="$member->role->value"
+                                        x-on:change="changed = $event.target.value !== $event.target.dataset.role"
                                     >@lang('ig-user::instances.members.role')</x-ig::input>
-                                    <x-ig::submit>@lang('ig-user::user.save')</x-ig::submit>
+                                    <x-ig::submit x-bind:disabled="! changed">@lang('ig-user::user.save')</x-ig::submit>
                                 </x-ig::form>
                             @else
                                 {!! formatInstanceRoleLabel($member->role) !!}
@@ -93,12 +96,12 @@
                     <li class="instance-list-invite" data-testid="instance-invitations">
                         <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('invitations.store', $instance)">
                             <div class="instance-list-who">
-                                <h3>@lang('ig-user::instances.invitations.invite')</h3>
+                                <label class="instance-list-lead" for="instance-invitation-email">@lang('ig-user::instances.invitations.new')</label>
                                 <x-ig::input type="email" name="email" id="instance-invitation-email" autocomplete="off" required>@lang('ig-user::instances.invitations.email')</x-ig::input>
                             </div>
                             <div class="instance-list-role">
                                 <x-ig::input type="select" name="role" id="instance-invitation-role" :options="$roleOptions($invitableRoles)">@lang('ig-user::instances.invitations.role')</x-ig::input>
-                                <x-ig::submit>@lang('ig-user::instances.invitations.invite')</x-ig::submit>
+                                <x-ig::submit>@lang('ig-user::instances.invitations.send')</x-ig::submit>
                             </div>
                         </x-ig::form>
 

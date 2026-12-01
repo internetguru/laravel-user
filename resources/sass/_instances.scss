@@ -2,19 +2,20 @@
 .section-instance-members .card {
     max-width: 48rem;
 }
-// Members, requests to join, the line to invite and invitations as rows of who, what and action; every row takes the
-// list's columns, so they line up whatever a row holds
+// Members, requests to join, the line to invite and invitations as rows of who, the role, its button and an action.
+// Every row takes the list's columns, so each of them lines up whatever a row holds
 .instance-list {
     display: grid;
-    // On a phone a row is two lines: who, then what beside the action
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: $spacer;
+    // On a phone a row is two lines: who, then the role, its button and the action
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: $spacer * 0.5;
     list-style: none;
     margin: 0;
     padding: 0;
 
     @include media-3 {
-        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-columns: minmax(0, 1fr) minmax(11em, auto) auto auto;
+        column-gap: $spacer;
     }
     > li {
         display: grid;
@@ -38,6 +39,28 @@
     .mt-3 {
         margin-top: 0 !important;
     }
+    // Nor has it room for a floating label, too small to read once it floats: a field keeps its label for a screen
+    // reader, a text field shows it while empty, and a select says its role by itself
+    .form-floating {
+        > label {
+            @include visually-hidden;
+        }
+        > .form-control.form-control {
+            height: auto;
+            min-height: 0;
+            padding: $input-padding-y $input-padding-x;
+
+            &::placeholder {
+                color: $input-placeholder-color;
+            }
+        }
+        > select.form-control.form-control {
+            padding-right: $spacer * 2;
+        }
+        > .select-arrow {
+            height: 100%;
+        }
+    }
 }
 .instance-list-who {
     grid-column: 1 / -1;
@@ -51,61 +74,55 @@
 .instance-list-detail {
     display: block;
 }
+// The role and the button that saves it take a column each, shared by the form that holds them both
 .instance-list-role {
-    min-width: 0;
-
     &,
     form {
-        display: flex;
+        display: grid;
+        grid-column: span 2;
+        grid-template-columns: subgrid;
         align-items: center;
-        gap: $spacer * 0.5;
     }
-    form,
+    form {
+        grid-column: 1 / -1;
+    }
     .form-floating {
-        flex: 1 1 auto;
         min-width: 0;
     }
-    .form-floating {
-        @include media-3 {
-            min-width: 12em;
-        }
+    .btn {
+        width: 100%;
+    }
+    // A role that cannot be changed is a label of its own width
+    > span {
+        justify-self: start;
     }
 }
-// The line to invite keeps to the same columns: the address under who, the role and its button under the roles
+// The line to invite keeps to the same columns: the address under who, the role under the roles and its button
+// under theirs
 .instance-list-invite {
     form {
         display: grid;
         grid-column: 1 / -1;
         grid-template-columns: subgrid;
-        align-items: center;
+        align-items: end;
         row-gap: $spacer * 0.5;
     }
-    .instance-list-who {
-        display: flex;
-        flex-direction: column;
-        gap: $spacer * 0.5;
-
-        @include media-3 {
-            flex-direction: row;
-            align-items: center;
-            gap: $spacer;
-        }
+    .instance-list-lead {
+        display: block;
+        margin-bottom: $spacer * 0.25;
+        font-weight: $font-weight-bold;
     }
+    // Its button starts where the others do and, longer than they are, runs on into the room of the action this
+    // line has none of, so it does not widen their column
     .instance-list-role {
         grid-column: 1 / -1;
 
         @include media-3 {
-            grid-column: auto;
+            grid-column: 2 / -1;
         }
     }
-    h3 {
-        margin: 0;
-        font-size: 1em;
-        font-weight: $font-weight-bold;
-    }
-    .form-floating {
-        flex: 1 1 auto;
-        min-width: 0;
+    .btn {
+        grid-column: 2 / -1;
     }
 }
 .instance-invitation-link {
