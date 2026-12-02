@@ -1,4 +1,13 @@
 .section-role-policy {
+    .row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 18em), 1fr));
+        gap: $spacer;
+    }
+    .card {
+        max-width: none;
+        margin: 0;
+    }
     h2 {
         margin-bottom: $spacer;
     }

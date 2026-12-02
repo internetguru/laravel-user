@@ -1,0 +1,151 @@
+// The members of an instance on one card, wide enough for a row of who, role and action in one line
+.section-instance-members .card {
+    max-width: 48rem;
+}
+// Members, requests to join, the line to invite and invitations as rows of who, the role, its button and an action.
+// Every row takes the list's columns, so each of them lines up whatever a row holds
+.instance-list {
+    display: grid;
+    // On a phone a row is two lines: who, then the role, its button and the action
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: $spacer * 0.5;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    @include media-3 {
+        grid-template-columns: minmax(0, 1fr) minmax(11em, auto) auto auto;
+        column-gap: $spacer;
+    }
+    > li {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: center;
+        row-gap: $spacer * 0.5;
+        padding: $spacer * 0.75 0;
+    }
+    > li + li {
+        border-top: thin solid $border-color;
+    }
+    form {
+        margin: 0;
+    }
+    .btn-link {
+        padding: 0;
+        font-weight: normal;
+    }
+    // The form components bring the spacing of a form of their own, which a row has no room for
+    .mt-3 {
+        margin-top: 0 !important;
+    }
+    // Nor has it room for a floating label, too small to read once it floats: a field keeps its label for a screen
+    // reader, a text field shows it while empty, and a select says its role by itself
+    .form-floating {
+        > label {
+            @include visually-hidden;
+        }
+        > .form-control.form-control {
+            height: auto;
+            min-height: 0;
+            padding: $input-padding-y $input-padding-x;
+
+            &::placeholder {
+                color: $input-placeholder-color;
+            }
+        }
+        > select.form-control.form-control {
+            padding-right: $spacer * 2;
+        }
+        > .select-arrow {
+            height: 100%;
+        }
+    }
+}
+.instance-list-who {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    @include media-3 {
+        grid-column: auto;
+    }
+}
+.instance-list-detail {
+    display: block;
+}
+// The role and the button that saves it take a column each, shared by the form that holds them both
+.instance-list-role {
+    &,
+    form {
+        display: grid;
+        grid-column: span 2;
+        grid-template-columns: subgrid;
+        align-items: center;
+    }
+    form {
+        grid-column: 1 / -1;
+    }
+    .form-floating {
+        min-width: 0;
+    }
+    .btn {
+        width: 100%;
+    }
+    // A role that cannot be changed is a label of its own width
+    > span {
+        justify-self: start;
+    }
+}
+// The line to invite keeps to the same columns: the address under who, the role under the roles and its button
+// under theirs
+.instance-list-invite {
+    form {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: end;
+        row-gap: $spacer * 0.5;
+    }
+    .instance-list-lead {
+        display: block;
+        margin-bottom: $spacer * 0.25;
+        font-weight: $font-weight-bold;
+    }
+    // Its button starts where the others do and, longer than they are, runs on into the room of the action this
+    // line has none of, so it does not widen their column
+    .instance-list-role {
+        grid-column: 1 / -1;
+
+        @include media-3 {
+            grid-column: 2 / -1;
+        }
+    }
+    .btn {
+        grid-column: 2 / -1;
+    }
+}
+.instance-invitation-link {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    gap: $spacer * 0.5;
+    padding: $spacer;
+    border: thin solid $border-color;
+    border-radius: $border-radius;
+
+    code {
+        overflow-wrap: anywhere;
+        font-size: 1em;
+    }
+}
+
+// One's own instances: the name, the role and the way out side by side on one line, not spread over the card's width
+.instance-list-own .instance-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: $spacer * 1.5;
+    align-items: center;
+}
+

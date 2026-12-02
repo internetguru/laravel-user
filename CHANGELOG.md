@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [9.23.0] - 2026-12-02
+
+_Stable release based on [9.23.0-rc.1]._
+
+## [9.23.0-rc.1] - 2026-12-02
+
+### Added
+
+- Roles held in one instance of the application, such as a restaurant or a team, turned on with `AUTH_INSTANCES_ENABLED` and off by default: the `HasInstanceRoles` trait (`instanceRole()`, `isManagerPlusIn()` and others) for the `User`, `HasInstanceMembers` for the instance model listed in `ig-user.instance_models`, and the `InstanceMemberships` service for every change of members.
+- People join an instance by a one-time invitation link, e-mailed to any address and capped at `SUPERVISOR` by default, or by asking to join with `<x-ig-user::instance-request>`, which a manager of the instance confirms. Both are limited per address, instance and user, and pruned daily once settled.
+- The members screen `<x-ig-user::instance-members>` (route `instances.members.index`) with roles, requests to join and invitations, guarded by `UserInstancePolicy`, and `<x-ig-user::instance-roles>` on one's own user detail to leave an instance; the last manager of an instance always stays, and their account cannot be deleted. The screen is one card of rows that share their columns (who, role, its button, action) and take two lines below 60em: the members, who asks to join, a line for a new invitation and the waiting invitations. A member's "Save" is enabled once another role is chosen, and the fields of a row keep their labels for screen readers only.
+- The `InstanceMemberAdded` and `InstanceMemberRemoved` events.
+- Instance roles are named by `ig-user::user.instance-roles.*`, apart from the roles of the whole application, and `/role-list` shows what each of them may do in an instance.
+- `UserTests::registerInstances()` with the shared tests of instance roles.
+
+### Changed
+
+- The role cards of `/role-list` are laid out as a grid that fills the width, instead of one narrow column.
+- With instance roles on, the role in the whole application is shown only to administrators: on `/role-list`, the user detail and the user menu.
+
 ## [9.22.0] - 2026-12-01
 
 _Stable release based on [9.22.0-rc.1]._
@@ -1888,6 +1908,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[9.23.0]: https://github.com/internetguru/laravel-user/compare/v9.22.0...v9.23.0
+[9.23.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.22.0
 [9.22.0]: https://github.com/internetguru/laravel-user/compare/v9.21.0...v9.22.0
 [9.22.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.21.0
 [9.21.0]: https://github.com/internetguru/laravel-user/compare/v9.20.0...v9.21.0

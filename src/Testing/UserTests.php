@@ -3,10 +3,18 @@
 namespace InternetGuru\LaravelUser\Testing;
 
 use App\Models\User;
+use Closure;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Notification;
+use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
 use InternetGuru\LaravelUser\Models\PinLogin;
+use InternetGuru\LaravelUser\Models\UserInstanceRequest;
+use InternetGuru\LaravelUser\Models\UserInstanceRole;
+use InternetGuru\LaravelUser\Notifications\InstanceInvitationNotification;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
+use InternetGuru\LaravelUser\Support\InstanceMemberships;
+use InternetGuru\LaravelUser\Support\Instances;
 
 /**
  * Pest tests every application built on laravel-user should pass. Register the HTTP tests from a feature test file
@@ -14,6 +22,7 @@ use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
  *
  *     UserTests::register(demo: false);
  *     UserTests::registerBrowser(demo: false);
+ *     UserTests::registerInstances(fn () => Restaurant::factory()->create());
  */
 class UserTests
 {
@@ -183,6 +192,104 @@ class UserTests
                 expect($user->refresh()->name)->toBe('New Name');
             });
         });
+    }
+
+    /** @param  Closure(): Model  $instance  creates an instance of a model listed in `ig-user.instance_models` */
+    public static function registerInstances(Closure $instance): void
+    {
+        describe('laravel-user instance roles', function () use ($instance) {
+            it('keeps a role in an instance apart from the role in the application', function () use ($instance) {
+                $model = $instance();
+                $member = UserTests::instanceMember($model, User::roles()::MANAGER);
+                $manager = User::factory()->withRole(User::roles()::MANAGER)->create();
+
+                expect($member->isManagerPlusIn($model))->toBeTrue()
+                    ->and($member->isManagerPlus())->toBeFalse()
+                    ->and($manager->isManagerPlusIn($model))->toBeFalse()
+                    ->and($manager->can('manageMembers', [UserInstanceRole::class, $model]))->toBeFalse()
+                    ->and($member->instanceRole($instance()))->toBeNull();
+            });
+
+            it('shows the members of an instance to its manager only', function () use ($instance) {
+                $model = $instance();
+                $manager = UserTests::instanceMember($model, User::roles()::MANAGER);
+                $member = UserTests::instanceMember($model, Instances::roles()[0]);
+
+                $this->get(Instances::route('members.index', $model))->assertRedirect(route('login'));
+                $this->actingAs($member)->get(Instances::route('members.index', $model))->assertForbidden();
+                $this->actingAs($manager)->get(Instances::route('members.index', $model))
+                    ->assertOk()
+                    ->assertSee('data-testid="instance-members"', false)
+                    ->assertSeeText($member->email);
+            });
+
+            it('never leaves an instance without a manager', function () use ($instance) {
+                $model = $instance();
+                $manager = UserTests::instanceMember($model, User::roles()::MANAGER);
+                $membership = UserInstanceRole::query()->forInstance($model)->where('user_id', $manager->id)->firstOrFail();
+
+                $this->actingAs($manager)
+                    ->post(Instances::route('members.remove', $model, ['membership' => $membership->id]))
+                    ->assertSessionHasErrors();
+
+                expect($manager->isManagerIn($model))->toBeTrue();
+            });
+
+            it('lets a user ask to join and a manager confirm the request', function () use ($instance) {
+                Notification::fake();
+                $model = $instance();
+                $manager = UserTests::instanceMember($model, User::roles()::MANAGER);
+                $user = User::factory()->withRole(UserTests::lowestRole())->create();
+                $role = Instances::joinRoles()[0];
+
+                $this->actingAs($user)->post(Instances::route('requests.store', $model))->assertSessionHasNoErrors();
+                $request = UserInstanceRequest::query()->forInstance($model)->where('user_id', $user->id)->firstOrFail();
+
+                expect($user->isMemberOf($model))->toBeFalse();
+
+                $this->actingAs($manager)
+                    ->post(Instances::route('requests.approve', $model, ['joinRequest' => $request->id]), ['request_role' => $role->value])
+                    ->assertSessionHasNoErrors();
+
+                expect(UserInstanceRole::query()->forInstance($model)->where('user_id', $user->id)->value('role'))->toBe($role);
+            });
+
+            it('lets an invited person join once, through a link that hides its secret', function () use ($instance) {
+                Notification::fake();
+                $model = $instance();
+                $manager = UserTests::instanceMember($model, User::roles()::MANAGER);
+                $role = Instances::invitationRoles()[0];
+                [, $link] = app(InstanceMemberships::class)->invite($model, 'invited@example.com', $role, $manager);
+                parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+                // The invited address itself, which is who may accept in a demo too
+                $invited = User::factory()->withRole(UserTests::lowestRole())->create(['email' => 'invited@example.com']);
+
+                Notification::assertSentOnDemand(InstanceInvitationNotification::class);
+                $this->get($link)->assertRedirect(route('instances.invitation.show'));
+                $this->get(route('instances.invitation.show'))
+                    ->assertOk()
+                    ->assertSee('data-testid="instance-invitation"', false)
+                    ->assertDontSee($query['token']);
+
+                $this->actingAs($invited)->post(route('instances.invitation.accept'))->assertSessionHasNoErrors();
+
+                expect($invited->isMemberOf($model))->toBeTrue()
+                    ->and($invited->refresh()->role)->toBe(UserTests::lowestRole());
+
+                $late = User::factory()->withRole(UserTests::lowestRole())->create();
+                expect(fn () => app(InstanceMemberships::class)->accept($query['token'], $late))
+                    ->toThrow(InstanceMembershipException::class);
+            });
+        });
+    }
+
+    /** An account with the lowest role in the application and the given role in the instance. */
+    public static function instanceMember(Model $instance, mixed $role): User
+    {
+        $user = User::factory()->withRole(self::lowestRole())->create();
+        app(InstanceMemberships::class)->add($instance, $user, $role);
+
+        return $user;
     }
 
     /**

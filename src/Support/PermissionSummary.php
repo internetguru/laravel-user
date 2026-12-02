@@ -88,6 +88,82 @@ class PermissionSummary
     }
 
     /**
+     * @return array<string, array{role: BackedEnum, base: bool, granted: array<string, Permission>, revoked: array<string, Permission>}> what each instance role gains or loses over the role below it, the lowest over a user who is no member
+     */
+    public function groupedByInstanceRole(): array
+    {
+        if (! Instances::enabled()) {
+            return [];
+        }
+
+        $policies = $this->policies();
+        $previousPermissions = $this->instancePermissions($policies, null);
+
+        $grouped = [];
+        foreach (Instances::roles() as $role) {
+            $permissions = $this->instancePermissions($policies, $role);
+
+            $granted = [];
+            $revoked = [];
+            foreach ($permissions as $key => $permission) {
+                $wasAllowed = $previousPermissions[$key]['allowed'] ?? false;
+                if ($permission['allowed'] && ! $wasAllowed) {
+                    $granted[$key] = $permission;
+                } elseif (! $permission['allowed'] && $wasAllowed) {
+                    $revoked[$key] = $permission;
+                }
+            }
+
+            $grouped[$role->value] = [
+                'role' => $role,
+                'base' => false,
+                'granted' => $this->sortByLabel($granted),
+                'revoked' => $this->sortByLabel($revoked),
+            ];
+
+            $previousPermissions = $permissions;
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * @param  array<string, class-string>  $policies
+     * @param  Role|null  $instanceRole
+     * @return array<string, Permission>
+     */
+    protected function instancePermissions(array $policies, ?BackedEnum $instanceRole): array
+    {
+        $role = $this->roles()[0];
+        $resolver = $this->resolver;
+        // Swapped rather than passed along, so evaluate() keeps the signature subclasses override
+        $this->resolver = $resolver->inInstance($instanceRole);
+
+        try {
+            $permissions = [];
+            foreach ($policies as $policy => $className) {
+                foreach ($this->abilities($className) as $method) {
+                    $permission = $this->evaluate($className, $method, $role);
+                    if ($permission === null) {
+                        continue;
+                    }
+
+                    $permissions["$policy@{$method->getName()}"] = [
+                        'role' => $instanceRole ?? $role,
+                        'policy' => $policy,
+                        'ability' => $method->getName(),
+                        ...$permission,
+                    ];
+                }
+            }
+
+            return $permissions;
+        } finally {
+            $this->resolver = $resolver;
+        }
+    }
+
+    /**
      * Every ability evaluated for every role, keyed by role value and then by `Policy@ability`.
      *
      * @return array<string, array<string, Permission>>

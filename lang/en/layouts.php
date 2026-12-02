@@ -18,6 +18,10 @@ return [
     'users.index.title' => 'User List',
     'users.show.description' => 'Interactive user information with connected identities.',
     'users.show.title' => 'User details',
+    'instances.members.title' => 'Members',
+    'instances.members.description' => 'Who the members are and in which role, who asks to join and who is invited.',
+    'instances.invitation.title' => 'Invitation',
+    'instances.invitation.description' => 'Accept the invitation to become a member.',
 
     'role-list.title' => 'Roles and permissions',
     'role-list.short-title' => 'Roles',
