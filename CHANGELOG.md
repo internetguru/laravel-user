@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing out in a demo application ends only that browser's sign-in, because demo accounts are shared. It fires `CurrentDeviceLogout` instead of `Logout`.
+
 ## [9.21.0] - 2026-11-30
 
 _Stable release based on [9.21.0-rc.1]._
