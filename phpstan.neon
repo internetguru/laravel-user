@@ -6,6 +6,8 @@ includes:
 parameters:
     paths:
         - src/
+        # The fixture models use the traits the package offers to applications, which are analysed only where used
+        - tests/src/App/Models/
     # Larastan reads the model columns from these
     databaseMigrationsPath:
         # Laravel's own tables, such as users, which this package extends
