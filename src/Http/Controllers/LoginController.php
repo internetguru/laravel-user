@@ -3,6 +3,7 @@
 namespace InternetGuru\LaravelUser\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -49,7 +50,14 @@ class LoginController extends Controller
      */
     public function logout(Request $request)
     {
-        auth()->logout();
+        $guard = auth()->guard();
+
+        // A demo account is shared, so signing out here must not end its remembered sign-ins elsewhere
+        if (config('app.demo') && $guard instanceof SessionGuard) {
+            $guard->logoutCurrentDevice();
+        } else {
+            auth()->logout();
+        }
 
         $lang = session('locale');
         $request->session()->invalidate();
