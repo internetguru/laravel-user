@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InternetGuru\LaravelCommon\Rules\Phone;
+use InternetGuru\LaravelCommon\Rules\Uuid32;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Rules\PersonName;
 
@@ -141,10 +142,10 @@ class UserController extends Controller
     private function resolveMergeUser(Request $request, User $user): User
     {
         $request->validate([
-            'merge_user_id' => ['required', 'integer', 'exists:users,id'],
+            'merge_user_id' => ['required', 'string', new Uuid32, 'exists:users,id'],
         ]);
 
-        $mergeUser = User::findOrFail($request->integer('merge_user_id'));
+        $mergeUser = User::findOrFail($request->string('merge_user_id')->toString());
 
         if ($mergeUser->id === $user->id) {
             abort(400);

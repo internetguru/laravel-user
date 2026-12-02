@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,9 @@ use Illuminate\Foundation\Auth\Access\Authorizable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use InternetGuru\LaravelCommon\Casts\E164PhoneCast;
+use InternetGuru\LaravelCommon\Support\Uuid32 as Uuid32Format;
 use InternetGuru\LaravelCommon\Traits\AssociationHistory;
+use InternetGuru\LaravelCommon\Traits\Uuid32;
 use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Traits\BaseAuth;
@@ -25,6 +28,8 @@ use InternetGuru\LaravelUser\Traits\SocialiteAuth;
 use Internetguru\ModelBrowser\Traits\HasModelBrowserFilters;
 
 /**
+ * @property string $id
+ * @property string|null $created_by
  * @property string $email
  * @property Role $role
  *
@@ -40,10 +45,12 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     use BaseAuth;
     use HasFactory;
     use HasModelBrowserFilters;
+    use HasUlids;
     use MergedAccounts;
     use Notifiable;
     use PinLogin;
     use SocialiteAuth;
+    use Uuid32;
 
     /** @var list<string> */
     protected array $associationHistoryTracked = [
@@ -78,6 +85,18 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
             'logged_at' => 'datetime',
             'phone' => E164PhoneCast::class,
         ];
+    }
+
+    // HasUlids rather than HasUuids keeps foreignIdFor() at char(26), the length of this key
+    public function newUniqueId(): string
+    {
+        return Uuid32Format::generate();
+    }
+
+    // Keys backfilled from the former users.ulid column are real ULIDs, newer ones random UUIDs
+    protected function isValidUniqueId(mixed $value): bool
+    {
+        return Uuid32Format::isValid($value);
     }
 
     protected function email(): Attribute

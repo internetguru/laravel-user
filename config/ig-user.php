@@ -23,6 +23,13 @@ return [
 
     ],
 
+    // Columns holding a user id without a foreign key constraint, as table => [columns].
+    // The migration to uuid user keys converts these along with every constrained one.
+    'user_references' => [],
+
+    // Polymorphic relations that can point at a user, as table => morph name (e.g. 'tokenable').
+    'user_morphs' => [],
+
     'system_notice_role' => env('AUTH_SYSTEM_NOTICE_ROLE', 'operator'),
 
     // Roles held in one instance of the application, such as a restaurant or a team; off by default
