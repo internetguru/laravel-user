@@ -18,6 +18,7 @@ Internet Guru Laravel User is a library that provides seamless integration with 
 - [PIN Login](#pin-login)
 - [Language and Locale](#language-and-locale)
 - [User Management](#user-management)
+- [User Keys](#user-keys)
 - [Blade Components](#blade-components)
 - [Add to Home Screen](#add-to-home-screen)
 - [User Preferences](#user-preferences)
@@ -293,6 +294,32 @@ A candidate list of at most `User::MERGE_CANDIDATES_SHOWN` accounts is listed st
 An account is considered _automatic_ when `created_by === id` and `logged_at IS NULL`. These accounts are hidden from `getDemoUsers()`. When a user registers via PIN login with the "create account" option, reusing an existing automatic account converts it to a regular account.
 
 `User::summary()` makes a wider cut than that: it lists only accounts somebody has signed in to at least once (`scopeLoggedIn`), whoever created them, since an account opened on a customer's behalf is a placeholder for a person until that person uses it. The list's `never-logged-in` checkbox brings the rest back.
+
+## User Keys
+
+Accounts are keyed by a uuid: `users.id` is a 26-character lowercase Crockford Base32 string (laravel-common's `Uuid32` format), generated with `generateBase32Uuid()`. `$user->uuid` reads the same value, for laravel-common's `Uuid32` helpers. Accounts created before version 10 keep the ULID backfilled into the former `users.ulid` column; both forms are valid keys.
+
+Add new references to users with `$table->foreignIdFor(User::class)` or `$table->foreignUlid('user_id')`, both `char(26)`, never `foreignId()`.
+
+### Upgrading from numeric ids
+
+The migration `use_uuid_as_users_primary_key` swaps `users.id` for the value in `users.ulid` and drops that column. It cannot be rolled back, so back up the database first. It repoints:
+
+- every column with a foreign key constraint to `users.id`, found in the schema,
+- `users.created_by`, `sessions.user_id` and laravel-common's `association_histories` (`author_id`, and `associable_id` on rows of a user),
+- the application's columns listed in config, which it cannot find on its own:
+
+```php
+// config/ig-user.php
+'user_references' => ['reservations' => ['created_by']], // unconstrained columns
+'user_morphs' => ['personal_access_tokens' => 'tokenable'], // polymorphic relations
+```
+
+List `notifications` => `notifiable` too when the application stores notifications in the database.
+
+An account created without a ULID gets one first. A reference to an account that no longer exists is set to NULL, kept in a polymorphic row, and stops the migration before any change in a required column. Every user is signed out: the `sessions` table is emptied, and sessions kept elsewhere or remember-me cookies no longer match an account. On SQLite the conversion is one transaction, so a failure changes nothing, and views are dropped and recreated around it. An installation whose `users.id` is already a string is left untouched. Being irreversible, the migration stops `migrate:rollback`, `migrate:refresh` and `migrate:reset` from going past it.
+
+Code that treats user ids as numbers, such as `(int) $user->id` in a broadcast channel or an `integer` validation rule, has to be changed.
 
 ## Blade Components
 

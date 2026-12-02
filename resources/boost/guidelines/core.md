@@ -5,6 +5,7 @@ Accounts, sign-in (Google, Seznam, e-mailed PIN, demo), roles, locale and the us
 ## Accounts and roles
 
 - The application's `App\Models\User` extends `InternetGuru\LaravelUser\Models\User`. Put app-specific relations and methods there, never in the package.
+- User ids are strings: a 26-character Base32 uuid (`$user->id`, also `$user->uuid`). Reference users with `$table->foreignIdFor(User::class)` or `foreignUlid('user_id')`, never `foreignId()`, and never cast or validate a user id as an integer. List an unconstrained or polymorphic user column in `ig-user.user_references` / `ig-user.user_morphs`.
 - Roles are the five-level `InternetGuru\LaravelUser\Enums\Role`: `CUSTOMER` 10, `OPERATOR` 20, `SUPERVISOR` 30, `MANAGER` 40, `ADMIN` 50. An application may swap the enum through `User::roles()`, so reach cases with `User::roles()::MANAGER` rather than hard-coding the package enum.
 - Check roles with the magic methods `$user->isManager()` (exactly) and `$user->isManagerPlus()` (that level or higher). Compare levels, never role names. `User::publicRolesArray()` leaves out `ADMIN`, and `User::roleOptions()` feeds a select.
 - `Role` implements laravel-common's `HasLabel`: show a role with `$role->toLabelHtml()`. In a user list use `formatUserRoleLabel`; `formatUserRole` stays plain text for sorting and export. Don't add an application-side role formatter.

@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Accounts are keyed by a uuid: `users.id` becomes the 26-character value of the former `users.ulid` column, which is dropped, and every reference to a user is repointed by an irreversible migration that also signs every user out. Back up the database, list the application's unconstrained and polymorphic user columns in `ig-user.user_references` and `ig-user.user_morphs`, and replace code treating user ids as numbers. See [User Keys](README.md#user-keys).
+- **Breaking:** Requires laravel-common 11, whose `Ulid32` trait and rule are renamed to `Uuid32`.
+
 ### Fixed
 
 - A remember-me cookie this application cannot read, or one naming a user it does not have, such as another application's on the same host, no longer shows the "signed out on this device" notice and is left alone. A deleted user's browser gets no notice either.

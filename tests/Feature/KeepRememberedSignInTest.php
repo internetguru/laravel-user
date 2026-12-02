@@ -59,8 +59,8 @@ class KeepRememberedSignInTest extends TestCase
 
     public function test_another_applications_cookie_naming_a_user_this_one_does_not_have_is_left_alone()
     {
-        $user = $this->rememberedUser();
-        $foreignIds = ['01m8sveb34gv8ymw2ak9wgecpb', (string) ($user->getKey() + 1000)];
+        $this->rememberedUser();
+        $foreignIds = ['01m8sveb34gv8ymw2ak9wgecpb', '1000'];
 
         foreach ($foreignIds as $id) {
             $cookie = $id . '|' . str_repeat('c', 60) . '|' . auth()->guard()->hashPasswordForCookie('');
