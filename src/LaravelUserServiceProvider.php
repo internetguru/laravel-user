@@ -121,7 +121,7 @@ class LaravelUserServiceProvider extends ServiceProvider
             'register_check' => 'flag',
             'resend' => 'flag',
             // Role selects of the members screen, named apart so one form's old input never fills another's
-            '*_role' => 'code',
+            ...(Instances::enabled() ? ['member_role' => 'code', 'request_role' => 'code'] : []),
             ...$types,
         ]);
     }

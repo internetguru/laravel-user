@@ -74,7 +74,7 @@ class InstanceMembersTest extends InstanceTestCase
                 __('ig-user::instances.requests.approve'),
                 'data-testid="instance-request-decline-' . $asking->id . '"',
                 'data-testid="instance-invitations"',
-                '<label class="instance-list-lead" for="instance-invitation-email">' . __('ig-user::instances.invitations.new') . '</label>',
+                '<div class="instance-list-lead">' . __('ig-user::instances.invitations.new') . '</div>',
                 'id="instance-invitation-email"',
                 __('ig-user::instances.invitations.send'),
                 'data-testid="instance-invitation-' . $invitation->id . '"',
@@ -320,6 +320,21 @@ class InstanceMembersTest extends InstanceTestCase
 
         $this->get($members)->assertOk()->assertSee($link)->assertSeeText('new@example.com');
         $this->get($members)->assertOk()->assertDontSee($link)->assertSeeText('new@example.com');
+    }
+
+    public function test_an_invitation_link_is_shown_only_on_the_members_screen_of_its_instance()
+    {
+        $team = $this->team();
+        $other = $this->team('Other');
+        $manager = $this->member($team, Role::MANAGER);
+        $this->memberships()->add($other, $manager, Role::MANAGER);
+
+        $this->actingAs($manager)
+            ->post(Instances::route('invitations.store', $team), ['email' => 'new@example.com', 'role' => 'operator']);
+        $link = Crypt::decryptString(session(InstanceInvitationController::LINK_FLASH_KEY)['url']);
+
+        $this->get(Instances::route('members.index', $other))->assertOk()->assertDontSee($link)
+            ->assertDontSee('data-testid="instance-invitation-link"', false);
     }
 
     public function test_an_invitation_above_the_allowed_role_is_refused()

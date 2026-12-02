@@ -52,7 +52,12 @@ class InstanceInvitationController extends Controller
 
         return back()
             ->with('success', $message)
-            ->with(self::LINK_FLASH_KEY, ['email' => $invitation->email, 'url' => Crypt::encryptString($url)]);
+            ->with(self::LINK_FLASH_KEY, [
+                'instance_type' => Instances::alias($instance),
+                'instance_id' => $instance->getKey(),
+                'email' => $invitation->email,
+                'url' => Crypt::encryptString($url),
+            ]);
     }
 
     public function revoke(Request $request, InstanceMemberships $memberships, string $instanceType, string $instanceKey, string $invitation): RedirectResponse

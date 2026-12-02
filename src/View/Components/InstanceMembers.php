@@ -81,6 +81,12 @@ class InstanceMembers extends Component
             return null;
         }
 
+        // Another tab may show the members of another instance before the one the link was made for
+        if (($flashed['instance_type'] ?? null) !== Instances::alias($this->instance)
+            || (string) ($flashed['instance_id'] ?? '') !== (string) $this->instance->getKey()) {
+            return null;
+        }
+
         try {
             return ['email' => $flashed['email'], 'url' => Crypt::decryptString($flashed['url'])];
         } catch (DecryptException) {

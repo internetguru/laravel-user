@@ -96,7 +96,7 @@
                     <li class="instance-list-invite" data-testid="instance-invitations">
                         <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('invitations.store', $instance)">
                             <div class="instance-list-who">
-                                <label class="instance-list-lead" for="instance-invitation-email">@lang('ig-user::instances.invitations.new')</label>
+                                <div class="instance-list-lead">@lang('ig-user::instances.invitations.new')</div>
                                 <x-ig::input type="email" name="email" id="instance-invitation-email" autocomplete="off" required>@lang('ig-user::instances.invitations.email')</x-ig::input>
                             </div>
                             <div class="instance-list-role">
