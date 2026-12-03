@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - A remember-me cookie this application cannot read, or one naming a user it does not have, such as another application's on the same host, no longer shows the "signed out on this device" notice and is left alone. A deleted user's browser gets no notice either.
+- The instance tables of 9.23 reference users by text in an application that already keyed users by a string, instead of failing on MySQL with an incompatible foreign key.
 
 ## [9.23.1] - 2026-12-02
 

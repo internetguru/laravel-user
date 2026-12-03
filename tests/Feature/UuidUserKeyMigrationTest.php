@@ -111,6 +111,25 @@ class UuidUserKeyMigrationTest extends TestCase
         $this->assertSame(0, DB::table('user_legacy_ids')->count());
     }
 
+    public function test_instance_tables_reference_users_by_text_once_users_are_keyed_by_a_string()
+    {
+        $this->artisan('migrate')->assertSuccessful();
+        Schema::drop('user_instance_requests');
+        Schema::drop('user_instance_invitations');
+        Schema::drop('user_instance_roles');
+
+        (require __DIR__ . '/../../database/migrations/2026_11_30_000000_create_user_instance_tables.php')->up();
+
+        $user = User::factory()->create();
+        DB::table('user_instance_roles')->insert(['instance_type' => 'shop', 'instance_id' => 1, 'user_id' => $user->id, 'granted_by' => $user->id, 'role' => 'customer']);
+        $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+        foreach (['user_instance_roles' => ['user_id', 'granted_by'], 'user_instance_invitations' => ['invited_by', 'accepted_by'], 'user_instance_requests' => ['user_id', 'decided_by']] as $table => $columns) {
+            foreach ($columns as $column) {
+                $this->assertNotSame('integer', Schema::getColumnType($table, $column), "$table.$column");
+            }
+        }
+    }
+
     public function test_a_missing_reference_in_a_required_column_stops_the_migration_before_any_change()
     {
         $user = $this->insertNumericUser('alice@example.com');
