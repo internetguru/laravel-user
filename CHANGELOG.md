@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `<x-ig-user::instance-members>` shows the member count beside its heading, e.g. "Členové (3)".
+
 ## [9.23.1] - 2026-12-02
 
 ## [9.23.0] - 2026-12-02
