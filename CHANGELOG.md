@@ -8,12 +8,32 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
-- **Breaking:** Accounts are keyed by a uuid: `users.id` becomes the 26-character value of the former `users.ulid` column, which is dropped, and every reference to a user is repointed by an irreversible migration that also signs every user out. Back up the database, list the application's unconstrained and polymorphic user columns in `ig-user.user_references` and `ig-user.user_morphs`, and replace code treating user ids as numbers. See [User Keys](README.md#user-keys).
+- **Breaking:** Accounts are keyed by a uuid: `users.id` becomes the 26-character value of the former `users.ulid` column, which is dropped, and every reference to a user is repointed by an irreversible migration that also signs every user out. References are found by foreign key, by name (`user_id`, `*_user_id`, `*_by`) and in polymorphic rows; `ig-user.user_references` and `ig-user.user_morphs` add any other. Back up the database and replace code treating user ids as numbers. See [User Keys](README.md#user-keys).
 - **Breaking:** Requires laravel-common 11, whose `Ulid32` trait and rule are renamed to `Uuid32`.
 
 ### Fixed
 
 - A remember-me cookie this application cannot read, or one naming a user it does not have, such as another application's on the same host, no longer shows the "signed out on this device" notice and is left alone. A deleted user's browser gets no notice either.
+
+## [9.23.1] - 2026-12-02
+
+## [9.23.0] - 2026-12-02
+
+_Stable release based on [9.23.0-rc.1]._
+
+## [9.23.0-rc.1] - 2026-12-02
+
+### Added
+
+- Per-instance roles opt-in via `AUTH_INSTANCES_ENABLED`: `HasInstanceRoles` on `User`, `HasInstanceMembers` on models in `ig-user.instance_models`, `InstanceMemberships` service, and `InstanceMemberAdded` / `InstanceMemberRemoved` events.
+- Joining an instance via e-mailed one-time invitation links capped at `SUPERVISOR` by default, or via `<x-ig-user::instance-request>` join requests, rate-limited and pruned daily once settled.
+- Members management via `<x-ig-user::instance-members>` at route `instances.members.index`, guarded by `UserInstancePolicy`, and self-service leave via `<x-ig-user::instance-roles>`, protecting the last manager of an instance from leaving or deleting their account.
+- Dedicated instance role translations under `ig-user::user.instance-roles.*`, per-instance permissions on `/role-list`, and shared tests via `UserTests::registerInstances()`.
+
+### Changed
+
+- `/role-list` renders role cards in a responsive grid instead of a single narrow column.
+- When instance roles are enabled, global application roles are shown only to administrators on `/role-list`, user detail, and the user menu.
 
 ## [9.22.0] - 2026-12-01
 
@@ -1900,6 +1920,9 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
+[9.23.1]: https://github.com/internetguru/laravel-user/compare/v9.23.0...v9.23.1
+[9.23.0]: https://github.com/internetguru/laravel-user/compare/v9.22.0...v9.23.0
+[9.23.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.22.0
 [9.22.0]: https://github.com/internetguru/laravel-user/compare/v9.21.0...v9.22.0
 [9.22.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.21.0
 [9.21.0]: https://github.com/internetguru/laravel-user/compare/v9.20.0...v9.21.0

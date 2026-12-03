@@ -4,6 +4,7 @@ namespace InternetGuru\LaravelUser\Support;
 
 use App\Models\User;
 use BackedEnum;
+use Illuminate\Database\Eloquent\Model;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Models\User as BaseUser;
 use ReflectionNamedType;
@@ -22,6 +23,26 @@ use ReflectionParameter;
  */
 class PolicyArgumentResolver
 {
+    protected bool $inInstance = false;
+
+    /** @var Role|null */
+    protected ?BackedEnum $instanceRole = null;
+
+    /** @param  Role|null  $instanceRole  held by the sample accounts in every instance; null for someone who is no member */
+    public function inInstance(?BackedEnum $instanceRole): static
+    {
+        $resolver = clone $this;
+        $resolver->inInstance = true;
+        $resolver->instanceRole = $instanceRole;
+
+        return $resolver;
+    }
+
+    public function isInInstance(): bool
+    {
+        return $this->inInstance;
+    }
+
     /**
      * A null role stands for a signed-out visitor, so every account argument becomes null and
      * an ability insisting on a real account drops out of the summary on its own.
@@ -39,11 +60,15 @@ class PolicyArgumentResolver
         $name = $type->getName();
 
         if (is_a($name, BaseUser::class, true)) {
-            return $role === null ? null : $this->user($role);
+            return $role === null ? null : $this->member($this->user($role));
         }
 
         if ($name === User::roles()) {
             return $this->lowestRole();
+        }
+
+        if ($this->inInstance && ($instance = $this->instance($name)) !== null) {
+            return $instance;
         }
 
         return match ($name) {
@@ -72,6 +97,28 @@ class PolicyArgumentResolver
         $user->role = $role;
 
         return $user;
+    }
+
+    protected function member(BaseUser $user): BaseUser
+    {
+        if ($this->inInstance) {
+            // Held in memory only: the sample is never stored, so its role is never read from the database either
+            app(InstanceContext::class)->assume($user, $this->instanceRole);
+        }
+
+        return $user;
+    }
+
+    /** An unsaved sample of the declared instance model the parameter's type accepts. */
+    protected function instance(string $type): ?Model
+    {
+        foreach (Instances::models() as $class) {
+            if (is_a($class, $type, true)) {
+                return new $class;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -16,7 +16,7 @@ use Illuminate\Foundation\Auth\Access\Authorizable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use InternetGuru\LaravelCommon\Casts\E164PhoneCast;
-use InternetGuru\LaravelCommon\Rules\Uuid32 as Uuid32Rule;
+use InternetGuru\LaravelCommon\Support\Uuid32 as Uuid32Format;
 use InternetGuru\LaravelCommon\Traits\AssociationHistory;
 use InternetGuru\LaravelCommon\Traits\Uuid32;
 use InternetGuru\LaravelUser\Enums\Provider;
@@ -29,7 +29,6 @@ use Internetguru\ModelBrowser\Traits\HasModelBrowserFilters;
 
 /**
  * @property string $id
- * @property string|null $uuid
  * @property string|null $created_by
  * @property string $email
  * @property Role $role
@@ -91,18 +90,13 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     // HasUlids rather than HasUuids keeps foreignIdFor() at char(26), the length of this key
     public function newUniqueId(): string
     {
-        return static::generateBase32Uuid();
+        return Uuid32Format::generate();
     }
 
     // Keys backfilled from the former users.ulid column are real ULIDs, newer ones random UUIDs
     protected function isValidUniqueId(mixed $value): bool
     {
-        return is_string($value) && Uuid32Rule::isValid($value);
-    }
-
-    protected function uuid(): Attribute
-    {
-        return Attribute::get(fn (): ?string => $this->getKey());
+        return Uuid32Format::isValid($value);
     }
 
     protected function email(): Attribute

@@ -19,10 +19,11 @@ use InternetGuru\LaravelUser\Models\UserMerge;
  * is then dropped, and every column pointing at a user is repointed:
  *
  *  - columns with a foreign key constraint to `users.id`, found in the schema,
- *  - the package's own unconstrained ones (`users.created_by`, `sessions.user_id`),
- *  - the application's unconstrained ones, from `ig-user.user_references`,
- *  - polymorphic columns, only on rows addressing a user: laravel-common's
- *    `association_histories.associable` and those in `ig-user.user_morphs`.
+ *  - unconstrained integer columns named `user_id`, `*_user_id` or `*_by`,
+ *    found in the schema, such as `users.created_by` and `sessions.user_id`,
+ *  - polymorphic columns holding a user, found in the data, only on the rows
+ *    addressing one, and laravel-common's `association_histories.associable`,
+ *  - whatever else `ig-user.user_references` and `ig-user.user_morphs` list.
  *
  * Types change before values: a text key cannot be written into an integer
  * column. Once they have changed, both sides hold the old number as text, so
@@ -44,12 +45,6 @@ return new class extends Migration
     public $withinTransaction = false;
 
     private const KEY_LENGTH = 26;
-
-    /** @var array<string, list<string>> */
-    private const REFERENCES = [
-        'users' => ['created_by'],
-        'sessions' => ['user_id'],
-    ];
 
     /** @var array<string, string> */
     private const MORPHS = [
@@ -243,7 +238,7 @@ return new class extends Migration
             }
         }
 
-        $references = array_merge_recursive(self::REFERENCES, config('ig-user.user_references', []));
+        $references = array_merge_recursive($this->namedReferences(), config('ig-user.user_references', []));
 
         foreach ($references as $table => $tableColumns) {
             foreach ($tableColumns as $column) {
@@ -251,11 +246,64 @@ return new class extends Migration
             }
         }
 
-        foreach (array_merge(self::MORPHS, config('ig-user.user_morphs', [])) as $table => $morph) {
-            $columns[$table]["{$morph}_id"] = "{$morph}_type";
+        $morphs = array_merge_recursive($this->morphsHoldingUsers(), self::MORPHS, config('ig-user.user_morphs', []));
+
+        foreach ($morphs as $table => $tableMorphs) {
+            foreach ((array) $tableMorphs as $morph) {
+                $columns[$table]["{$morph}_id"] = "{$morph}_type";
+            }
         }
 
         return $this->presentColumns($columns);
+    }
+
+    /**
+     * Integer columns named like a reference to a user, unless a constraint points them elsewhere.
+     *
+     * @return array<string, list<string>>
+     */
+    private function namedReferences(): array
+    {
+        $references = [];
+
+        foreach (Schema::getTables() as $table) {
+            $constrained = array_merge([], ...array_column(Schema::getForeignKeys($table['name']), 'columns'));
+
+            foreach (Schema::getColumns($table['name']) as $column) {
+                if (preg_match('/^(user_id|.+_user_id|.+_by)$/', $column['name']) === 1
+                    && preg_match('/int/i', $column['type_name']) === 1
+                    && ! in_array($column['name'], $constrained, true)) {
+                    $references[$table['name']][] = $column['name'];
+                }
+            }
+        }
+
+        return $references;
+    }
+
+    /**
+     * Polymorphic relations, as table => morph names, with a row addressing a user.
+     *
+     * @return array<string, list<string>>
+     */
+    private function morphsHoldingUsers(): array
+    {
+        $morphs = [];
+
+        foreach (Schema::getTables() as $table) {
+            $names = array_column(Schema::getColumns($table['name']), 'name');
+
+            foreach ($names as $name) {
+                $morph = substr($name, 0, -5);
+
+                if (str_ends_with($name, '_type') && in_array("{$morph}_id", $names, true)
+                    && DB::table($table['name'])->whereIn($name, $this->userMorphTypes())->exists()) {
+                    $morphs[$table['name']][] = $morph;
+                }
+            }
+        }
+
+        return $morphs;
     }
 
     /**

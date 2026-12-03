@@ -3,22 +3,31 @@
 namespace InternetGuru\LaravelUser;
 
 use Exception;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use InternetGuru\LaravelUser\Http\Middleware\KeepRememberedSignIn;
 use InternetGuru\LaravelUser\Models\User;
+use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
+use InternetGuru\LaravelUser\Models\UserInstanceRequest;
+use InternetGuru\LaravelUser\Models\UserInstanceRole;
+use InternetGuru\LaravelUser\Policies\UserInstancePolicy;
 use InternetGuru\LaravelUser\Policies\UserPolicy;
 use InternetGuru\LaravelUser\SocialiteProviders\SeznamProvider;
+use InternetGuru\LaravelUser\Support\InstanceContext;
+use InternetGuru\LaravelUser\Support\Instances;
 
 class LaravelUserServiceProvider extends ServiceProvider
 {
     public function register()
     {
-        //
+        // Scoped, so what a request learned about instances never reaches the next one under Octane
+        $this->app->scoped(InstanceContext::class);
     }
 
     /**
@@ -45,6 +54,17 @@ class LaravelUserServiceProvider extends ServiceProvider
 
         // register UserPolicy
         Gate::policy(User::class, UserPolicy::class);
+
+        Blade::componentNamespace('InternetGuru\\LaravelUser\\View\\Components', 'ig-user');
+
+        // Instance roles are opt-in: without the flag an application gets no routes, policy or pruning
+        if (Instances::enabled()) {
+            Route::middleware('web')->group(__DIR__ . '/../routes/instances.php');
+            Gate::policy(UserInstanceRole::class, UserInstancePolicy::class);
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+                $schedule->command('model:prune', ['--model' => [UserInstanceInvitation::class, UserInstanceRequest::class]])->daily();
+            });
+        }
 
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
 
@@ -100,6 +120,8 @@ class LaravelUserServiceProvider extends ServiceProvider
             'register' => 'flag',
             'register_check' => 'flag',
             'resend' => 'flag',
+            // Role selects of the members screen, named apart so one form's old input never fills another's
+            ...(Instances::enabled() ? ['member_role' => 'code', 'request_role' => 'code'] : []),
             ...$types,
         ]);
     }

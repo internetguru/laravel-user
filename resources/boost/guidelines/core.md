@@ -5,13 +5,29 @@ Accounts, sign-in (Google, Seznam, e-mailed PIN, demo), roles, locale and the us
 ## Accounts and roles
 
 - The application's `App\Models\User` extends `InternetGuru\LaravelUser\Models\User`. Put app-specific relations and methods there, never in the package.
-- User ids are strings: a 26-character Base32 uuid (`$user->id`, also `$user->uuid`). Reference users with `$table->foreignIdFor(User::class)` or `foreignUlid('user_id')`, never `foreignId()`, and never cast or validate a user id as an integer. List an unconstrained or polymorphic user column in `ig-user.user_references` / `ig-user.user_morphs`.
+- User ids are strings: a 26-character Base32 uuid (`$user->id`, also `$user->uuid32()`). Reference users with `$table->foreignIdFor(User::class)` or `foreignUlid('user_id')`, never `foreignId()`, and never cast or validate a user id as an integer. List an unconstrained or polymorphic user column in `ig-user.user_references` / `ig-user.user_morphs`.
 - Roles are the five-level `InternetGuru\LaravelUser\Enums\Role`: `CUSTOMER` 10, `OPERATOR` 20, `SUPERVISOR` 30, `MANAGER` 40, `ADMIN` 50. An application may swap the enum through `User::roles()`, so reach cases with `User::roles()::MANAGER` rather than hard-coding the package enum.
 - Check roles with the magic methods `$user->isManager()` (exactly) and `$user->isManagerPlus()` (that level or higher). Compare levels, never role names. `User::publicRolesArray()` leaves out `ADMIN`, and `User::roleOptions()` feeds a select.
 - `Role` implements laravel-common's `HasLabel`: show a role with `$role->toLabelHtml()`. In a user list use `formatUserRoleLabel`; `formatUserRole` stays plain text for sorting and export. Don't add an application-side role formatter.
 - Authorization goes through policies. `UserPolicy` provides `crud`, `viewAny`, `administrate`, `setRole`, `merge` and `viewRoleList`; publish it (`--tag=ig-user:policies`) only to change it.
 - Validate a person's name with `new InternetGuru\LaravelUser\Rules\PersonName` (starts with a letter or digit, at least 2 letters or digits, only letters, digits, spaces and `. ' -`). When a user is created without a name, use `User::nameFromEmail($email)` rather than leaving it empty.
 - `/role-list` documents every policy ability per role automatically. Name a new ability with the flat translation key `'{Policy}@{ability}'` in `lang/<locale>/role-list.php`, e.g. `'MachinePolicy@manage' => 'Manage machines'`.
+
+## Roles in an instance
+
+Opt-in (`AUTH_INSTANCES_ENABLED=true`, off by default): a user holds a role in one instance of the application, such as a restaurant or a team, and joins it by an invitation link or a request a manager confirms. Read the "Instance Roles" section of the README before using it.
+
+- Declare instance models in `config/ig-user.php` as `'instance_models' => ['restaurant' => Restaurant::class]`; the alias is stored and must not change. The application's `User` uses `InternetGuru\LaravelUser\Traits\HasInstanceRoles`, the instance model `HasInstanceMembers`.
+- A member of an instance keeps the lowest role in the application. Never mix the two checks: `$user->isManagerPlus()` asks about the whole application, `$user->isManagerPlusIn($restaurant)` about one instance. The magic `is{Role}()` methods have no `…In` form; use `instanceRole()`, `isMemberOf()`, `isOperatorPlusIn()`, `isSupervisorPlusIn()`, `isManagerPlusIn()`, `isManagerIn()` and `hasInstanceRoleAtLeast()`.
+- Change members only through `InternetGuru\LaravelUser\Support\InstanceMemberships` (`add`, `changeRole`, `remove`, `request`, `approve`, `decline`, `invite`, `revoke`, `accept`), never by writing `user_instance_roles` directly: it locks the instance, checks the acting user's role again and keeps the last `MANAGER`. `add()` without an acting user is how the application makes the first manager. It throws `InstanceMembershipException` with a message for the user.
+- Hang cleanup after a member leaves on the `InstanceMemberRemoved` event (`$event->membership`), fired after commit.
+- Authorize with `Gate::authorize('manageMembers', [UserInstanceRole::class, $restaurant])` (`UserInstancePolicy`: `manageMembers`, `invite`, `requestToJoin`). In the application's own policies, check the role in the instance the model belongs to.
+- UI: `<x-ig-user::instance-members :instance="…" />` (members, requests, invitations; shows nothing to who may not manage them), `<x-ig-user::instance-request :instance="…" />` or with `:action` and the application's own field in the slot, `<x-ig-user::instance-roles />` (one's own memberships with a way to leave, already on the user detail), and the `instances.*` routes built with `Instances::route('members.index', $restaurant)`. Import `ig::user/instances` in `app.scss`.
+- Invitations and requests are limited (`instance_invitation_recipient_limit`, `instance_invitation_instance_limit`, `instance_request_max_waiting`, `instance_request_days`) and pruned daily after `instance_prune_days`; the scheduler must run. Deleting the account of an instance's last `MANAGER` throws `InstanceMembershipException`.
+- With the feature on, the role in the whole application is shown only to administrators (`/role-list`, user detail, user menu); don't show it to members elsewhere either. A request to an instance without a manager goes to the application's administrators.
+- Name the instance roles for the domain in `lang/vendor/ig-user/<locale>/user.php` as `'instance-roles.manager' => 'Owner'`; render them with `formatInstanceRoleLabel($role)` or `Instances::roleLabel($role)`.
+- Keep the instance a request works in, and anything derived from it, in the scoped `InstanceContext` (`setCurrent()`, `current()`), never in a static property or a singleton.
+- Tests: `UserTests::registerInstances(fn () => Restaurant::factory()->create())`.
 
 ## Sign-in and locale
 
@@ -25,7 +41,7 @@ Accounts, sign-in (Google, Seznam, e-mailed PIN, demo), roles, locale and the us
 
 - Components: `<x-ig-user::buttons action="login|register|connect" />`, `<x-ig-user::user-menu />`, `<x-ig-user::pin-input />`, `<x-ig-user::system-notice />`.
 - Views are namespaced `ig-user::`, overridden in `resources/views/vendor/ig-user`. Translations are overridden in `lang/vendor/ig-user`.
-- Sass partials come from `ig::user/…` (variables, socialites, user-detail, pin-input, pin-login, role-list), and JS from `import 'ig::user-js'`, which registers the `mergeSearch` Alpine component and loads the add-to-homescreen guide; an application that does not show `<x-ig-user::system-notice />` may import `ig::user-js/merge-search` (then register `mergeSearch` itself) and `ig::user-js/add-to-homescreen` separately, to load the guide only where its own trigger is.
+- Sass partials come from `ig::user/…` (variables, socialites, user-detail, pin-input, pin-login, role-list, instances), and JS from `import 'ig::user-js'`, which registers the `mergeSearch` Alpine component and loads the add-to-homescreen guide; an application that does not show `<x-ig-user::system-notice />` may import `ig::user-js/merge-search` (then register `mergeSearch` itself) and `ig::user-js/add-to-homescreen` separately, to load the guide only where its own trigger is.
 - Per-user settings: `$user->setPreference($key, $value)` and `$user->getPreference($key, $default)`.
 
 ## Tests

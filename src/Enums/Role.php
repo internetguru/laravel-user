@@ -4,8 +4,9 @@ namespace InternetGuru\LaravelUser\Enums;
 
 use InternetGuru\LaravelCommon\Contracts\HasLabel;
 use InternetGuru\LaravelCommon\Traits\RendersLabel;
+use InternetGuru\LaravelUser\Contracts\HasInstanceTranslation;
 
-enum Role: string implements HasLabel
+enum Role: string implements HasInstanceTranslation, HasLabel
 {
     use RendersLabel;
 
@@ -45,6 +46,17 @@ enum Role: string implements HasLabel
             self::SUPERVISOR => __('ig-user::user.roles.supervisor'),
             self::MANAGER => __('ig-user::user.roles.manager'),
             self::ADMIN => __('ig-user::user.roles.admin'),
+        };
+    }
+
+    public function instanceTranslation(): string
+    {
+        return match ($this) {
+            self::CUSTOMER => __('ig-user::user.instance-roles.customer'),
+            self::OPERATOR => __('ig-user::user.instance-roles.operator'),
+            self::SUPERVISOR => __('ig-user::user.instance-roles.supervisor'),
+            self::MANAGER => __('ig-user::user.instance-roles.manager'),
+            self::ADMIN => __('ig-user::user.instance-roles.admin'),
         };
     }
 

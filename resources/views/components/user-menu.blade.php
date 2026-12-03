@@ -6,7 +6,8 @@
             <i class="fas fa-fw {{ auth()->user()->role->icon() }}"></i>
         </button>
         <ul class="dropdown-menu" aria-labelledby="userMenu">
-            <li><span class="dropdown-item-text">{{ auth()->user()->name }} {!! formatUserRoleLabelSlim(auth()->user()->role) !!}</span></li>
+            {{-- Where people hold roles in an instance, the account role says nothing to anyone but an administrator --}}
+            <li><span class="dropdown-item-text">{{ auth()->user()->name }} @if (! InternetGuru\LaravelUser\Support\Instances::enabled() || auth()->user()->isAdmin()){!! formatUserRoleLabelSlim(auth()->user()->role) !!}@endif</span></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" style="border:none;" href="{{ route('users.show', auth()->user()) }}">@lang('ig-user::user.detail')</a></li>
         </ul>

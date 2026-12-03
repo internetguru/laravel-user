@@ -25,6 +25,7 @@ Internet Guru Laravel User is a library that provides seamless integration with 
 - [Association History](#association-history)
 - [User Policy](#user-policy)
 - [Roles and Permissions Page](#roles-and-permissions-page)
+- [Instance Roles](#instance-roles)
 - [IgUserSeeder](#iguserseeder)
 - [Publishing](#publishing)
 - [Shared Tests](#shared-tests)
@@ -92,6 +93,15 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 | `AUTH_MERGE_ENABLED` | `false` | Set to `true` to allow merging user accounts |
 | `AUTH_MERGE_INLINE_LIMIT` | `100` | Up to this many merge candidates are embedded in the user detail and filtered in the browser; above it the picker searches the server |
 | `AUTH_SYSTEM_NOTICE_ROLE` | `operator` | Lowest role that sees the system notice install hint; unknown value hides it for everyone |
+| `AUTH_INSTANCES_ENABLED` | `false` | Set to `true` to turn on [roles held in an instance](#instance-roles) |
+| `AUTH_INSTANCE_INVITATION_MAX_ROLE` | `supervisor` | The highest role an invitation to an instance may carry; never `manager` or above |
+| `AUTH_INSTANCE_INVITATION_DAYS` | `7` | How many days an invitation link works |
+| `AUTH_INSTANCE_INVITATION_RECIPIENT_LIMIT` | `3` | Invitations one address may get in a day, from all instances together; `0` for no limit |
+| `AUTH_INSTANCE_INVITATION_INSTANCE_LIMIT` | `20` | Invitations one instance may send in a day; `0` for no limit |
+| `AUTH_INSTANCE_REQUEST_MAX_WAITING` | `3` | Requests to join one user may have waiting at a time; `0` for no limit |
+| `AUTH_INSTANCE_REQUEST_DAYS` | `30` | How many days a request to join waits before it expires |
+| `AUTH_INSTANCE_REQUEST_RETRY_DAYS` | `7` | How many days after a declined request the user may ask to join the same instance again |
+| `AUTH_INSTANCE_PRUNE_DAYS` | `30` | How many days settled invitations and requests are kept; `0` keeps them |
 | `LANG_DOMAINS` | `""` | Comma-separated `lang:domain` pairs, e.g. `cs:example.cz,da:example.dk` |
 
 ### Disabling a Provider
@@ -297,7 +307,7 @@ An account is considered _automatic_ when `created_by === id` and `logged_at IS 
 
 ## User Keys
 
-Accounts are keyed by a uuid: `users.id` is a 26-character lowercase Crockford Base32 string (laravel-common's `Uuid32` format), generated with `generateBase32Uuid()`. `$user->uuid` reads the same value, for laravel-common's `Uuid32` helpers. Accounts created before version 10 keep the ULID backfilled into the former `users.ulid` column; both forms are valid keys.
+Accounts are keyed by a uuid: `users.id` is a 26-character lowercase Crockford Base32 string (laravel-common's `Uuid32` format), generated with laravel-common's `Support\Uuid32::generate()`. The model uses laravel-common's `Uuid32` trait, so `$user->uuid32()` and `uuidForHumans()` read the key. Accounts created before version 10 keep the ULID backfilled into the former `users.ulid` column; both forms are valid keys.
 
 Add new references to users with `$table->foreignIdFor(User::class)` or `$table->foreignUlid('user_id')`, both `char(26)`, never `foreignId()`.
 
@@ -305,17 +315,18 @@ Add new references to users with `$table->foreignIdFor(User::class)` or `$table-
 
 The migration `use_uuid_as_users_primary_key` swaps `users.id` for the value in `users.ulid` and drops that column. It cannot be rolled back, so back up the database first. It repoints:
 
-- every column with a foreign key constraint to `users.id`, found in the schema,
-- `users.created_by`, `sessions.user_id` and laravel-common's `association_histories` (`author_id`, and `associable_id` on rows of a user),
-- the application's columns listed in config, which it cannot find on its own:
+- every column with a foreign key constraint to `users.id`,
+- every other integer column named `user_id`, `*_user_id` or `*_by`, such as `users.created_by` and `sessions.user_id`, unless a constraint points it at another table,
+- every polymorphic relation (`*_type` and `*_id`) with a row addressing a user, only on those rows, and laravel-common's `association_histories.associable` always,
+- what the application lists in config, for a reference named otherwise or a polymorphic relation that holds no user yet, such as `notifications` or `personal_access_tokens`:
 
 ```php
 // config/ig-user.php
-'user_references' => ['reservations' => ['created_by']], // unconstrained columns
-'user_morphs' => ['personal_access_tokens' => 'tokenable'], // polymorphic relations
+'user_references' => ['reservations' => ['owner']],
+'user_morphs' => ['personal_access_tokens' => 'tokenable'],
 ```
 
-List `notifications` => `notifiable` too when the application stores notifications in the database.
+An integer `*_by` column that holds something other than a user and has no constraint saying so would be converted too, so migrate a copy of the database first and check the columns it logs.
 
 An account created without a ULID gets one first. A reference to an account that no longer exists is set to NULL, kept in a polymorphic row, and stops the migration before any change in a required column. Every user is signed out: the `sessions` table is emptied, and sessions kept elsewhere or remember-me cookies no longer match an account. On SQLite the conversion is one transaction, so a failure changes nothing, and views are dropped and recreated around it. An installation whose `users.id` is already a string is left untouched. Being irreversible, the migration stops `migrate:rollback`, `migrate:refresh` and `migrate:reset` from going past it.
 
@@ -513,6 +524,284 @@ Import the stylesheet in your `app.scss` next to the other package partials:
 @import 'ig::user/role-list';
 ```
 
+## Instance Roles
+
+An application may give a user a role in one *instance* of it, such as a restaurant, a company or a team, instead of in
+all of it. The role comes from the same roles enum, and one user can hold different roles in different instances.
+People join an instance by an invitation link or by asking to join, which a manager of that instance confirms.
+
+The feature is off by default. Without `AUTH_INSTANCES_ENABLED=true` the package registers no route and no policy for
+it, and an application that does not use it does not change. Only the three tables are always migrated:
+`user_instance_roles`, `user_instance_invitations` and `user_instance_requests`.
+
+### Setup
+
+1. Turn the feature on and declare which models are instances in the application's `config/ig-user.php`. The file
+   holds only the keys the application sets; the package fills in the rest.
+
+    ```php
+    return [
+        'instances' => env('AUTH_INSTANCES_ENABLED', true),
+        'instance_models' => [
+            'restaurant' => App\Models\Restaurant::class,
+        ],
+    ];
+    ```
+
+    The alias (`restaurant`) is what the tables store and the URLs carry. It is independent of the application's morph
+    map, so it must stay the same once memberships exist. Instances are keyed by an integer.
+
+2. Add the traits:
+
+    ```php
+    class User extends \InternetGuru\LaravelUser\Models\User
+    {
+        use \InternetGuru\LaravelUser\Traits\HasInstanceRoles;
+    }
+
+    class Restaurant extends Model
+    {
+        use \InternetGuru\LaravelUser\Traits\HasInstanceMembers;
+    }
+    ```
+
+3. Import the stylesheet next to the other package partials, and register the Font Awesome icons the screens use:
+   the role icons, and `faCopy` (regular) and `faCheck` (solid) of the copy button.
+
+    ```scss
+    @import 'ig::user/instances';
+    ```
+
+| Config key | Default | Description |
+|---|---|---|
+| `instances` | `false` | Turns the feature on |
+| `instance_models` | `[]` | Instance models as `alias => class` |
+| `instance_roles` | `operator`, `supervisor`, `manager` | Roles a user may hold in an instance |
+| `instance_invitation_max_role` | `supervisor` | The highest role an invitation may carry |
+| `instance_invitation_days` | `7` | Lifetime of an invitation link |
+| `instance_invitation_recipient_limit` | `3` | Invitations to one address in a day, over all instances |
+| `instance_invitation_instance_limit` | `20` | Invitations from one instance in a day |
+| `instance_request_max_waiting` | `3` | Requests of one user waiting at a time |
+| `instance_request_days` | `30` | Days a request waits before it expires |
+| `instance_request_retry_days` | `7` | Wait before a declined request may be repeated |
+| `instance_prune_days` | `30` | Days settled invitations and requests are kept |
+
+### Checking a Role
+
+A member of an instance keeps the lowest role in the application as a whole, and the two are never mixed:
+`isManagerPlus()` asks about the application and `isManagerPlusIn($restaurant)` about one instance. The magic
+`is{Role}()` methods do not cover the instance checks, so `HasInstanceRoles` spells them out:
+
+```php
+$user->instanceRole($restaurant);                  // Role or null
+$user->isMemberOf($restaurant);
+$user->isOperatorPlusIn($restaurant);
+$user->isSupervisorPlusIn($restaurant);
+$user->isManagerPlusIn($restaurant);
+$user->isManagerIn($restaurant);
+$user->hasInstanceRole($restaurant, Role::SUPERVISOR);           // exactly
+$user->hasInstanceRoleAtLeast($restaurant, Role::SUPERVISOR);
+$user->instanceMemberships();                      // HasMany of UserInstanceRole
+$user->instanceIds(Restaurant::class);             // subquery of instance keys, for whereIn()
+```
+
+An instance model with `HasInstanceMembers` has `instanceMemberships()`, `instanceInvitations()` and
+`instanceRequests()`, and three methods to override: `instanceName()` (its `name` by default), `instanceUrl()` (where a
+person lands after joining, `/` by default) and `instanceMembersUrl()` (the members screen the e-mails link to).
+
+A role is looked up once per request and remembered in `InstanceContext`, which is bound as scoped, so nothing reaches
+the next request under Octane. The same object holds the instance a request works in, for an application that sets it
+in a middleware: `app(InstanceContext::class)->setCurrent($restaurant)` and `->current()`. Never keep either in a
+static property or a singleton. A membership changed through its model is seen at once; one written past the model, by
+a query, is seen by the next request.
+
+### Changing Members
+
+Every change goes through `InternetGuru\LaravelUser\Support\InstanceMemberships`, which the package's screens use too:
+
+```php
+$memberships = app(InstanceMemberships::class);
+
+$memberships->add($restaurant, $user, Role::MANAGER);              // by the application itself: the first manager
+$memberships->changeRole($membership, Role::SUPERVISOR, $manager);
+$memberships->remove($membership, $manager);
+$memberships->request($restaurant, $user);                         // ask to join
+$memberships->approve($request, Role::OPERATOR, $manager);
+$memberships->decline($request, $manager);
+[$invitation, $link] = $memberships->invite($restaurant, 'jana@example.com', Role::OPERATOR, $manager);
+$memberships->revoke($invitation, $manager);
+$memberships->accept($token, $user);
+```
+
+Each change runs in a transaction that locks the instance's row and reads the members again with a lock, so the rules
+hold when two people act at once. A refused change throws `InstanceMembershipException`, whose message is written for
+the user, or an `AuthorizationException`.
+
+- **Who acts.** The last argument is the acting user. Their role is read again inside the transaction and
+  `UserInstancePolicy` asked again, so a manager demoted a moment ago changes nothing. Without it the application
+  itself acts and only the last rule below applies.
+- **Reach.** Nobody gives or touches a role above their own in the instance. An administrator of the application
+  (`ADMIN`) is the exception and looks after every instance.
+- **MANAGER.** A member becomes `MANAGER` only by a promotion from a `MANAGER` of that instance. A request is confirmed
+  in a role below it and an invitation never carries it. The first manager is added by the application with `add()`.
+- **The last MANAGER** is never removed or demoted, whoever asks. Deleting their account throws the same
+  `InstanceMembershipException` until someone else holds the role. Deleting memberships directly by a query goes past
+  this rule.
+- **Joining again** never moves a member down.
+
+`InstanceMemberAdded` and `InstanceMemberRemoved` are fired once the change is committed, each with the
+`UserInstanceRole` as `$event->membership`; `resolveInstance()` on it gives the instance. The removal event is the
+place for an application's cleanup. It also fires for every membership of a deleted account or instance, but not for
+rows deleted by a query.
+
+### Requests to Join
+
+A signed-in user asks to join through `<x-ig-user::instance-request>`, and a `MANAGER` of the instance confirms the
+request on the members screen and picks the role. The managers are e-mailed about a new request and the user about
+its approval; neither e-mail shows the other side's IP address or time zone. A request to an instance that has no
+manager goes to the administrators of the application instead, and the user is told so.
+
+- One request per user and instance waits at a time, and at most `instance_request_max_waiting` per user over all
+  instances. The route is throttled to 5 requests an hour.
+- A request nobody settles expires after `instance_request_days`, and a declined one may be repeated after
+  `instance_request_retry_days`.
+- Becoming a member in any other way settles the request.
+
+```blade
+{{-- The application already knows the instance --}}
+<x-ig-user::instance-request :instance="$restaurant" />
+
+{{-- The application finds the instance out itself, e.g. from the address of a venue --}}
+<x-ig-user::instance-request :action="route('restaurants.join')">
+    <x-ig::input type="url" name="venue_url" required>@lang('restaurants.join.venue')</x-ig::input>
+</x-ig-user::instance-request>
+```
+
+In the second form the application's controller resolves the instance and calls `InstanceMemberships::request()`.
+
+### Invitations
+
+An invitation is a one-time link bound to an instance and a role, e-mailed to any address. Whoever opens it signs in
+or registers by any method and becomes a member; the managers are e-mailed when that happens.
+
+- The link holds 48 random characters as `?token=`, which laravel-common masks in logs. The database stores only
+  their SHA-256, so the link is shown once, right after it is made. On its way there it is flashed to the manager's
+  session encrypted, for that one page, and the queued e-mail is encrypted too.
+- Opening the link only previews the invitation. The first request moves the secret into the visitor's session,
+  encrypted, and redirects to the same address without it; a value of another length is dropped. The page a browser
+  renders therefore has no secret in its address, for analytics or as a referrer, the session never records the
+  address with the secret as the previous page, and the page is sent with `Referrer-Policy: no-referrer`.
+- Accepting is a `POST` by a signed-in user with a CSRF token, which uses the link up by one conditional update.
+- The role is capped at `instance_invitation_max_role` and at the inviter's own role, and is never `MANAGER` or above.
+  Both are applied again when the link is opened: a link of an inviter who may no longer invite opens nothing.
+- A member who already holds the role or a higher one keeps it, and the link stays usable.
+- Inviting the same address again revokes its earlier link. A link expires after `instance_invitation_days` and can
+  be revoked on the members screen.
+- One address gets at most `instance_invitation_recipient_limit` invitations a day, from all instances together, and
+  one instance sends at most `instance_invitation_instance_limit` a day.
+- The e-mail names the inviter and shows neither their IP address nor their time zone. laravel-common 9.6 or newer is
+  required, which no longer stores the bodies of sent mail.
+- In demo mode (`app.demo`), where anyone signs in as anyone, an invitation can be accepted only by the account of the
+  address it was sent to, and it is e-mailed only when that address has an account.
+
+Settled invitations (accepted, revoked or expired) and requests (declined or expired) are deleted
+`instance_prune_days` after they were settled, by a `model:prune` the package schedules daily while the feature is on.
+
+### Screens and Routes
+
+| Route name | URI | Description |
+|---|---|---|
+| `instances.members.index` | GET `/instances/{instanceType}/{instanceKey}/members` | The members screen |
+| `instances.members.update` | POST `/instances/{instanceType}/{instanceKey}/members/{membership}` | Change a role (`member_role`) |
+| `instances.members.remove` | POST `…/members/{membership}/remove` | Remove a member, or leave |
+| `instances.invitations.store` | POST `…/invitations` | Invite (`email`, `role`) — throttled: 20 per hour |
+| `instances.invitations.revoke` | POST `…/invitations/{invitation}/revoke` | Revoke an invitation |
+| `instances.requests.store` | POST `…/requests` | Ask to join — throttled: 5 per hour |
+| `instances.requests.approve` | POST `…/requests/{joinRequest}/approve` | Confirm a request (`request_role`) |
+| `instances.requests.decline` | POST `…/requests/{joinRequest}/decline` | Decline a request |
+| `instances.invitation.show` | GET `/instance-invitation` | Preview an invitation |
+| `instances.invitation.accept` | POST `/instance-invitation` | Accept the previewed invitation |
+
+`{instanceType}` is the alias and `{instanceKey}` the model's route key. Build an address with
+`Instances::route('members.index', $restaurant)` (`InternetGuru\LaravelUser\Support\Instances`).
+
+The screens are components, each deciding by itself whether it has anything to show:
+
+| Component | Shows |
+|---|---|
+| `<x-ig-user::instance-members :instance="$restaurant" />` | One card with the members and their roles, who asks to join, a line to invite and the waiting invitations; nothing to someone who may not `manageMembers` |
+| `<x-ig-user::instance-request :instance="$restaurant" />` | The form to ask to join, or where the request stands |
+| `<x-ig-user::instance-roles />` | The instances the signed-in user is a member of, each with a way to leave; the user detail page shows it on one's own detail |
+
+An application may place the members screen on a page of its own and return that page from the instance's
+`instanceMembersUrl()`. The invitation page is the `ig-user::instances.invitation` view. The views are overridden in
+`resources/views/vendor/ig-user` like the others, and their texts are in `ig-user::instances`.
+
+A manager who gives up their own role is sent to the instance's `instanceUrl()`, and a member who leaves to their own
+detail. Removing a membership answers 403 to someone who may not manage members, whether the membership exists or
+not, unless it is their own, and an instance that does not exist answers 403 like a foreign one to everyone but an
+administrator.
+
+Where people hold their roles in instances, the role in the whole application says nothing to them: with the feature
+on, the user detail and the user menu show it only to an administrator.
+
+### Policy
+
+`UserInstancePolicy` is registered for `UserInstanceRole` and called with the instance:
+
+```php
+Gate::authorize('manageMembers', [UserInstanceRole::class, $restaurant]);
+```
+
+| Gate | Description |
+|---|---|
+| `manageMembers` | See the members, change roles, remove members and decide requests: `MANAGER` and above in the instance, and administrators of the application |
+| `invite` | Send and revoke invitations: as `manageMembers` |
+| `requestToJoin` | Ask to join: every signed-in user |
+
+To change it, extend the class and register yours in the application's service provider:
+`Gate::policy(UserInstanceRole::class, AppUserInstancePolicy::class)`.
+
+### Naming the Roles
+
+A role held in an instance has a name of its own, `ig-user::user.instance-roles.{role}`, so an application words it
+for its domain without renaming the roles of the whole application:
+
+```php
+// lang/vendor/ig-user/cs/user.php
+return [
+    'instance-roles.operator' => 'Obsluha',
+    'instance-roles.supervisor' => 'Vedoucí',
+    'instance-roles.manager' => 'Majitel',
+];
+```
+
+`Instances::roleLabel($role)` gives the name and `formatInstanceRoleLabel($role)` the label. An application's own
+roles enum provides the names by implementing `InternetGuru\LaravelUser\Contracts\HasInstanceTranslation`; without it
+its `translation()` is used.
+
+### Role List
+
+With the feature on, `/role-list` gains a second section: what each instance role may do in an instance, compared to
+the role below it, the lowest one compared to a signed-in user who is not a member. Its heading and introduction are
+`ig-user::role-list.instance-roles.title` and `.description`. Only an administrator still sees the roles of the whole
+application above it; everyone else sees the instance roles alone.
+
+The abilities are evaluated with an unsaved account of the lowest role in the application that holds the instance
+role in memory only, and a parameter typed as an instance model gets an unsaved sample. Nothing is read from the
+database. An ability over another model of the application shows once the application's resolver builds that model
+hung on an instance; `isInInstance()` tells the two evaluations apart where the samples should differ:
+
+```php
+public function resolve(ReflectionParameter $parameter, ?BackedEnum $role): mixed
+{
+    return match ($parameter->getType()?->getName()) {
+        Offer::class => (new Offer)->setRelation('restaurant', new Restaurant),
+        default => parent::resolve($parameter, $role),
+    };
+}
+```
+
 ## IgUserSeeder
 
 The package ships with `IgUserSeeder` for seeding the Internet Guru team accounts with Google/Seznam socialites and `ADMIN` role. Use it in your `DatabaseSeeder`:
@@ -558,6 +847,7 @@ In demo mode (`app.demo`), register both with `demo: true` from a file that turn
 | --- | --- |
 | `register()` | The login form (the PIN form, or the demo user list with `demo: true`); guests and `/register` redirected to the login; a signed-in user sent away from it; an unknown address refused unless it registers; the PIN e-mail; the user list for a manager but not a customer; the user detail. |
 | `registerBrowser()` | Signing in and registering by typing the e-mailed PIN, which submits itself, and a wrong PIN (or signing in from the demo list with `demo: true`); renaming a user on the detail page. |
+| `registerInstances()` | With [instance roles](#instance-roles) on, and given a closure that creates an instance (`UserTests::registerInstances(fn () => Restaurant::factory()->create())`): a role in an instance kept apart from the role in the application; the members screen for a manager of the instance only; the last manager staying; asking to join and a manager confirming; an invited person joining once, through a link that hides its secret. |
 
 The tests use the application's `UserFactory` with `withRole()` and fake notifications.
 
