@@ -3,6 +3,7 @@
 namespace InternetGuru\LaravelUser\Http\Middleware;
 
 use Closure;
+use Illuminate\Auth\Recaller;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
@@ -27,11 +28,22 @@ class KeepRememberedSignIn
             return $next($request);
         }
 
-        if ($request->isMethod('GET') && $request->cookies->has($guard->getRecallerName())) {
+        if ($request->isMethod('GET') && $this->namesUserHere($guard, $request)) {
             return $this->noticeEndedSignIn($guard, $request, $next);
         }
 
         return $next($request);
+    }
+
+    // Another application on the same host sends its own cookie: unreadable here, or naming a user this one does not have
+    private function namesUserHere(SessionGuard $guard, Request $request): bool
+    {
+        $recaller = new Recaller((string) $request->cookies->get($guard->getRecallerName()));
+        if (! $recaller->valid()) {
+            return false;
+        }
+
+        return (string) $guard->getProvider()->retrieveById($recaller->id())?->getAuthIdentifier() === $recaller->id();
     }
 
     private function renew(SessionGuard $guard, Authenticatable $user): void
