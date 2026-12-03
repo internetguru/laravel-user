@@ -315,17 +315,18 @@ Add new references to users with `$table->foreignIdFor(User::class)` or `$table-
 
 The migration `use_uuid_as_users_primary_key` swaps `users.id` for the value in `users.ulid` and drops that column. It cannot be rolled back, so back up the database first. It repoints:
 
-- every column with a foreign key constraint to `users.id`, found in the schema,
-- `users.created_by`, `sessions.user_id` and laravel-common's `association_histories` (`author_id`, and `associable_id` on rows of a user),
-- the application's columns listed in config, which it cannot find on its own:
+- every column with a foreign key constraint to `users.id`,
+- every other integer column named `user_id`, `*_user_id` or `*_by`, such as `users.created_by` and `sessions.user_id`, unless a constraint points it at another table,
+- every polymorphic relation (`*_type` and `*_id`) with a row addressing a user, only on those rows, and laravel-common's `association_histories.associable` always,
+- what the application lists in config, for a reference named otherwise or a polymorphic relation that holds no user yet, such as `notifications` or `personal_access_tokens`:
 
 ```php
 // config/ig-user.php
-'user_references' => ['reservations' => ['created_by']], // unconstrained columns
-'user_morphs' => ['personal_access_tokens' => 'tokenable'], // polymorphic relations
+'user_references' => ['reservations' => ['owner']],
+'user_morphs' => ['personal_access_tokens' => 'tokenable'],
 ```
 
-List `notifications` => `notifiable` too when the application stores notifications in the database.
+An integer `*_by` column that holds something other than a user and has no constraint saying so would be converted too, so migrate a copy of the database first and check the columns it logs.
 
 An account created without a ULID gets one first. A reference to an account that no longer exists is set to NULL, kept in a polymorphic row, and stops the migration before any change in a required column. Every user is signed out: the `sessions` table is emptied, and sessions kept elsewhere or remember-me cookies no longer match an account. On SQLite the conversion is one transaction, so a failure changes nothing, and views are dropped and recreated around it. An installation whose `users.id` is already a string is left untouched. Being irreversible, the migration stops `migrate:rollback`, `migrate:refresh` and `migrate:reset` from going past it.
 

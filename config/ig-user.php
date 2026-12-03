@@ -23,11 +23,12 @@ return [
 
     ],
 
-    // Columns holding a user id without a foreign key constraint, as table => [columns].
-    // The migration to uuid user keys converts these along with every constrained one.
+    // For the migration to uuid user keys, which finds constrained columns, integer columns named
+    // user_id, *_user_id or *_by and polymorphic relations holding a user on its own:
+    // other columns holding a user id, as table => [columns],
     'user_references' => [],
 
-    // Polymorphic relations that can point at a user, as table => morph name (e.g. 'tokenable').
+    // and polymorphic relations that hold no user yet but will, as table => morph name.
     'user_morphs' => [],
 
     'system_notice_role' => env('AUTH_SYSTEM_NOTICE_ROLE', 'operator'),

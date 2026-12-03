@@ -38,19 +38,21 @@ class UuidUserKeyMigrationTest extends TestCase
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
         });
+        Schema::create('locations', function (Blueprint $table) {
+            $table->id();
+        });
         Schema::create('reservations', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('created_by')->nullable()->index();
+            $table->unsignedBigInteger('owner')->nullable();
+            $table->foreignId('moved_by')->nullable()->constrained('locations');
         });
         Schema::create('tokens', function (Blueprint $table) {
             $table->id();
             $table->morphs('tokenable');
         });
         DB::statement('CREATE VIEW order_owners AS SELECT orders.id, users.email FROM orders JOIN users ON users.id = orders.user_id');
-        config([
-            'ig-user.user_references' => ['reservations' => ['created_by']],
-            'ig-user.user_morphs' => ['tokens' => 'tokenable'],
-        ]);
+        config(['ig-user.user_references' => ['reservations' => ['owner']]]);
 
         $alice = $this->insertUser('alice@example.com');
         $bob = $this->insertUser('bob@example.com', createdBy: $alice['id']);
@@ -58,7 +60,11 @@ class UuidUserKeyMigrationTest extends TestCase
         DB::table('socialites')->insert(['user_id' => $alice['id'], 'provider' => 'google', 'provider_id' => '1', 'email' => 'alice@example.com', 'name' => 'Alice']);
         DB::table('user_merges')->insert(['user_id' => $alice['id'], 'merged_user_id' => $bob['id']]);
         DB::table('orders')->insert(['user_id' => $bob['id']]);
-        DB::table('reservations')->insert([['created_by' => $alice['id']], ['created_by' => 999]]);
+        DB::table('locations')->insert(['id' => $alice['id']]);
+        DB::table('reservations')->insert([
+            ['created_by' => $alice['id'], 'owner' => $bob['id'], 'moved_by' => $alice['id']],
+            ['created_by' => 999, 'owner' => null, 'moved_by' => null],
+        ]);
         DB::table('tokens')->insert([
             ['tokenable_type' => User::class, 'tokenable_id' => $bob['id']],
             ['tokenable_type' => 'App\Models\Location', 'tokenable_id' => $bob['id']],
@@ -78,6 +84,8 @@ class UuidUserKeyMigrationTest extends TestCase
         $this->assertEquals((object) ['user_id' => $alice['ulid'], 'merged_user_id' => $bob['ulid']], DB::table('user_merges')->first(['user_id', 'merged_user_id']));
         $this->assertSame($bob['ulid'], DB::table('orders')->value('user_id'));
         $this->assertSame([$alice['ulid'], null], DB::table('reservations')->orderBy('id')->pluck('created_by')->all());
+        $this->assertSame($bob['ulid'], DB::table('reservations')->orderBy('id')->value('owner'));
+        $this->assertSame($alice['id'], DB::table('reservations')->orderBy('id')->value('moved_by'));
         $this->assertSame([$bob['ulid'], (string) $bob['id']], DB::table('tokens')->orderBy('id')->pluck('tokenable_id')->all());
         $this->assertSame([$alice['ulid'], (string) $alice['id']], DB::table('association_histories')->orderBy('id')->pluck('associable_id')->all());
         $this->assertSame($bob['ulid'], DB::table('association_histories')->orderBy('id')->value('author_id'));
