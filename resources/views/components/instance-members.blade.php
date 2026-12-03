@@ -3,7 +3,7 @@
 <section {{ $attributes->class(['section', 'section-instance-members']) }} data-testid="instance-members">
     <div class="row row-stretched">
         <div class="card col col-centered">
-            <h2 class="h3 mb-3 fw-normal">@lang('ig-user::instances.members.heading')</h2>
+            <h2 class="h3 mb-3 fw-normal">@lang('ig-user::instances.members.heading') ({{ $members->count() }})</h2>
             <ul class="instance-list">
                 @foreach ($members as $member)
                     @php

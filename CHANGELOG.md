@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [9.23.2] - 2026-12-03
+
+### Changed
+
+- `<x-ig-user::instance-members>` shows the member count beside its heading, e.g. "Členové (3)".
+
 ## [9.23.1] - 2026-12-02
 
 ## [9.23.0] - 2026-12-02
@@ -1908,6 +1914,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[9.23.2]: https://github.com/internetguru/laravel-user/compare/v9.23.1...v9.23.2
 [9.23.1]: https://github.com/internetguru/laravel-user/compare/v9.23.0...v9.23.1
 [9.23.0]: https://github.com/internetguru/laravel-user/compare/v9.22.0...v9.23.0
 [9.23.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.22.0
