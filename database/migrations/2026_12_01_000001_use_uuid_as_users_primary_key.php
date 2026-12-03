@@ -30,7 +30,11 @@ use InternetGuru\LaravelUser\Models\UserMerge;
  * one UPDATE per column repoints it. A reference to an account that no longer
  * exists becomes NULL where the column allows it, stays in a polymorphic row,
  * and stops the migration before any change in a required column. Accounts
- * created without a ULID get one first, and every session is ended.
+ * created without a ULID get one first. Pending queued jobs stop it, as they
+ * name users by their old ids.
+ *
+ * `user_legacy_ids` keeps each old number, so sessions and remember-me cookies
+ * naming one still sign in; LegacyUserId translates them on use.
  *
  * On SQLite the conversion runs in one transaction, so a failure changes nothing.
  *
@@ -55,9 +59,12 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('users', 'ulid')) {
             $this->guardAlreadyConverted();
+            $this->createLegacyIds();
 
             return;
         }
+
+        $this->guardPendingJobs();
 
         if (DB::getDriverName() !== 'sqlite') {
             $this->convert();
@@ -82,7 +89,7 @@ return new class extends Migration
     public function down(): void
     {
         throw new RuntimeException(
-            'Irreversible: the numeric user ids were overwritten and are not recorded anywhere. '
+            'Irreversible: the numeric user ids were overwritten; user_legacy_ids only maps them for signing in. '
             . 'Restore the database backup taken before this migration ran.'
         );
     }
@@ -103,10 +110,12 @@ return new class extends Migration
 
         Schema::withoutForeignKeyConstraints(function () use ($columns) {
             $counts = $this->repointColumns($columns);
+            // Created only now, so its own foreign key is not among the columns to repoint
+            $this->createLegacyIds();
+            DB::table('user_legacy_ids')->insertUsing(['legacy_id', 'user_id'], DB::table('users')->select('id', 'ulid'));
             DB::table('users')->update(['id' => DB::raw($this->wrap('ulid'))]);
             $this->verify();
             $this->normalizeMerges();
-            $this->signEveryoneOut();
 
             Log::info('Switched users to uuid keys', $counts);
         });
@@ -457,10 +466,29 @@ return new class extends Migration
     /**
      * Sessions name accounts by their old number, which on MySQL would match a uuid starting with the same digits.
      */
-    private function signEveryoneOut(): void
+    /**
+     * Old numbers stay valid for signing in: sessions and remember-me cookies carry them for up to 400 days.
+     */
+    private function createLegacyIds(): void
     {
-        if (Schema::hasTable('sessions')) {
-            DB::table('sessions')->delete();
+        if (Schema::hasTable('user_legacy_ids')) {
+            return;
+        }
+
+        Schema::create('user_legacy_ids', function (Blueprint $table) {
+            $table->unsignedBigInteger('legacy_id')->primary();
+            $table->char('user_id', self::KEY_LENGTH)->index();
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
+        });
+    }
+
+    /**
+     * A queued job or notification names its user by the old number.
+     */
+    private function guardPendingJobs(): void
+    {
+        if (Schema::hasTable('jobs') && DB::table('jobs')->exists()) {
+            throw new RuntimeException('The queue holds pending jobs naming users by their old ids - let the queue finish first.');
         }
     }
 

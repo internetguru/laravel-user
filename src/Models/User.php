@@ -19,6 +19,7 @@ use InternetGuru\LaravelCommon\Casts\E164PhoneCast;
 use InternetGuru\LaravelCommon\Support\Uuid32 as Uuid32Format;
 use InternetGuru\LaravelCommon\Traits\AssociationHistory;
 use InternetGuru\LaravelCommon\Traits\Uuid32;
+use InternetGuru\LaravelUser\Auth\LegacyUserId;
 use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Traits\BaseAuth;
@@ -97,6 +98,19 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     protected function isValidUniqueId(mixed $value): bool
     {
         return Uuid32Format::isValid($value);
+    }
+
+    /**
+     * Queued jobs, notifications and Livewire snapshots may still name a user by the old number.
+     *
+     * @param  array<int, mixed>|mixed  $ids
+     * @return Builder<static>
+     */
+    public function newQueryForRestoration($ids)
+    {
+        $keys = array_values(array_filter(array_map(LegacyUserId::resolve(...), (array) $ids), fn ($id) => $id !== null));
+
+        return $this->newQueryWithoutScopes()->whereKey($keys);
     }
 
     protected function email(): Attribute

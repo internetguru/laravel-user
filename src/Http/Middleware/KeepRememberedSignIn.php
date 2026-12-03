@@ -6,8 +6,10 @@ use Closure;
 use Illuminate\Auth\Recaller;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use InternetGuru\LaravelUser\Auth\LegacyUserId;
 use Symfony\Component\HttpFoundation\Response;
 
 class KeepRememberedSignIn
@@ -21,11 +23,18 @@ class KeepRememberedSignIn
 
         $user = $guard->user();
         if ($user) {
-            if ($guard->viaRemember()) {
+            $this->replaceLegacySessionId($guard, $user);
+
+            if ($guard->viaRemember() || $this->cookieNamesLegacyId($guard, $request, $user)) {
                 $this->renew($guard, $user);
             }
 
             return $next($request);
+        }
+
+        // An account that is gone must not leave its id behind for auth()->id()
+        if ($guard->getSession()->has($guard->getName())) {
+            $guard->getSession()->forget($guard->getName());
         }
 
         if ($request->isMethod('GET') && $this->namesUserHere($guard, $request)) {
@@ -43,7 +52,29 @@ class KeepRememberedSignIn
             return false;
         }
 
-        return (string) $guard->getProvider()->retrieveById($recaller->id())?->getAuthIdentifier() === $recaller->id();
+        return $guard->getProvider()->retrieveById($recaller->id()) !== null;
+    }
+
+    // Only a number that maps to this very user, so a login for one request or an impersonation stays as it is
+    private function replaceLegacySessionId(SessionGuard $guard, Authenticatable $user): void
+    {
+        $stored = $guard->getSession()->get($guard->getName());
+
+        if (LegacyUserId::isLegacy($stored) && LegacyUserId::resolve($stored) === $user->getAuthIdentifier()) {
+            $guard->getSession()->put($guard->getName(), $user->getAuthIdentifier());
+        }
+    }
+
+    private function cookieNamesLegacyId(SessionGuard $guard, Request $request, Authenticatable $user): bool
+    {
+        $recaller = new Recaller((string) $request->cookies->get($guard->getRecallerName()));
+        if (! $recaller->valid() || $recaller->id() === (string) $user->getAuthIdentifier()) {
+            return false;
+        }
+
+        $owner = $guard->getProvider()->retrieveByToken($recaller->id(), $recaller->token());
+
+        return $owner instanceof Model && $user instanceof Model && $owner->is($user);
     }
 
     private function renew(SessionGuard $guard, Authenticatable $user): void

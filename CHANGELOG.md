@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
-- **Breaking:** Accounts are keyed by a uuid: `users.id` becomes the 26-character value of the former `users.ulid` column, which is dropped, and every reference to a user is repointed by an irreversible migration that also signs every user out. References are found by foreign key, by name (`user_id`, `*_user_id`, `*_by`) and in polymorphic rows; `ig-user.user_references` and `ig-user.user_morphs` add any other. Back up the database and replace code treating user ids as numbers. See [User Keys](README.md#user-keys).
+- **Breaking:** Accounts are keyed by a uuid: `users.id` becomes the 26-character value of the former `users.ulid` column, which is dropped, and every reference to a user is repointed by an irreversible migration. Everyone stays signed in: old ids are kept in `user_legacy_ids` and rewritten to the uuid in sessions and remember-me cookies on use. Pending queued jobs stop the migration, so let the queue finish first. References are found by foreign key, by name (`user_id`, `*_user_id`, `*_by`) and in polymorphic rows; `ig-user.user_references` and `ig-user.user_morphs` add any other. Back up the database and replace code treating user ids as numbers. See [User Keys](README.md#user-keys).
 - **Breaking:** Requires laravel-common 11, whose `Ulid32` trait and rule are renamed to `Uuid32`.
 
 ### Fixed

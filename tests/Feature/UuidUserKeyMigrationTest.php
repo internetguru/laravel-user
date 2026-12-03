@@ -8,28 +8,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InternetGuru\LaravelCommon\Support\Uuid32;
 use RuntimeException;
+use Tests\Concerns\MigratesFromNumericUserIds;
 use Tests\TestCase;
 
 class UuidUserKeyMigrationTest extends TestCase
 {
-    private const MIGRATION = '2026_12_01_000001_use_uuid_as_users_primary_key';
+    use MigratesFromNumericUserIds;
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        // Run outside the test transaction, as a deployment does; SQLite ignores its foreign key pragma inside one
-        DB::rollBack();
-        Schema::withoutForeignKeyConstraints(function () {
-            foreach (Schema::getTableListing(schemaQualified: false) as $table) {
-                Schema::drop($table);
-            }
-        });
-        $repository = $this->app['migrator']->getRepository();
-        $repository->createRepository();
-        $repository->log(self::MIGRATION, 1);
-        $this->artisan('migrate')->run();
-        $repository->delete((object) ['migration' => self::MIGRATION]);
+        $this->migrateToNumericUserIds();
     }
 
     public function test_numeric_user_ids_are_replaced_by_the_uuid_everywhere()
@@ -54,9 +43,9 @@ class UuidUserKeyMigrationTest extends TestCase
         DB::statement('CREATE VIEW order_owners AS SELECT orders.id, users.email FROM orders JOIN users ON users.id = orders.user_id');
         config(['ig-user.user_references' => ['reservations' => ['owner']]]);
 
-        $alice = $this->insertUser('alice@example.com');
-        $bob = $this->insertUser('bob@example.com', createdBy: $alice['id']);
-        $orphaned = $this->insertUser('carol@example.com', createdBy: 999);
+        $alice = $this->insertNumericUser('alice@example.com');
+        $bob = $this->insertNumericUser('bob@example.com', createdBy: $alice['id']);
+        $orphaned = $this->insertNumericUser('carol@example.com', createdBy: 999);
         DB::table('socialites')->insert(['user_id' => $alice['id'], 'provider' => 'google', 'provider_id' => '1', 'email' => 'alice@example.com', 'name' => 'Alice']);
         DB::table('user_merges')->insert(['user_id' => $alice['id'], 'merged_user_id' => $bob['id']]);
         DB::table('orders')->insert(['user_id' => $bob['id']]);
@@ -114,21 +103,24 @@ class UuidUserKeyMigrationTest extends TestCase
         $this->artisan('migrate')->assertSuccessful();
         $user = User::factory()->create();
 
-        $this->migration()->up();
+        Schema::drop('user_legacy_ids');
+
+        $this->uuidMigration()->up();
 
         $this->assertSame($user->id, DB::table('users')->value('id'));
+        $this->assertSame(0, DB::table('user_legacy_ids')->count());
     }
 
     public function test_a_missing_reference_in_a_required_column_stops_the_migration_before_any_change()
     {
-        $user = $this->insertUser('alice@example.com');
+        $user = $this->insertNumericUser('alice@example.com');
         DB::statement('CREATE VIEW emails AS SELECT email FROM users');
         DB::statement('PRAGMA foreign_keys = OFF');
         DB::table('socialites')->insert(['user_id' => $user['id'] + 1, 'provider' => 'google', 'provider_id' => '1', 'email' => 'x@example.com', 'name' => 'X']);
         DB::statement('PRAGMA foreign_keys = ON');
 
         try {
-            $this->migration()->up();
+            $this->uuidMigration()->up();
             $this->fail('The migration did not stop.');
         } catch (RuntimeException $e) {
             $this->assertSame('socialites.user_id points at 1 account(s) that do not exist.', $e->getMessage());
@@ -141,7 +133,7 @@ class UuidUserKeyMigrationTest extends TestCase
 
     public function test_accounts_without_a_ulid_get_one()
     {
-        $user = $this->insertUser('alice@example.com');
+        $user = $this->insertNumericUser('alice@example.com');
         DB::table('users')->update(['ulid' => null]);
 
         $this->artisan('migrate')->assertSuccessful();
@@ -152,8 +144,8 @@ class UuidUserKeyMigrationTest extends TestCase
 
     public function test_merged_pairs_stay_in_normalized_order_and_can_be_unmerged()
     {
-        $first = $this->insertUser('first@example.com', ulid: '01m8zzzzzzzzzzzzzzzzzzzzzz');
-        $second = $this->insertUser('second@example.com', ulid: '01m8000000000000000000000a');
+        $first = $this->insertNumericUser('first@example.com', ulid: '01m8zzzzzzzzzzzzzzzzzzzzzz');
+        $second = $this->insertNumericUser('second@example.com', ulid: '01m8000000000000000000000a');
         DB::table('user_merges')->insert(['user_id' => $first['id'], 'merged_user_id' => $second['id']]);
 
         $this->artisan('migrate')->assertSuccessful();
@@ -166,37 +158,34 @@ class UuidUserKeyMigrationTest extends TestCase
         $this->assertSame(0, DB::table('user_merges')->count());
     }
 
-    public function test_everyone_is_signed_out_and_histories_of_deleted_accounts_are_kept()
+    public function test_sessions_and_histories_of_deleted_accounts_are_kept_and_old_ids_are_mapped()
     {
-        $user = $this->insertUser('alice@example.com');
-        DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $user['id'], 'payload' => '', 'last_activity' => 0]);
+        $alice = $this->insertNumericUser('alice@example.com');
+        $bob = $this->insertNumericUser('bob@example.com');
+        DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $alice['id'], 'payload' => '', 'last_activity' => 0]);
         DB::table('association_histories')->insert(['associable_type' => User::class, 'associable_id' => 999, 'column_name' => 'name']);
 
         $this->artisan('migrate')->assertSuccessful();
 
-        $this->assertSame(0, DB::table('sessions')->count());
+        $this->assertSame($alice['ulid'], DB::table('sessions')->value('user_id'));
         $this->assertSame('999', DB::table('association_histories')->value('associable_id'));
+        $this->assertEquals(
+            [$alice['id'] => $alice['ulid'], $bob['id'] => $bob['ulid']],
+            DB::table('user_legacy_ids')->orderBy('legacy_id')->pluck('user_id', 'legacy_id')->all()
+        );
+        $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+
+        User::find($bob['ulid'])->delete();
+        $this->assertSame(1, DB::table('user_legacy_ids')->count());
     }
 
-    /**
-     * @return array{id: int, ulid: string}
-     */
-    private function insertUser(string $email, ?int $createdBy = null, ?string $ulid = null): array
+    public function test_pending_jobs_stop_the_migration()
     {
-        $ulid ??= strtolower((string) str()->ulid());
-        $id = DB::table('users')->insertGetId([
-            'name' => $email,
-            'email' => $email,
-            'role' => 'customer',
-            'ulid' => $ulid,
-            'created_by' => $createdBy,
-        ]);
+        $this->insertNumericUser('alice@example.com');
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => 0, 'created_at' => 0]);
 
-        return ['id' => $id, 'ulid' => $ulid];
-    }
+        $this->expectExceptionMessage('The queue holds pending jobs');
 
-    private function migration(): object
-    {
-        return require __DIR__ . '/../../database/migrations/' . self::MIGRATION . '.php';
+        $this->uuidMigration()->up();
     }
 }
