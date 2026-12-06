@@ -18,6 +18,7 @@ Internet Guru Laravel User is a library that provides seamless integration with 
 - [PIN Login](#pin-login)
 - [Language and Locale](#language-and-locale)
 - [User Management](#user-management)
+- [User Keys](#user-keys)
 - [Blade Components](#blade-components)
 - [Add to Home Screen](#add-to-home-screen)
 - [User Preferences](#user-preferences)
@@ -50,7 +51,8 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 - **Remembered sign-in.** Every sign-in also sets the `remember_web_…` cookie, holding the account id, its `remember_token` and a hash of the empty password. On the first request after the session ended, Laravel matches the cookie against `users.remember_token` and signs the person in again without asking.
 - **400 days, renewed on use.** The cookie lasts 576 000 minutes (400 days, also the longest a browser keeps a cookie). Laravel sets it only at sign-in; the package's `KeepRememberedSignIn` middleware, appended to the `web` group, sets it again with a fresh 400 days whenever it signs someone in from it, so only a device unused for 400 days has to sign in again.
 - **What ends it.** Signing out on any device: Laravel then replaces the account's `remember_token`, so every other device's cookie stops matching once its current session ends. In a demo application (`app.demo`) signing out ends only that browser's sign-in, since everyone shares the demo accounts; it then fires Laravel's `CurrentDeviceLogout` event instead of `Logout`. Also deleting the cookie, for example by clearing site data.
-- **Notice.** A browser whose cookie no longer matches, for example after signing out on another device, is told on the first page that shows messages that it was signed out on this device for security reasons, with a link to sign in again. The notice is a `warning` toast of laravel-common's `<livewire:ig-messages />` (10.7 or later); the middleware removes the cookie only once a page contains the notice, so it appears once and survives redirects and pages without messages. An expired cookie is no longer sent by the browser, so it gets no notice.
+- **Notice.** A browser whose cookie no longer matches, for example after signing out on another device, is told on the first page that shows messages that it was signed out on this device for security reasons, with a link to sign in again. The notice is a `warning` toast of laravel-common's `<livewire:ig-messages />` (10.7 or later); the middleware removes the cookie only once a page contains the notice, so it appears once and survives redirects and pages without messages. An expired cookie is no longer sent by the browser, so it gets no notice. Neither does a cookie this application cannot read or one naming a user it does not have, such as another application's on the same host or a deleted user's; it is left alone.
+- **Ids from before version 10.** A session or cookie naming a numeric id from before accounts were keyed by a uuid still signs in through `user_legacy_ids`, and is rewritten to the uuid on that request (see [User Keys](#user-keys)).
 
 ## Installation
 
@@ -303,6 +305,33 @@ A candidate list of at most `User::MERGE_CANDIDATES_SHOWN` accounts is listed st
 An account is considered _automatic_ when `created_by === id` and `logged_at IS NULL`. These accounts are hidden from `getDemoUsers()`. When a user registers via PIN login with the "create account" option, reusing an existing automatic account converts it to a regular account.
 
 `User::summary()` makes a wider cut than that: it lists only accounts somebody has signed in to at least once (`scopeLoggedIn`), whoever created them, since an account opened on a customer's behalf is a placeholder for a person until that person uses it. The list's `never-logged-in` checkbox brings the rest back.
+
+## User Keys
+
+Accounts are keyed by a uuid: `users.id` is a 26-character lowercase Crockford Base32 string (laravel-common's `Uuid32` format), generated with laravel-common's `Support\Uuid32::generate()`. The model uses laravel-common's `Uuid32` trait, so `$user->uuid32()` and `uuidForHumans()` read the key. Accounts created before version 10 keep the ULID backfilled into the former `users.ulid` column; both forms are valid keys.
+
+Add new references to users with `$table->foreignIdFor(User::class)` or `$table->foreignUlid('user_id')`, both `char(26)`, never `foreignId()`.
+
+### Upgrading from numeric ids
+
+The migration `use_uuid_as_users_primary_key` swaps `users.id` for the value in `users.ulid` and drops that column. It cannot be rolled back, so back up the database first. It repoints:
+
+- every column with a foreign key constraint to `users.id`,
+- every other integer column named `user_id`, `*_user_id` or `*_by`, such as `users.created_by` and `sessions.user_id`, unless a constraint points it at another table,
+- every polymorphic relation (`*_type` and `*_id`) with a row addressing a user, only on those rows, and laravel-common's `association_histories.associable` always,
+- what the application lists in config, for a reference named otherwise or a polymorphic relation that holds no user yet, such as `notifications` or `personal_access_tokens`:
+
+```php
+// config/ig-user.php
+'user_references' => ['reservations' => ['owner']],
+'user_morphs' => ['personal_access_tokens' => 'tokenable'],
+```
+
+An integer `*_by` column that holds something other than a user and has no constraint saying so would be converted too, so migrate a copy of the database first and check the columns it logs.
+
+An account created without a ULID gets one first. A reference to an account that no longer exists is set to NULL, kept in a polymorphic row, and stops the migration before any change in a required column. Pending queued jobs stop it, since they name users by their old ids: let the queue finish first. Everyone stays signed in: `user_legacy_ids` keeps each old id, and on the first request a session or remember-me cookie naming one is rewritten to the uuid. Queued models and Livewire snapshots naming an old id are restored the same way, and an old id never reaches a query on `users.id`. Keep the map for at least 400 days, the remember-me cookie's lifetime; a later major drops it. On SQLite the conversion is one transaction, so a failure changes nothing, and views are dropped and recreated around it. An installation whose `users.id` is already a string is left untouched. Being irreversible, the migration stops `migrate:rollback`, `migrate:refresh` and `migrate:reset` from going past it.
+
+Code that treats user ids as numbers, such as `(int) $user->id` in a broadcast channel or an `integer` validation rule, has to be changed.
 
 ## Blade Components
 

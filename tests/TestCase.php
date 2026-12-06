@@ -44,8 +44,10 @@ abstract class TestCase extends Orchestra
     protected function setUp(): void
     {
         parent::setUp();
-        $this->loadMigrationsFrom(__DIR__ . '/../vendor/internetguru/laravel-common/database/migrations');
-        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+        // Not loadMigrationsFrom(): it rolls back after each test, and the uuid key migration is irreversible
+        $this->app['migrator']->path(__DIR__ . '/../vendor/internetguru/laravel-common/database/migrations');
+        $this->app['migrator']->path(__DIR__ . '/../database/migrations');
+        $this->artisan('migrate')->run();
         // clear all users
         User::query()->delete();
     }

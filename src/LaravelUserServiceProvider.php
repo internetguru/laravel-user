@@ -3,6 +3,8 @@
 namespace InternetGuru\LaravelUser;
 
 use Exception;
+use Illuminate\Auth\AuthManager;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
@@ -11,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use InternetGuru\LaravelUser\Auth\LegacyIdUserProvider;
 use InternetGuru\LaravelUser\Http\Middleware\KeepRememberedSignIn;
 use InternetGuru\LaravelUser\Models\User;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
@@ -28,6 +31,15 @@ class LaravelUserServiceProvider extends ServiceProvider
     {
         // Scoped, so what a request learned about instances never reaches the next one under Octane
         $this->app->scoped(InstanceContext::class);
+
+        // Replaces the built-in eloquent driver, so applications keep their auth config
+        $this->callAfterResolving('auth', function (AuthManager $auth) {
+            $auth->provider('eloquent', function ($app, array $config) {
+                $provider = is_a($config['model'], User::class, true) ? LegacyIdUserProvider::class : EloquentUserProvider::class;
+
+                return new $provider($app['hash'], $config['model']);
+            });
+        });
     }
 
     /**

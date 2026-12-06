@@ -23,6 +23,14 @@ return [
 
     ],
 
+    // For the migration to uuid user keys, which finds constrained columns, integer columns named
+    // user_id, *_user_id or *_by and polymorphic relations holding a user on its own:
+    // other columns holding a user id, as table => [columns],
+    'user_references' => [],
+
+    // and polymorphic relations that hold no user yet but will, as table => morph name.
+    'user_morphs' => [],
+
     'system_notice_role' => env('AUTH_SYSTEM_NOTICE_ROLE', 'operator'),
 
     // Roles held in one instance of the application, such as a restaurant or a team; off by default
