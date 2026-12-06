@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [10.0.1] - 2026-12-06
+
+### Fixed
+
+- The package's own lock file installs laravel-common 11, so its tests and analysis run again.
+
 ## [10.0.0] - 2026-12-06
 
 _Stable release based on [10.0.0-rc.1]._
@@ -1933,6 +1939,7 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
+[10.0.1]: https://github.com/internetguru/laravel-user/compare/v10.0.0...v10.0.1
 [10.0.0]: https://github.com/internetguru/laravel-user/compare/v9.23.2...v10.0.0
 [10.0.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v9.23.2
 [9.23.2]: https://github.com/internetguru/laravel-user/compare/v9.23.1...v9.23.2
