@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The package's own lock file installs laravel-common 11, so its tests and analysis run again.
+
 ## [10.0.0] - 2026-12-06
 
 _Stable release based on [10.0.0-rc.1]._

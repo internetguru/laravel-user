@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aace90af6264ba0eb35d513740315be8",
+    "content-hash": "56a3a94fe8da93bc6d6156e9216f6acf",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1317,16 +1317,16 @@
         },
         {
             "name": "internetguru/laravel-common",
-            "version": "v10.9.0",
+            "version": "v11.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/internetguru/laravel-common.git",
-                "reference": "a226c7e6550f445e7db8c52240eab22610d553fd"
+                "reference": "a43f7f5e9e01976db34493984783d621c00d5c95"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/internetguru/laravel-common/zipball/a226c7e6550f445e7db8c52240eab22610d553fd",
-                "reference": "a226c7e6550f445e7db8c52240eab22610d553fd",
+                "url": "https://api.github.com/repos/internetguru/laravel-common/zipball/a43f7f5e9e01976db34493984783d621c00d5c95",
+                "reference": "a43f7f5e9e01976db34493984783d621c00d5c95",
                 "shasum": ""
             },
             "require": {
@@ -1375,33 +1375,34 @@
             ],
             "support": {
                 "issues": "https://github.com/internetguru/laravel-common/issues",
-                "source": "https://github.com/internetguru/laravel-common/tree/v10.9.0"
+                "source": "https://github.com/internetguru/laravel-common/tree/v11.0.0"
             },
-            "time": "2026-12-01T05:33:44+00:00"
+            "time": "2026-12-06T17:00:25+00:00",
+            "published-time": "2026-12-06T17:00:43+00:00"
         },
         {
             "name": "internetguru/laravel-model-browser",
-            "version": "v9.2.0",
+            "version": "v9.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/internetguru/laravel-model-browser.git",
-                "reference": "c4f0e3a42b6358f87b0cb6915d15437eae95b448"
+                "reference": "9670da3df9633e11f98e7d3396cab9c02806d35a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/internetguru/laravel-model-browser/zipball/c4f0e3a42b6358f87b0cb6915d15437eae95b448",
-                "reference": "c4f0e3a42b6358f87b0cb6915d15437eae95b448",
+                "url": "https://api.github.com/repos/internetguru/laravel-model-browser/zipball/9670da3df9633e11f98e7d3396cab9c02806d35a",
+                "reference": "9670da3df9633e11f98e7d3396cab9c02806d35a",
                 "shasum": ""
             },
             "require": {
-                "internetguru/laravel-common": "^9.1 || ^10",
+                "internetguru/laravel-common": "^9.1 || ^10 || ^11",
                 "laravel/framework": "^13.0",
                 "livewire/livewire": "^4.0",
                 "php": "^8.4"
             },
             "require-dev": {
-                "internetguru/laravel-common": "^9.1 || ^10",
-                "internetguru/laravel-scripts": "^1.7",
+                "internetguru/laravel-common": "^9.1 || ^10 || ^11",
+                "internetguru/laravel-scripts": "^1.10",
                 "larastan/larastan": "^3.12",
                 "laravel/pint": "^1.17",
                 "livewire/livewire": "^4.0",
@@ -1437,9 +1438,10 @@
             "description": "A Laravel package to browse models and show them in a table, autocmplete, etc.",
             "support": {
                 "issues": "https://github.com/internetguru/laravel-model-browser/issues",
-                "source": "https://github.com/internetguru/laravel-model-browser/tree/v9.2.0"
+                "source": "https://github.com/internetguru/laravel-model-browser/tree/v9.6.0"
             },
-            "time": "2026-11-20T15:45:17+00:00"
+            "time": "2026-12-02T08:21:31+00:00",
+            "published-time": "2026-12-02T08:21:46+00:00"
         },
         {
             "name": "internetguru/laravel-recaptchav3",
@@ -1490,7 +1492,8 @@
             "support": {
                 "source": "https://github.com/internetguru/laravel-recaptchav3/tree/v1.6.0"
             },
-            "time": "2026-11-20T15:49:45+00:00"
+            "time": "2026-11-20T15:49:45+00:00",
+            "published-time": "2026-11-20T15:52:32+00:00"
         },
         {
             "name": "laravel/framework",
@@ -7727,16 +7730,16 @@
         },
         {
             "name": "internetguru/laravel-scripts",
-            "version": "v1.10.0",
+            "version": "v1.14.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/internetguru/laravel-scripts.git",
-                "reference": "018cdde1f47a07b5595fae54fab5f2992574ad02"
+                "reference": "745cbd7357949eb9aef3f8d9e4875b6ea34b4b0c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/internetguru/laravel-scripts/zipball/018cdde1f47a07b5595fae54fab5f2992574ad02",
-                "reference": "018cdde1f47a07b5595fae54fab5f2992574ad02",
+                "url": "https://api.github.com/repos/internetguru/laravel-scripts/zipball/745cbd7357949eb9aef3f8d9e4875b6ea34b4b0c",
+                "reference": "745cbd7357949eb9aef3f8d9e4875b6ea34b4b0c",
                 "shasum": ""
             },
             "require": {
@@ -7765,9 +7768,10 @@
             "description": "Composer scripts for Laravel. Automatically available.",
             "support": {
                 "issues": "https://github.com/internetguru/laravel-scripts/issues",
-                "source": "https://github.com/internetguru/laravel-scripts/tree/v1.10.0"
+                "source": "https://github.com/internetguru/laravel-scripts/tree/v1.14.0"
             },
-            "time": "2026-11-23T04:37:43+00:00"
+            "time": "2026-11-28T18:40:36+00:00",
+            "published-time": "2026-11-28T18:40:48+00:00"
         },
         {
             "name": "larastan/larastan",
@@ -10739,5 +10743,5 @@
         "php": "^8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
