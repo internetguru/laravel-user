@@ -57,6 +57,31 @@ class KeepRememberedSignInTest extends TestCase
         $this->assertTrue($response->getCookie($this->recallerName(), false)->isCleared());
     }
 
+    public function test_another_applications_cookie_naming_a_user_this_one_does_not_have_is_left_alone()
+    {
+        $this->rememberedUser();
+        $foreignIds = ['01m8sveb34gv8ymw2ak9wgecpb', '1000'];
+
+        foreach ($foreignIds as $id) {
+            $cookie = $id . '|' . str_repeat('c', 60) . '|' . auth()->guard()->hashPasswordForCookie('');
+
+            $response = $this->withCookie($this->recallerName(), $cookie)->get('/page');
+
+            $this->assertGuest();
+            $response->assertDontSee(__('ig-user::auth.signed-out', ['url' => route('login')]), false);
+            $this->assertNull($response->getCookie($this->recallerName(), false));
+        }
+    }
+
+    public function test_a_cookie_this_application_cannot_read_is_left_alone()
+    {
+        $response = $this->withUnencryptedCookie($this->recallerName(), 'encrypted with another key')->get('/page');
+
+        $this->assertGuest();
+        $response->assertDontSee(__('ig-user::auth.signed-out', ['url' => route('login')]), false);
+        $this->assertNull($response->getCookie($this->recallerName(), false));
+    }
+
     public function test_an_old_format_cookie_is_recalled_and_renewed_in_the_current_format()
     {
         $user = $this->rememberedUser();
