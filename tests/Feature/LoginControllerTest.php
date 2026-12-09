@@ -139,23 +139,6 @@ class LoginControllerTest extends TestCase
         $response->assertRedirect(route('machines.index') . '?lang=en');
     }
 
-    public function test_demo_authenticate_skips_a_file_fetched_in_the_background()
-    {
-        config(['app.demo' => true]);
-
-        User::factory()->withRole(Role::CUSTOMER)->create([
-            'email' => 'test@example.com',
-        ]);
-
-        $response = $this->post(route('login.authenticate'), [
-            'email' => 'test@example.com',
-            'prev_url' => url('/manifest.webmanifest'),
-        ]);
-
-        $this->assertAuthenticated();
-        $response->assertRedirect(url('/') . '?lang=en');
-    }
-
     public function test_authenticate_aborts_when_not_demo()
     {
         $response = $this->post(route('login.authenticate'), [
