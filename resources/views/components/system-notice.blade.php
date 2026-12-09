@@ -1,10 +1,11 @@
-@props(['sysMessage' => null, 'appRequired' => false])
+@props(['sysMessage' => null, 'sysMessageType' => 'info', 'appRequired' => false])
 
 @php
     $user = auth()->user();
     $useAppRole = $user
         ? ($user::roles())::tryFrom(config('ig-user.system_notice_role', 'operator'))
         : null;
+    $sysMessageType = in_array($sysMessageType, ['info', 'success', 'warning', 'danger'], true) ? $sysMessageType : 'info';
 @endphp
 
 @if (config('app.demo'))
@@ -12,7 +13,7 @@
 @elseif (config('app.readonly', false))
     <x-ig::read-only-mode-info />
 @elseif ($sysMessage)
-    <div class="container-fluid alert alert-info mb-0 rounded-0" data-testid="sys-message">
+    <div class="container-fluid alert alert-{{ $sysMessageType }} mb-0 rounded-0" data-testid="sys-message">
         <p class="my-0">
             {!! $sysMessage !!}
         </p>

@@ -107,4 +107,28 @@ class SystemNoticeTest extends TestCase
         $view->assertSee('window.AddToHomeScreenInstance', false);
         $view->assertSee('.use-app [data-add-to-homescreen]', false);
     }
+
+    public function test_system_message_is_shown_as_info_by_default()
+    {
+        $view = $this->blade('<x-ig-user::system-notice sysMessage="Plan notice" />');
+
+        $view->assertSee('alert alert-info mb-0', false);
+        $view->assertSee('Plan notice', false);
+    }
+
+    public function test_system_message_takes_the_given_type()
+    {
+        $view = $this->blade('<x-ig-user::system-notice sysMessage="Plan notice" sysMessageType="warning" />');
+
+        $view->assertSee('alert alert-warning mb-0', false);
+        $view->assertDontSee('alert-info', false);
+    }
+
+    public function test_system_message_of_an_unknown_type_is_shown_as_info()
+    {
+        $view = $this->blade('<x-ig-user::system-notice sysMessage="Plan notice" sysMessageType="primary" />');
+
+        $view->assertSee('alert alert-info mb-0', false);
+        $view->assertDontSee('alert-primary', false);
+    }
 }
