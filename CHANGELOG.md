@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [Unreleased]
+## [10.0.3] - 2026-12-09
 
 ### Removed
 
@@ -1948,6 +1948,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[10.0.3]: https://github.com/internetguru/laravel-user/compare/v10.0.2...v10.0.3
 [10.0.2]: https://github.com/internetguru/laravel-user/compare/v10.0.1...v10.0.2
 [10.0.1]: https://github.com/internetguru/laravel-user/compare/v10.0.0...v10.0.1
 [10.0.0]: https://github.com/internetguru/laravel-user/compare/v9.23.2...v10.0.0
