@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `<x-ig-user::system-notice>` takes a `sysMessageType` prop (`info` by default, or `success`, `warning`, `danger`) to show the system message as a warning or error instead of always as information.
+
 ## [10.0.3] - 2026-12-09
 
 ### Removed

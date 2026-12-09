@@ -350,6 +350,16 @@ Renders socialite provider buttons for a given action.
 
 Dropdown menu for authenticated users showing name, role icon, link to user detail, and logout. Shows a login link for guests.
 
+### `<x-ig-user::system-notice>`
+
+The full-width notice above the page header: the application's system message when it passes one, otherwise the hints to link an identity or install the app.
+
+| Prop | Default | Description |
+|---|---|---|
+| `sysMessage` | `null` | HTML of the application's system message |
+| `sysMessageType` | `'info'` | Look of the system message: `info`, `success`, `warning` or `danger`; any other value is shown as `info` |
+| `appRequired` | `false` | The install hint says the app is mandatory |
+
 ### `<x-ig-user::pin-input>`
 
 Alpine.js-powered 6-box PIN input with paste, backspace, and arrow key support.
