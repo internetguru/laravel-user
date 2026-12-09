@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Removed
+
+- The check from 10.0.2 that skipped files such as the web app manifest when redirecting after sign-in; laravel-common 11.1.1 keeps them out of the previous page instead.
+
 ## [10.0.2] - 2026-12-09
 
 ### Fixed
