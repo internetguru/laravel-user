@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The user detail shows the last login under the role, with a red Sign out link next to it on one's own detail instead of the Sign out button below.
+
 ## [10.1.0] - 2026-12-09
 
 _Stable release based on [10.1.0-rc.1]._
@@ -1958,6 +1964,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
 [10.1.0]: https://github.com/internetguru/laravel-user/compare/v10.0.3...v10.1.0
 [10.1.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v10.0.3
 [10.0.3]: https://github.com/internetguru/laravel-user/compare/v10.0.2...v10.0.3

@@ -62,6 +62,20 @@ class UserControllerTest extends TestCase
         $response->assertViewHas('props.user', $user);
     }
 
+    public function test_show_displays_last_login_with_sign_out_only_on_own_detail()
+    {
+        $user = User::factory()->create(['role' => Role::ADMIN, 'logged_at' => '2026-01-15 10:30:00']);
+        $other = User::factory()->create(['logged_at' => null]);
+
+        $this->actingAs($user)->get(route('users.show', $user))
+            ->assertSeeInOrder([__('ig-user::user.logged-at'), formatUserLoggedAt($user->logged_at), __('ig-user::user.logout')])
+            ->assertSee('data-testid="user-logout"', false);
+
+        $this->actingAs($user)->get(route('users.show', $other))
+            ->assertSee(__('ig-user::user.logged-at.never'))
+            ->assertDontSee('data-testid="user-logout"', false);
+    }
+
     public function test_show_displays_no_identities_message_when_user_has_no_socialites()
     {
         $admin = User::factory()->create(['role' => Role::ADMIN]);

@@ -16,6 +16,8 @@ return [
     'instance-roles.manager' => 'Manager',
     'instance-roles.operator' => 'Operator',
     'instance-roles.supervisor' => 'Supervisor',
+    'logged-at' => 'Last login',
+    'logged-at.never' => 'Never',
     'logout' => 'Sign out',
     'merge.added' => 'Account :name has been merged.',
     'merge.already' => 'These accounts are already merged.',

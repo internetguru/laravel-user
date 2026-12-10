@@ -16,6 +16,8 @@ return [
     'instance-roles.manager' => 'Manager',
     'instance-roles.operator' => 'Operatør',
     'instance-roles.supervisor' => 'Supervisor',
+    'logged-at' => 'Seneste login',
+    'logged-at.never' => 'Aldrig',
     'logout' => 'Log ud',
     'merge.added' => 'Kontoen :name er blevet sammenlagt.',
     'merge.already' => 'Disse konti er allerede sammenlagt.',
