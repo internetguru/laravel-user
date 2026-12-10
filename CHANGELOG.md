@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The user detail shows the last login under the role, with a red Sign out link next to it on one's own detail instead of the Sign out button below.
+
 ## [10.1.0] - 2026-12-09
 
 _Stable release based on [10.1.0-rc.1]._

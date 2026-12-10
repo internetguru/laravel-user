@@ -16,6 +16,8 @@ return [
     'instance-roles.manager' => 'Manažer',
     'instance-roles.operator' => 'Operátor',
     'instance-roles.supervisor' => 'Supervizor',
+    'logged-at' => 'Poslední přihlášení',
+    'logged-at.never' => 'Nikdy',
     'logout' => 'Odhlásit se',
     'merge.added' => 'Účet :name byl sloučen.',
     'merge.already' => 'Tyto účty už jsou sloučené.',
