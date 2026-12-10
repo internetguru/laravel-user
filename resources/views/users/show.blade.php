@@ -32,7 +32,7 @@
                 <dt>
                     @lang('ig-user::user.name')
                     @can('crud', $user)
-                        <button class="btn btn-link" @click.prevent="closeEdits(editName); editName = !editName">
+                        <button class="btn btn-link ms-2" @click.prevent="closeEdits(editName); editName = !editName">
                             <span x-show="!editName">@lang('ig-user::user.edit')</span>
                             <span x-show="editName">@lang('ig-user::user.cancel')</span>
                         </button>
@@ -53,7 +53,7 @@
                 <dt>
                     @lang('ig-user::user.email')
                     @can('administrate', $user)
-                        <button class="btn btn-link" @click.prevent="closeEdits(editEmail); editEmail = !editEmail">
+                        <button class="btn btn-link ms-2" @click.prevent="closeEdits(editEmail); editEmail = !editEmail">
                             <span x-show="!editEmail">@lang('ig-user::user.edit')</span>
                             <span x-show="editEmail">@lang('ig-user::user.cancel')</span>
                         </button>
@@ -72,7 +72,7 @@
                 <dt>
                     @lang('ig-user::user.phone')
                     @can('crud', $user)
-                        <button class="btn btn-link" @click.prevent="closeEdits(editPhone); editPhone = !editPhone">
+                        <button class="btn btn-link ms-2" @click.prevent="closeEdits(editPhone); editPhone = !editPhone">
                             <span x-show="!editPhone">@lang('ig-user::user.edit')</span>
                             <span x-show="editPhone">@lang('ig-user::user.cancel')</span>
                         </button>
@@ -94,7 +94,7 @@
                 <dt>
                     @lang('ig-user::user.role')
                     @can('administrate', $user)
-                        <button class="btn btn-link" @click.prevent="closeEdits(editRole); editRole = !editRole">
+                        <button class="btn btn-link ms-2" @click.prevent="closeEdits(editRole); editRole = !editRole">
                             <span x-show="!editRole">@lang('ig-user::user.edit')</span>
                             <span x-show="editRole">@lang('ig-user::user.cancel')</span>
                         </button>
@@ -128,7 +128,7 @@
                         @lang('ig-user::user.logged-at.never')
                     @endif
                     @if ($ownDetail)
-                        <a class="logout ms-2" href="{{ route('logout') }}" data-testid="user-logout">{{ Str::ucfirst(__('ig-user::user.logout')) }}</a>
+                        <a class="btn btn-link link-danger ms-2" href="{{ route('logout') }}" data-testid="user-logout">{{ Str::ucfirst(__('ig-user::user.logout')) }}</a>
                     @endif
                 </dd>
             </dl>
@@ -154,7 +154,7 @@
                         {{ strlen($socialite->name) ? $socialite->name : __('ig-user::user.no-name') }}
                         @if ($ownDetail)
                             <a
-                                class="btn btn-link link-danger"
+                                class="btn btn-link link-danger ms-2"
                                 href="{{ route('socialite.action', [
                                     'provider' => $provider,
                                     'action' => InternetGuru\LaravelUser\Enums\ProviderAction::DISCONNECT,
@@ -194,7 +194,7 @@
                         {{ $mergedUser->email }}
                         <x-ig::form class="editable-skip d-inline" :recaptcha="false" :action="route('users.unmerge', $user)">
                             <input type="hidden" name="merge_user_id" value="{{ $mergedUser->id }}" />
-                            <button type="submit" class="btn btn-link link-danger">@lang('ig-user::user.unmerge')</button>
+                            <button type="submit" class="btn btn-link link-danger ms-2">@lang('ig-user::user.unmerge')</button>
                         </x-ig::form>
                     </dd>
                 @empty

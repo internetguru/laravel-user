@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The Sign out link in the user detail is red like Unlink, and every text link there (Edit, Unlink, Unmerge, Sign out) keeps a gap from the text before it.
+
 ## [10.2.0] - 2026-12-09
 
 _Stable release based on [10.2.0-rc.1]._
