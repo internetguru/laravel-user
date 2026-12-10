@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [10.2.1] - 2026-12-09
+
+### Fixed
+
+- The Sign out link in the user detail is red like Unlink, and every text link there (Edit, Unlink, Unmerge, Sign out) keeps a gap from the text before it.
+
 ## [10.2.0] - 2026-12-09
 
 _Stable release based on [10.2.0-rc.1]._
@@ -1971,6 +1977,7 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
+[10.2.1]: https://github.com/internetguru/laravel-user/compare/v10.2.0...v10.2.1
 [10.2.0]: https://github.com/internetguru/laravel-user/compare/v10.1.0...v10.2.0
 [10.2.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v10.1.0
 [10.1.0]: https://github.com/internetguru/laravel-user/compare/v10.0.3...v10.1.0

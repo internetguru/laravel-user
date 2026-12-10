@@ -3,8 +3,7 @@
         line-height: 2.35em;
         margin-left: 0.8em;
     }
-    .socialite,
-    .logout {
+    .socialite {
         @include link-color($red);
     }
     .user-edit-active {
