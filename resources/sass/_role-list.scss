@@ -14,6 +14,17 @@
     ul {
         margin-bottom: 0;
     }
+    // The debug-mode trigger of a permission's arguments: the label itself, dotted underneath
+    .role-policy-arguments {
+        padding: 0;
+        border: 0;
+        border-bottom: thin dotted currentColor;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: help;
+    }
     .role-policy > div {
         position: relative;
         margin-left: 1.5em;

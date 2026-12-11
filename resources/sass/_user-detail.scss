@@ -1,7 +1,15 @@
 .section-user-detail {
+    padding-bottom: 1em;
+
     dd {
         line-height: 2.35em;
         margin-left: 0.8em;
+    }
+    // A linked identity: its name and e-mail on lines of their own
+    .user-identity {
+        line-height: 1.7em;
+        min-height: auto;
+        margin-bottom: $spacer;
     }
     .socialite {
         @include link-color($red);
@@ -15,9 +23,19 @@
         font-weight: normal;
     }
 }
+.user-merges,
+.user-history {
+    padding-top: 0;
+}
 .user-merges {
     dd {
         margin-left: 0.8em;
+    }
+    .user-merge {
+        line-height: 1.7em;
+        min-height: auto;
+        margin-left: 0;
+        margin-bottom: $spacer;
     }
     .btn-link {
         padding: 0;
@@ -56,15 +74,12 @@
     .merge-candidate.active {
         background-color: $light;
     }
+    // An account already in the group: its button says Added, the row stays readable
     .merge-candidate.merged {
-        opacity: 0.55;
+        background-color: $light;
     }
     .merge-candidate-name {
       flex-shrink: 0;
-    }
-    .merge-candidate-email,
-    .merge-candidate-note {
-        opacity: 0.75;
     }
     .merge-candidate-note:not(:has(.spinner-border)) {
         margin-top: 0.5em;

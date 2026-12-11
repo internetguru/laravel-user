@@ -14,9 +14,16 @@
                             @else
                                 <i class="fa-solid fa-fw fa-minus text-danger"></i>
                             @endif
-                            {{ $summary->label($policyMethod) }}
+                            {{-- In debug mode the permission itself opens its arguments, so the list reads the same either way --}}
                             @if (app()->hasDebugModeEnabled())
-                                <a href="#" x-on:click.prevent="open = true">@lang('ig-user::role-list.arguments')</a>
+                                <button
+                                    type="button"
+                                    class="role-policy-arguments"
+                                    title="{{ __('ig-user::role-list.arguments') }}"
+                                    x-on:click="open = true"
+                                >{{ $summary->label($policyMethod) }}</button>
+                            @else
+                                {{ $summary->label($policyMethod) }}
                             @endif
                         </div>
                     </div>
