@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The user detail offers Link identity only on one's own account; another user's detail keeps just the note that identities are managed by their owner.
+- In debug mode the role list opens a permission's arguments from the permission itself, instead of an Arguments link after every permission.
+
+### Fixed
+
+- The user detail shows the identity and merge notes, merge candidates and their notes in full text color instead of faded, and carries no inline styles.
+
 ## [10.2.1] - 2026-12-09
 
 ### Fixed
