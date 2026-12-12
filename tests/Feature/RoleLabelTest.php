@@ -15,7 +15,7 @@ class RoleLabelTest extends TestCase
 
         $this->assertStringContainsString('class="ig-label ig-label-icon"', $html);
         $this->assertStringContainsString('--ig-label-dot: ' . Role::labelColors()['ADMIN'], $html);
-        $this->assertStringContainsString('<i class="fa-solid fa-fw fa-user-gear" aria-hidden="true"></i>', $html);
+        $this->assertStringContainsString('<svg class="svg-inline--fa fa-fw fa-user-gear"', $html);
         $this->assertStringContainsString(Role::ADMIN->translation(), $html);
     }
 

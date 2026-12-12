@@ -3,7 +3,7 @@
         <button class="btn dropdown-toggle text-white" type="button" id="userMenu"
             data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
             title="@lang('ig-user::user.detail')">
-            <i class="fas fa-fw {{ auth()->user()->role->icon() }}"></i>
+            <x-ig::icon :name="'fa-solid fa-fw ' . auth()->user()->role->icon()" />
         </button>
         <ul class="dropdown-menu" aria-labelledby="userMenu">
             {{-- Where people hold roles in an instance, the account role says nothing to anyone but an administrator --}}
