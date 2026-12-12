@@ -566,7 +566,7 @@ class UserControllerTest extends TestCase
         $response = $this->actingAs($user)->get(route('users.show', $user));
 
         $response->assertStatus(200);
-        $response->assertSee(config('services.google.icon'), false);
+        $response->assertSee('<svg class="svg-inline--fa fa-google', false);
     }
 
     public function test_show_describes_the_benefit_of_adding_an_identity()

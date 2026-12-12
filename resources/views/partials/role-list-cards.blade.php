@@ -10,9 +10,9 @@
                     <div class="role-policy">
                         <div>
                             @if ($policyStructure['allowed'])
-                                <i class="fa-solid fa-fw fa-plus text-success"></i>
+                                <x-ig::icon name="fa-solid fa-fw fa-plus" class="text-success" />
                             @else
-                                <i class="fa-solid fa-fw fa-minus text-danger"></i>
+                                <x-ig::icon name="fa-solid fa-fw fa-minus" class="text-danger" />
                             @endif
                             {{ $summary->label($policyMethod) }}
                             @if (app()->hasDebugModeEnabled())
