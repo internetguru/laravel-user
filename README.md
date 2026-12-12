@@ -514,9 +514,10 @@ return [
 ];
 ```
 
-Import the stylesheet in your `app.scss` next to the other package partials:
+Import the stylesheet in your `app.scss` next to the other package partials, with `ig::common/icon` for the icons of the role list and the user menu:
 
 ```scss
+@import 'ig::common/icon';
 @import 'ig::user/role-list';
 ```
 
