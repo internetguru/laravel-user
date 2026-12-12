@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\User;
+use BladeUI\Icons\BladeIconsServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InternetGuru\LaravelCommon\CommonServiceProvider;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3ServiceProvider;
@@ -11,6 +12,7 @@ use Internetguru\ModelBrowser\ModelBrowserServiceProvider;
 use Laravel\Socialite\SocialiteServiceProvider;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use OwenVoke\BladeFontAwesome\BladeFontAwesomeServiceProvider;
 
 use function Orchestra\Testbench\default_migration_path;
 
@@ -27,6 +29,8 @@ abstract class TestCase extends Orchestra
             LivewireServiceProvider::class,
             SocialiteServiceProvider::class,
             ModelBrowserServiceProvider::class,
+            BladeIconsServiceProvider::class,
+            BladeFontAwesomeServiceProvider::class,
         ];
     }
 
