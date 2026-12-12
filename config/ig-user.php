@@ -64,6 +64,7 @@ return [
     // Days settled invitations and requests are kept before the daily prune deletes them; 0 keeps them
     'instance_prune_days' => (int) env('AUTH_INSTANCE_PRUNE_DAYS', 30),
 
+    // Deprecated: use ig-common.lang_domains
     'lang_domains' => collect(explode(',', env('LANG_DOMAINS', '')))
         ->filter()
         ->mapWithKeys(function (string $item) {

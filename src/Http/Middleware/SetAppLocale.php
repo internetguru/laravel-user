@@ -5,18 +5,20 @@ namespace InternetGuru\LaravelUser\Http\Middleware;
 use InternetGuru\LaravelCommon\Http\Middleware\SetAppLocale as CommonSetAppLocale;
 use InternetGuru\LaravelUser\Models\User;
 
-/**
- * laravel-common's SetAppLocale with the signed-in user's language put ahead of the session
- * and saved whenever the user chooses one.
- */
+// Adds the signed-in user's language to laravel-common's SetAppLocale
 class SetAppLocale extends CommonSetAppLocale
 {
+    public function setLang(string $lang, bool $userSave = true): void
+    {
+        parent::setLang($lang, $userSave);
+    }
+
     /**
      * @return array<string, string> language => domain
      */
     protected function langDomains(): array
     {
-        return config('ig-user.lang_domains') ?: parent::langDomains();
+        return config('ig-user.lang_domains') ?? parent::langDomains();
     }
 
     protected function preferredLocale(): ?string

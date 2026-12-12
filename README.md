@@ -248,9 +248,9 @@ The `SetAppLocale` middleware extends laravel-common's [`SetAppLocale`](https://
 It adds the signed-in user's language:
 
 - The user's `lang` column comes right after the `?lang=` parameter, ahead of the session.
-- Every language the user chooses with `?lang=`, or gets on a language domain, is saved to their `lang` column.
+- Every language the user chooses with `?lang=`, gets on a language domain, or gets from the browser when neither their column nor the session holds one, is saved to their `lang` column.
 
-`ig-user.lang_domains` is deprecated: it is read before `ig-common.lang_domains` for now, and both come from `LANG_DOMAINS`.
+`ig-user.lang_domains` is deprecated: unless it is set to `null`, it is read instead of `ig-common.lang_domains`; both come from `LANG_DOMAINS`.
 
 ## User Management
 

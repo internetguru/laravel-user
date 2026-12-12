@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
-- `SetAppLocale` extends laravel-common's new `SetAppLocale` and adds only the signed-in user's language; requires laravel-common 11.2. The second parameter of `setLang()` is now named `$remember` instead of `$userSave`.
+- `SetAppLocale` extends laravel-common's new `SetAppLocale` and adds only the signed-in user's language; requires laravel-common 11.2.
 
 ### Deprecated
 
