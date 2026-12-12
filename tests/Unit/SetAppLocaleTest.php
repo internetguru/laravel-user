@@ -35,7 +35,7 @@ class SetAppLocaleTest extends TestCase
 
         $this->assertEquals('es', App::getLocale());
         $this->assertEquals('es', Session::get('locale'));
-        $this->assertInstanceOf(\Illuminate\Http\RedirectResponse::class, $response);
+        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertEquals('/some-path', parse_url($response->getTargetUrl(), PHP_URL_PATH));
     }
 
@@ -299,5 +299,89 @@ class SetAppLocaleTest extends TestCase
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertStringContainsString('qrpoukazy.cz', $response->getTargetUrl());
+    }
+
+    public function test_handle_reads_lang_domains_from_laravel_common_when_its_own_are_unset()
+    {
+        Config::set('ig-user.lang_domains', null);
+        Config::set('ig-common.lang_domains', ['en' => 'giftcarder.io']);
+        Config::set('languages', ['cs' => 'Česky', 'en' => 'English']);
+
+        $middleware = new SetAppLocale;
+        $request = Request::create('http://giftcarder.io/some-path', 'GET');
+
+        $middleware->handle($request, fn ($request) => $request);
+
+        $this->assertEquals('en', App::getLocale());
+    }
+
+    public function test_a_language_restored_from_the_user_is_not_saved_again()
+    {
+        $user = User::factory()->create(['lang' => 'es']);
+        Auth::login($user);
+        $saves = 0;
+        User::saved(function () use (&$saves) {
+            $saves++;
+        });
+
+        $middleware = new SetAppLocale;
+        $middleware->handle(Request::create('/some-path', 'GET'), fn ($request) => $request);
+
+        $this->assertEquals('es', App::getLocale());
+        $this->assertSame(0, $saves);
+    }
+
+    public function test_a_language_chosen_by_a_signed_in_user_is_saved()
+    {
+        $user = User::factory()->create(['lang' => 'en']);
+        Auth::login($user);
+
+        (new SetAppLocale)->handle(Request::create('/some-path?lang=es', 'GET'), fn ($request) => $request);
+
+        $this->assertEquals('es', $user->fresh()->lang);
+    }
+
+    public function test_the_user_language_wins_over_the_session()
+    {
+        Auth::login(User::factory()->create(['lang' => 'es']));
+        Session::put('locale', 'en');
+
+        (new SetAppLocale)->handle(Request::create('/some-path', 'GET'), fn ($request) => $request);
+
+        $this->assertEquals('es', App::getLocale());
+    }
+
+    public function test_an_unsupported_user_language_falls_back_to_the_session_without_a_save()
+    {
+        $user = User::factory()->create(['lang' => 'fr']);
+        Auth::login($user);
+        Session::put('locale', 'es');
+
+        (new SetAppLocale)->handle(Request::create('/some-path', 'GET'), fn ($request) => $request);
+
+        $this->assertEquals('es', App::getLocale());
+        $this->assertEquals('fr', $user->fresh()->lang);
+    }
+
+    public function test_a_language_domain_saves_its_language_for_a_signed_in_user()
+    {
+        Config::set('ig-user.lang_domains', ['en' => 'giftcarder.io']);
+        Config::set('languages', ['cs' => 'Česky', 'en' => 'English']);
+        $user = User::factory()->create(['lang' => null]);
+        Auth::login($user);
+
+        (new SetAppLocale)->handle(Request::create('http://giftcarder.io/some-path', 'GET'), fn ($request) => $request);
+
+        $this->assertEquals('en', $user->fresh()->lang);
+    }
+
+    public function test_a_guest_choosing_a_language_saves_no_user()
+    {
+        $user = User::factory()->create(['lang' => 'en']);
+
+        (new SetAppLocale)->handle(Request::create('/some-path?lang=es', 'GET'), fn ($request) => $request);
+
+        $this->assertEquals('es', Session::get('locale'));
+        $this->assertEquals('en', $user->fresh()->lang);
     }
 }

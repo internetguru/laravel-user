@@ -34,7 +34,7 @@ Opt-in (`AUTH_INSTANCES_ENABLED=true`, off by default): a user holds a role in o
 - Routes: `login`, `logout`, `pin-login.*`, `socialite.action` / `socialite.callback`, `users.index`, `users.show`, `users.update`, `role-list`.
 - `AUTH_LOGIN_ENABLED=false` turns every way in into a 404 while keeping the routes registered. `AUTH_DEMO=true` lists users for one-click sign-in. `AUTH_MERGE_ENABLED=true` allows merging accounts.
 - An *automatic account* (`created_by === id`, `logged_at` null) was created by the system and never signed in to; demo lists and `User::summary()` leave it out.
-- The `SetAppLocale` middleware picks the locale from `?lang=`, the user's `lang` column, the session, `Accept-Language`, then `app.locale`. `LANG_DOMAINS` maps languages to domains. Don't set the locale by hand in controllers.
+- The `SetAppLocale` middleware extends laravel-common's and picks the locale from `?lang=`, the user's `lang` column, the session, `Accept-Language`, then `app.locale`. `LANG_DOMAINS` maps languages to domains. Don't set the locale by hand in controllers.
 - The package requires `session.expire_on_close = true` and `session.lifetime = 120`, and throws in debug mode otherwise.
 
 ## Views and assets
