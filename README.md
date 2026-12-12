@@ -561,10 +561,10 @@ it, and an application that does not use it does not change. Only the three tabl
     }
     ```
 
-3. Import the stylesheet next to the other package partials, and register the Font Awesome icons the screens use:
-   the role icons, and `faCopy` (regular) and `faCheck` (solid) of the copy button.
+3. Import the stylesheet next to the other package partials, with `ig::common/icon` for the icons the screens render:
 
     ```scss
+    @import 'ig::common/icon';
     @import 'ig::user/instances';
     ```
 
