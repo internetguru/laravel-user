@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `SetAppLocale` extends laravel-common's new `SetAppLocale` and adds only the signed-in user's language; requires laravel-common 11.2. The second parameter of `setLang()` is now named `$remember` instead of `$userSave`.
+
+### Deprecated
+
+- `ig-user.lang_domains`; use `ig-common.lang_domains`, which reads the same `LANG_DOMAINS`.
+
 ## [10.2.1] - 2026-12-09
 
 ### Fixed

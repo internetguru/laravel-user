@@ -35,7 +35,7 @@ class SetAppLocaleTest extends TestCase
 
         $this->assertEquals('es', App::getLocale());
         $this->assertEquals('es', Session::get('locale'));
-        $this->assertInstanceOf(\Illuminate\Http\RedirectResponse::class, $response);
+        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertEquals('/some-path', parse_url($response->getTargetUrl(), PHP_URL_PATH));
     }
 
@@ -299,5 +299,35 @@ class SetAppLocaleTest extends TestCase
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertStringContainsString('qrpoukazy.cz', $response->getTargetUrl());
+    }
+
+    public function test_handle_reads_lang_domains_from_laravel_common_when_its_own_are_empty()
+    {
+        Config::set('ig-user.lang_domains', []);
+        Config::set('ig-common.lang_domains', ['en' => 'giftcarder.io']);
+        Config::set('languages', ['cs' => 'Česky', 'en' => 'English']);
+
+        $middleware = new SetAppLocale;
+        $request = Request::create('http://giftcarder.io/some-path', 'GET');
+
+        $middleware->handle($request, fn ($request) => $request);
+
+        $this->assertEquals('en', App::getLocale());
+    }
+
+    public function test_a_language_restored_from_the_user_is_not_saved_again()
+    {
+        $user = User::factory()->create(['lang' => 'es']);
+        Auth::login($user);
+        $saves = 0;
+        User::saved(function () use (&$saves) {
+            $saves++;
+        });
+
+        $middleware = new SetAppLocale;
+        $middleware->handle(Request::create('/some-path', 'GET'), fn ($request) => $request);
+
+        $this->assertEquals('es', App::getLocale());
+        $this->assertSame(0, $saves);
     }
 }

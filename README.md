@@ -243,29 +243,14 @@ The PIN send form is protected by reCAPTCHA v3. Ensure `laravel-common` reCAPTCH
 
 ## Language and Locale
 
-The `SetAppLocale` middleware, registered automatically in the `web` group, handles language detection and persistence.
+The `SetAppLocale` middleware extends laravel-common's [`SetAppLocale`](https://github.com/internetguru/laravel-common#setapplocale-middleware), which picks the locale and serves languages on domains of their own (`LANG_DOMAINS`). Register this one instead of laravel-common's; it is not added to any middleware group automatically.
 
-### Priority Order
+It adds the signed-in user's language:
 
-1. Explicit `?lang=` query parameter.
-2. Authenticated user's `lang` column.
-3. Session-stored locale.
-4. Browser `Accept-Language` header — Slovak falls back to Czech if Czech is configured.
-5. `app.locale` config default.
+- The user's `lang` column comes right after the `?lang=` parameter, ahead of the session.
+- Every language the user chooses with `?lang=`, or gets on a language domain, is saved to their `lang` column.
 
-### Lang Domains
-
-Map languages to dedicated domains via `LANG_DOMAINS`:
-
-```env
-LANG_DOMAINS=cs:example.cz,da:example.dk
-```
-
-- Requests on a lang domain always enforce that domain's language.
-- When a user switches to a language that has a dedicated domain, they are redirected there.
-- When a user switches to a language without a dedicated domain while on a lang domain, they are redirected to `app.www`.
-
-Language is saved to the authenticated user's `lang` column on every explicit change.
+`ig-user.lang_domains` is deprecated: it is read before `ig-common.lang_domains` for now, and both come from `LANG_DOMAINS`.
 
 ## User Management
 
