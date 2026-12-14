@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Allows laravel-model-browser 10.
+
 ## [10.4.0] - 2026-12-12
 
 _Stable release based on [10.4.0-rc.1]._
