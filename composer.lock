@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a97aac2b58582b1cf6941eedda04f45e",
+    "content-hash": "4c6dfc967a6d5a69f7d0876c2940493b",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1402,16 +1402,16 @@
         },
         {
             "name": "internetguru/laravel-common",
-            "version": "v11.3.0",
+            "version": "v12.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/internetguru/laravel-common.git",
-                "reference": "b10f7f420353b668a961f30d54b375957c884ef1"
+                "reference": "72f005e3cf320e9a1c395869e4e07675eb696bd3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/internetguru/laravel-common/zipball/b10f7f420353b668a961f30d54b375957c884ef1",
-                "reference": "b10f7f420353b668a961f30d54b375957c884ef1",
+                "url": "https://api.github.com/repos/internetguru/laravel-common/zipball/72f005e3cf320e9a1c395869e4e07675eb696bd3",
+                "reference": "72f005e3cf320e9a1c395869e4e07675eb696bd3",
                 "shasum": ""
             },
             "require": {
@@ -1461,32 +1461,33 @@
             ],
             "support": {
                 "issues": "https://github.com/internetguru/laravel-common/issues",
-                "source": "https://github.com/internetguru/laravel-common/tree/v11.3.0"
+                "source": "https://github.com/internetguru/laravel-common/tree/v12.1.0"
             },
-            "time": "2026-12-12T19:00:44+00:00"
+            "time": "2026-12-13T06:04:45+00:00",
+            "published-time": "2026-12-13T06:04:56+00:00"
         },
         {
             "name": "internetguru/laravel-model-browser",
-            "version": "v9.6.0",
+            "version": "v10.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/internetguru/laravel-model-browser.git",
-                "reference": "9670da3df9633e11f98e7d3396cab9c02806d35a"
+                "reference": "aebeee2b13d19e9a8b8ff1fb5750e76dadc02055"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/internetguru/laravel-model-browser/zipball/9670da3df9633e11f98e7d3396cab9c02806d35a",
-                "reference": "9670da3df9633e11f98e7d3396cab9c02806d35a",
+                "url": "https://api.github.com/repos/internetguru/laravel-model-browser/zipball/aebeee2b13d19e9a8b8ff1fb5750e76dadc02055",
+                "reference": "aebeee2b13d19e9a8b8ff1fb5750e76dadc02055",
                 "shasum": ""
             },
             "require": {
-                "internetguru/laravel-common": "^9.1 || ^10 || ^11",
+                "internetguru/laravel-common": "^11.3 || ^12",
                 "laravel/framework": "^13.0",
                 "livewire/livewire": "^4.0",
                 "php": "^8.4"
             },
             "require-dev": {
-                "internetguru/laravel-common": "^9.1 || ^10 || ^11",
+                "internetguru/laravel-common": "^11.3 || ^12",
                 "internetguru/laravel-scripts": "^1.10",
                 "larastan/larastan": "^3.12",
                 "laravel/pint": "^1.17",
@@ -1523,9 +1524,10 @@
             "description": "A Laravel package to browse models and show them in a table, autocmplete, etc.",
             "support": {
                 "issues": "https://github.com/internetguru/laravel-model-browser/issues",
-                "source": "https://github.com/internetguru/laravel-model-browser/tree/v9.6.0"
+                "source": "https://github.com/internetguru/laravel-model-browser/tree/v10.0.0"
             },
-            "time": "2026-12-02T08:21:31+00:00"
+            "time": "2026-12-14T06:52:41+00:00",
+            "published-time": "2026-12-14T06:52:55+00:00"
         },
         {
             "name": "internetguru/laravel-recaptchav3",
@@ -10844,5 +10846,5 @@
         "php": "^8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
