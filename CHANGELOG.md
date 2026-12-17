@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [10.5.1] - 2026-12-16
+
+### Security
+
+- Only managers and above can change an e-mail, as the user detail offers it. Before, any signed-in user could change their own with a hand-made request, without the new address being verified.
+
 ## [10.5.0] - 2026-12-14
 
 _Stable release based on [10.5.0-rc.1]._
@@ -2008,6 +2014,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[10.5.1]: https://github.com/internetguru/laravel-user/compare/v10.5.0...v10.5.1
 [10.5.0]: https://github.com/internetguru/laravel-user/compare/v10.4.0...v10.5.0
 [10.5.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v10.4.0
 [10.4.0]: https://github.com/internetguru/laravel-user/compare/v10.3.0...v10.4.0
