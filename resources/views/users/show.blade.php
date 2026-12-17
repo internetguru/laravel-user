@@ -4,19 +4,28 @@
     class="section section-user-detail"
     style="padding-bottom: 1em"
     x-data="{
-        editName: false,
-        editEmail: false,
-        editPhone: false,
-        editRole: false,
-    }"
-    x-init="closeEdits = (opened) => {
-        if (opened) {
-            return false;
-        }
-        editName = false;
-        editEmail = false;
-        editPhone = false;
-        editRole = false;
+        refused: @js($refusedField),
+        editName: @js($refusedField === 'name'),
+        editEmail: @js($refusedField === 'email'),
+        editPhone: @js($refusedField === 'phone'),
+        editRole: @js($refusedField === 'role'),
+        init() {
+            if (this.refused) {
+                this.$nextTick(() => this.$root.querySelector(`[name=${this.refused}]`)?.focus());
+            }
+        },
+        closeEdits() {
+            this.editName = this.editEmail = this.editPhone = this.editRole = false;
+            this.refused = null;
+            this.$root.querySelectorAll('[data-stored]').forEach(field => field.value = field.dataset.stored);
+        },
+        field(name) {
+            return {
+                'x-bind:class': () => ({ 'is-invalid': this.refused === name }),
+                'x-bind:aria-invalid': () => this.refused === name ? 'true' : null,
+                'x-bind:aria-describedby': () => this.refused === name ? `user-${name}-error` : null,
+            };
+        },
     }"
 >
     @php
@@ -32,7 +41,7 @@
                 <dt>
                     @lang('ig-user::user.name')
                     @can('crud', $user)
-                        <button class="btn btn-link ms-2" @click.prevent="closeEdits(editName); editName = !editName">
+                        <button class="btn btn-link ms-2" @click.prevent="const open = ! editName; closeEdits(); editName = open">
                             <span x-show="!editName">@lang('ig-user::user.edit')</span>
                             <span x-show="editName">@lang('ig-user::user.cancel')</span>
                         </button>
@@ -43,9 +52,10 @@
                         {{ $user->name }}
                     </span>
                     <x-ig::form class="editable-skip" :recaptcha="false" x-show="editName" :action="route('users.update', $user)">
-                        <div class="input-group">
-                            <input name="name" type="text" class="form-control" value="{{ $user->name }}" autocomplete="name" />
+                        <div @class(['input-group', 'has-validation' => $refusedField === 'name'])>
+                            <input name="name" type="text" class="form-control" value="{{ $refusedField === 'name' ? $refusedValue : $user->name }}" data-stored="{{ $user->name }}" x-bind="field('name')" autocomplete="name" />
                             <button type="submit" class="btn btn-primary">@lang('ig-user::user.save')</button>
+                            @include('ig-user::partials.field-error', ['field' => 'name'])
                         </div>
                     </x-ig::form>
                 </dd>
@@ -53,7 +63,7 @@
                 <dt>
                     @lang('ig-user::user.email')
                     @can('administrate', $user)
-                        <button class="btn btn-link ms-2" @click.prevent="closeEdits(editEmail); editEmail = !editEmail">
+                        <button class="btn btn-link ms-2" @click.prevent="const open = ! editEmail; closeEdits(); editEmail = open">
                             <span x-show="!editEmail">@lang('ig-user::user.edit')</span>
                             <span x-show="editEmail">@lang('ig-user::user.cancel')</span>
                         </button>
@@ -62,9 +72,10 @@
                 <dd x-bind:class="{ 'user-edit-active': editEmail }">
                     <span x-show="!editEmail">{{ $user->email }}</span>
                     <x-ig::form class="editable-skip" :recaptcha="false" x-show="editEmail" :action="route('users.update', $user)">
-                        <div class="input-group">
-                            <input name="email" type="email" class="form-control" value="{{ $user->email }}" autocomplete="email" />
+                        <div @class(['input-group', 'has-validation' => $refusedField === 'email'])>
+                            <input name="email" type="email" class="form-control" value="{{ $refusedField === 'email' ? $refusedValue : $user->email }}" data-stored="{{ $user->email }}" x-bind="field('email')" autocomplete="email" />
                             <button type="submit" class="btn btn-primary">@lang('ig-user::user.save')</button>
+                            @include('ig-user::partials.field-error', ['field' => 'email'])
                         </div>
                     </x-ig::form>
                 </dd>
@@ -72,7 +83,7 @@
                 <dt>
                     @lang('ig-user::user.phone')
                     @can('crud', $user)
-                        <button class="btn btn-link ms-2" @click.prevent="closeEdits(editPhone); editPhone = !editPhone">
+                        <button class="btn btn-link ms-2" @click.prevent="const open = ! editPhone; closeEdits(); editPhone = open">
                             <span x-show="!editPhone">@lang('ig-user::user.edit')</span>
                             <span x-show="editPhone">@lang('ig-user::user.cancel')</span>
                         </button>
@@ -83,9 +94,10 @@
                         <x-ig::phone :number="$user->phone" />
                     </span>
                     <x-ig::form class="editable-skip" :recaptcha="false" x-show="editPhone" :action="route('users.update', $user)">
-                        <div class="input-group">
-                            <input name="phone" type="tel" class="form-control" value="{{ PhoneNumber::format($user->phone) }}" autocomplete="tel" />
+                        <div @class(['input-group', 'has-validation' => $refusedField === 'phone'])>
+                            <input name="phone" type="tel" class="form-control" value="{{ $refusedField === 'phone' ? $refusedValue : PhoneNumber::format($user->phone) }}" data-stored="{{ PhoneNumber::format($user->phone) }}" x-bind="field('phone')" autocomplete="tel" />
                             <button type="submit" class="btn btn-primary">@lang('ig-user::user.save')</button>
+                            @include('ig-user::partials.field-error', ['field' => 'phone'])
                         </div>
                     </x-ig::form>
                 </dd>
@@ -94,7 +106,7 @@
                 <dt>
                     @lang('ig-user::user.role')
                     @can('administrate', $user)
-                        <button class="btn btn-link ms-2" @click.prevent="closeEdits(editRole); editRole = !editRole">
+                        <button class="btn btn-link ms-2" @click.prevent="const open = ! editRole; closeEdits(); editRole = open">
                             <span x-show="!editRole">@lang('ig-user::user.edit')</span>
                             <span x-show="editRole">@lang('ig-user::user.cancel')</span>
                         </button>
@@ -103,8 +115,8 @@
                 <dd x-bind:class="{ 'user-edit-active': editRole }">
                     <span x-show="!editRole">{!! formatUserRoleLabel($user->role) !!}</span>
                     <x-ig::form class="editable-skip" :recaptcha="false" x-show="editRole" :action="route('users.update', $user)">
-                        <div class="input-group">
-                            <select name="role" class="form-select" value="{{ $user->role->value }}">
+                        <div @class(['input-group', 'has-validation' => $refusedField === 'role'])>
+                            <select name="role" class="form-select" data-stored="{{ $user->role->value }}" x-bind="field('role')">
                                 @foreach ($user::roles()::cases() as $role)
                                     @if(auth()->user()->can('setRole', [$user, $role->level()]))
                                         <option
@@ -115,6 +127,7 @@
                                 @endforeach
                             </select>
                             <button type="submit" class="btn btn-primary">@lang('ig-user::user.save')</button>
+                            @include('ig-user::partials.field-error', ['field' => 'role'])
                         </div>
                     </x-ig::form>
                 </dd>

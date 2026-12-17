@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [10.6.0] - 2026-12-16
+
+_Stable release based on [10.6.0-rc.1]._
+
+## [10.6.0-rc.1] - 2026-12-16
+
+### Changed
+
+- A name, e-mail, phone or role refused on the user detail stays in its open field with the error under it, instead of a toast and a closed field.
+
 ## [10.5.1] - 2026-12-16
 
 ### Security
@@ -2014,6 +2024,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[10.6.0]: https://github.com/internetguru/laravel-user/compare/v10.5.1...v10.6.0
+[10.6.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v10.5.1
 [10.5.1]: https://github.com/internetguru/laravel-user/compare/v10.5.0...v10.5.1
 [10.5.0]: https://github.com/internetguru/laravel-user/compare/v10.4.0...v10.5.0
 [10.5.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v10.4.0

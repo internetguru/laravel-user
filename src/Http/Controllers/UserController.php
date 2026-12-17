@@ -7,7 +7,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InternetGuru\LaravelCommon\Rules\Phone;
@@ -17,6 +19,10 @@ use InternetGuru\LaravelUser\Rules\PersonName;
 
 class UserController extends Controller
 {
+    private const EDITABLE_FIELDS = ['name', 'email', 'phone', 'role'];
+
+    private const SUBMITTED_FIELD_KEY = 'ig-user.submitted-field';
+
     /**
      * @return View
      */
@@ -34,13 +40,32 @@ class UserController extends Controller
     /**
      * @return View
      */
-    public function show(User $user)
+    public function show(Request $request, User $user)
     {
+        $refusedField = $this->refusedField($request);
+        $refusedValue = $refusedField ? $request->old($refusedField) : null;
+        if ($refusedField) {
+            // The page shows the error at its field, so the toast must not repeat it
+            $request->session()->forget('errors');
+        }
+
         return view('ig-common::layouts.base', [
             'view' => 'users.show',
             'prefix' => 'ig-user::',
-            'props' => compact('user'),
+            'props' => [
+                'user' => $user,
+                'refusedField' => $refusedField,
+                'refusedValue' => is_string($refusedValue) ? $refusedValue : '',
+            ],
         ]);
+    }
+
+    private function refusedField(Request $request): ?string
+    {
+        $field = $request->session()->get(self::SUBMITTED_FIELD_KEY);
+        $errors = $request->session()->get('errors');
+
+        return $field && $errors instanceof ViewErrorBag && $errors->has($field) ? $field : null;
     }
 
     /**
@@ -48,6 +73,9 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        // Tells the user detail that an error is from its own form, not from another one with the same field
+        $request->session()->flash(self::SUBMITTED_FIELD_KEY, Arr::first(self::EDITABLE_FIELDS, fn (string $field) => $request->has($field)));
+
         if ($request->has('name')) {
             Gate::authorize('crud', $user);
 
