@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A name, e-mail, phone or role refused on the user detail stays in its open field with the error under it, instead of a toast and a closed field.
+
 ## [10.5.1] - 2026-12-16
 
 ### Security

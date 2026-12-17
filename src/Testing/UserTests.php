@@ -191,6 +191,30 @@ class UserTests
 
                 expect($user->refresh()->name)->toBe('New Name');
             });
+
+            it('keeps a refused value in its open field with the error and no toast', function () {
+                $this->withExceptionHandling();
+                $user = User::factory()->withRole(UserTests::lowestRole())->create(['name' => 'Old Name']);
+                $this->actingAs(User::factory()->withRole(User::roles()::MANAGER)->create());
+
+                visit(route('users.show', $user))
+                    ->click('.section-user-detail dt:first-of-type button')
+                    ->type('.section-user-detail input[name="name"]', '...')
+                    ->click('.section-user-detail form:has(input[name="name"]) button[type="submit"]')
+                    ->assertVisible('@input-error-name')
+                    ->assertValue('.section-user-detail input[name="name"]', '...')
+                    ->assertAttribute('.section-user-detail input[name="name"]', 'aria-invalid', 'true')
+                    ->assertMissing('@system-message-danger')
+                    ->click('.section-user-detail dt:first-of-type button')
+                    ->assertMissing('@input-error-name')
+                    ->click('.section-user-detail dt:first-of-type button')
+                    ->assertValue('.section-user-detail input[name="name"]', 'Old Name')
+                    ->assertAttributeMissing('.section-user-detail input[name="name"]', 'aria-invalid')
+                    ->assertMissing('@input-error-name')
+                    ->assertNoJavascriptErrors();
+
+                expect($user->refresh()->name)->toBe('Old Name');
+            });
         });
     }
 

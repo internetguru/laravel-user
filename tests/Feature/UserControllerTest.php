@@ -4,9 +4,14 @@ namespace Tests\Feature\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use InternetGuru\LaravelCommon\Http\Middleware\PreventDuplicateSubmissions;
 use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\Enums\Role;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class UserControllerTest extends TestCase
@@ -272,6 +277,81 @@ class UserControllerTest extends TestCase
 
         $response->assertRedirect('/users/' . $user->id);
         $response->assertSessionHasErrors('email');
+    }
+
+    #[TestWith(['name', '...'])]
+    #[TestWith(['email', 'taken@gmail.com'])]
+    #[TestWith(['phone', '12345'])]
+    public function test_a_refused_value_is_shown_with_its_error_at_the_field_and_without_a_toast(string $field, string $value)
+    {
+        config(['ig-common.phone.default_region' => 'CZ']);
+        $this->actingAs(User::factory()->create(['role' => Role::ADMIN]));
+        User::factory()->create(['email' => 'taken@gmail.com']);
+        $user = User::factory()->create();
+
+        $this->from(route('users.show', $user))->post(route('users.update', $user), [$field => $value]);
+        $error = session('errors')->first($field);
+        $toastErrors = $this->errorsLeftForTheToast();
+
+        $this->get(route('users.show', $user))
+            ->assertOk()
+            ->assertSee('value="' . $value . '"', false)
+            ->assertSeeInOrder(['data-testid="input-error-' . $field . '"', $error], false);
+
+        $this->assertSame([false], $toastErrors->all());
+    }
+
+    public function test_a_refused_role_is_explained_at_the_field_and_without_a_toast()
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::ADMIN]));
+        $user = User::factory()->create();
+
+        $this->from(route('users.show', $user))->post(route('users.update', $user), ['role' => 'invalid-role']);
+        $toastErrors = $this->errorsLeftForTheToast();
+
+        $this->get(route('users.show', $user))->assertSee('data-testid="input-error-role"', false);
+
+        $this->assertSame([false], $toastErrors->all());
+    }
+
+    public function test_an_error_without_a_field_stays_for_the_toast()
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::ADMIN]));
+        $user = User::factory()->create();
+        config(['ig-user.merge' => true]);
+
+        $this->from(route('users.show', $user))->post(route('users.merge', $user), ['merge_user_id' => '']);
+        $toastErrors = $this->errorsLeftForTheToast();
+
+        $this->get(route('users.show', $user))->assertDontSee('data-testid="input-error-', false);
+
+        $this->assertSame([true], $toastErrors->all());
+    }
+
+    public function test_an_error_of_another_form_with_the_same_field_stays_for_the_toast()
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::ADMIN]));
+        $user = User::factory()->create();
+        $toastErrors = $this->errorsLeftForTheToast();
+
+        $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag(['email' => 'Refused']))])
+            ->get(route('users.show', $user))
+            ->assertDontSee('data-testid="input-error-', false);
+
+        $this->assertSame([true], $toastErrors->all());
+    }
+
+    /**
+     * The toast reads the session while the page is drawn; after the request the errors are gone either way.
+     *
+     * @return Collection<int, bool>
+     */
+    private function errorsLeftForTheToast(): Collection
+    {
+        $seen = new Collection;
+        View::composer('ig-user::users.show', fn () => $seen->push(session()->has('errors')));
+
+        return $seen;
     }
 
     public function test_update_role_validation_fails()
