@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- Only managers and above can change an e-mail, as the user detail offers it. Before, any signed-in user could change their own with a hand-made request, without the new address being verified.
+
 ## [10.5.0] - 2026-12-14
 
 _Stable release based on [10.5.0-rc.1]._

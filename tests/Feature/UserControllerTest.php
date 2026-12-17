@@ -115,6 +115,32 @@ class UserControllerTest extends TestCase
         $this->assertEquals('new@gmail.com', $user->fresh()->email);
     }
 
+    public function test_update_email_is_refused_for_the_own_account_below_manager()
+    {
+        $customer = User::factory()->create(['role' => Role::CUSTOMER, 'email' => 'old@gmail.com']);
+
+        $this->actingAs($customer)
+            ->post(route('users.update', $customer), ['email' => 'new@gmail.com'])
+            ->assertForbidden();
+
+        $this->assertEquals('old@gmail.com', $customer->fresh()->email);
+    }
+
+    public function test_a_manager_updates_the_email_of_a_customer_but_not_of_an_admin()
+    {
+        $manager = User::factory()->create(['role' => Role::MANAGER]);
+        $customer = User::factory()->create(['role' => Role::CUSTOMER, 'email' => 'customer@gmail.com']);
+        $admin = User::factory()->create(['role' => Role::ADMIN, 'email' => 'admin@gmail.com']);
+
+        $this->actingAs($manager)
+            ->post(route('users.update', $customer), ['email' => 'new@gmail.com'])
+            ->assertSessionHas('success');
+        $this->post(route('users.update', $admin), ['email' => 'other@gmail.com'])->assertForbidden();
+
+        $this->assertEquals('new@gmail.com', $customer->fresh()->email);
+        $this->assertEquals('admin@gmail.com', $admin->fresh()->email);
+    }
+
     public function test_update_phone_successfully()
     {
         $admin = User::factory()->create(['role' => Role::ADMIN]);

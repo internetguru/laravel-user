@@ -55,6 +55,7 @@ class UserController extends Controller
         }
         if ($request->has('email')) {
             Gate::authorize('crud', $user);
+            Gate::authorize('administrate', $user);
 
             return $this->updateEmail($request, $user);
         }
