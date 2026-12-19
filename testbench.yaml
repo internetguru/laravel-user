@@ -1,6 +1,13 @@
-# Testbench loads the dependencies' providers but not this package's own, so PHPStan would not know its views
+# Listed in full, as in tests/TestCase.php: testbench discovers no package providers without a cached discovery
 providers:
   - InternetGuru\LaravelUser\LaravelUserServiceProvider
+  - InternetGuru\LaravelCommon\CommonServiceProvider
+  - InternetGuru\LaravelRecaptchaV3\RecaptchaV3ServiceProvider
+  - Livewire\LivewireServiceProvider
+  - Laravel\Socialite\SocialiteServiceProvider
+  - Internetguru\ModelBrowser\ModelBrowserServiceProvider
+  - BladeUI\Icons\BladeIconsServiceProvider
+  - OwenVoke\BladeFontAwesome\BladeFontAwesomeServiceProvider
 
 # laravel-common refuses the sync queue outside tests
 env:
