@@ -131,4 +131,17 @@ class SystemNoticeTest extends TestCase
         $view->assertSee('alert alert-info mb-0', false);
         $view->assertDontSee('alert-primary', false);
     }
+
+    public function test_sign_in_hint_links_to_the_sign_in_page_within_its_sentence()
+    {
+        foreach (['cs', 'da', 'en'] as $locale) {
+            app()->setLocale($locale);
+
+            $view = $this->blade('<x-ig-user::system-notice />');
+
+            $view->assertSee('data-testid="app-login"', false);
+            $view->assertSee(__('ig-user::layouts.app-login', ['url' => route('login')]), false);
+            $view->assertSee('href="' . route('login') . '"', false);
+        }
+    }
 }
