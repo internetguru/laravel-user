@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [10.7.0] - 2026-12-19
+
+_Stable release based on [10.7.0-rc.1]._
+
+## [10.7.0-rc.1] - 2026-12-19
+
+### Changed
+
+- The hints in the system notice read as one sentence each, with the link inside: linking an external account such as Google, installing the app, and signing in (`layouts.app-login` now takes the sign-in link as `:url`, so an application that overrides it adds the link).
+
 ## [10.6.0] - 2026-12-16
 
 _Stable release based on [10.6.0-rc.1]._
@@ -2024,6 +2034,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[10.7.0]: https://github.com/internetguru/laravel-user/compare/v10.6.0...v10.7.0
+[10.7.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v10.6.0...staging
 [10.6.0]: https://github.com/internetguru/laravel-user/compare/v10.5.1...v10.6.0
 [10.6.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v10.5.1
 [10.5.1]: https://github.com/internetguru/laravel-user/compare/v10.5.0...v10.5.1

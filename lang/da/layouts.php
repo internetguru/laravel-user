@@ -2,10 +2,10 @@
 
 return [
 
-    'identity-link' => '<a href=":url">Tilknyt en identitet</a> til din konto for at logge ind med ét klik.',
-    'use-app' => 'For din bekvemmelighed og sikkerhed kan du <a href="#" role="button" data-add-to-homescreen>bruge denne tjeneste som en app</a>.',
-    'use-app-required' => 'For ubegrænset brug af systemet skal du <a href="#" role="button" data-add-to-homescreen>installere appen</a>.',
-    'app-login' => 'Du kan logge ind for flere muligheder.',
+    'identity-link' => '<a href=":url">Tilknyt en ekstern konto</a>, fx Google, for at logge ind med ét klik.',
+    'use-app' => '<a href="#" role="button" data-add-to-homescreen>Installer appen</a> for nem og sikker brug.',
+    'use-app-required' => '<a href="#" role="button" data-add-to-homescreen>Installer appen</a> for at bruge alle systemets funktioner.',
+    'app-login' => '<a href=":url">Log ind</a> for flere muligheder.',
 
     'login.description' => 'Log ind med en udbyder eller anmod om en bekræftelseskode.',
     'login.title' => 'Log ind med en udbyder',
