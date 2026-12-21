@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Reword the English, Czech and Danish texts for clarity and consistent terms: "Sign in" and "Sign up" instead of "Log in" and "Register", "email" instead of "e-mail" in English, and "Create an account if I don't have one" for the checkbox on the sign-in form.
+
 ## [11.1.0] - 2026-12-20
 
 _Stable release based on [11.1.0-rc.1]._

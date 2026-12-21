@@ -6,9 +6,9 @@ return [
     'register' => 'Ny konto',
     'register.email' => 'Ny konto med e-mail',
     'users.index' => 'Brugere',
-    'users.show' => 'Brugeroplysninger',
-    'pin-login' => 'Login med e-mail',
-    'pin-login.verify' => 'Kodebekræftelse',
+    'users.show' => 'Brugerdetaljer',
+    'pin-login' => 'Log ind med e-mail',
+    'pin-login.verify' => 'Bekræftelseskode',
 
     'role-list' => 'Roller og rettigheder|Roller',
 
