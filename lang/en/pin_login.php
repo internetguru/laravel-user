@@ -3,10 +3,10 @@
 return [
 
     'expires' => 'The code can be used once and will expire in 10 minutes. If you did not request the code, ignore this email.',
-    'intro' => 'Enter the code below on the login page:',
+    'intro' => 'Enter the code below on the sign-in page:',
     'invalid' => 'Invalid code.',
     'pin_digit' => 'Code digit :pos of :total',
-    'sent' => 'Verification code sent to the email address.',
+    'sent' => 'Verification code sent to your email.',
     'subject' => 'Your verification code',
     'wait' => 'Please wait before requesting a new verification code.',
 

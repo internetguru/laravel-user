@@ -14,7 +14,7 @@ return [
     'UserPolicy@merge' => 'Sammenlægge brugerkonti',
 
     'instance-roles.title' => 'Roller i et arbejdsområde',
-    'instance-roles.description' => 'Hvad et medlem må i ét arbejdsområde, efter den rolle medlemmet har dér. En rolle i ét arbejdsområde giver intet i et andet.',
+    'instance-roles.description' => 'Hvad et medlem kan gøre i et arbejdsområde ud fra sin rolle dér. En rolle i ét arbejdsområde giver ingen rettigheder i et andet.',
 
     'UserInstancePolicy@manageMembers' => 'Administrere medlemmer og deres roller',
     'UserInstancePolicy@invite' => 'Invitere nye medlemmer',

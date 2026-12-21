@@ -6,7 +6,7 @@ return [
     'intro' => 'Indtast bekræftelseskoden nedenfor på login-siden:',
     'invalid' => 'Ugyldig kode.',
     'pin_digit' => 'Kodeciffer :pos af :total',
-    'sent' => 'Bekræftelseskoden er sendt til e-mailadressen.',
+    'sent' => 'Bekræftelseskoden er sendt til din e-mail.',
     'subject' => 'Din bekræftelseskode',
     'wait' => 'Vent venligst, før du anmoder om en ny bekræftelseskode.',
 
