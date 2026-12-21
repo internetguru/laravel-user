@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Rephrase the registration checkbox on the PIN login form to "Create a new account if not exists".
+
 ## [11.0.0] - 2026-12-20
 
 _Stable release based on [11.0.0-rc.1]._

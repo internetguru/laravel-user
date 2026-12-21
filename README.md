@@ -235,7 +235,7 @@ PIN login allows users to authenticate with a 6-digit PIN sent to their email ad
 
 ### Send Form Options
 
-- **Create account if not found** – when checked, a new account is created for unknown emails.
+- **Create a new account if not exists** – when checked, a new account is created for unknown emails.
 
 ### reCAPTCHA
 
