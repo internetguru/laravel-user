@@ -2,7 +2,7 @@
 
 return [
 
-    'authentication-desc' => 'Tilføjelse af en identitet giver dig bekvem login med ét klik og mulighed for at forblive logget ind.',
+    'authentication-desc' => 'Tilknyt en identitet for at logge ind med ét klik og forblive logget ind.',
     'authentication-info' => 'Identitetsstyring er kun tilgængelig for [din egen konto](:url).',
     'authentication' => 'Identiteter',
     'cancel' => 'Annuller',
@@ -27,8 +27,8 @@ return [
     'merges-add' => 'Tilføj',
     'merges-added' => 'Tilføjet',
     'merges-empty' => 'Du har ingen sammenlagte konti.',
-    'merges-hint' => 'Begynd at skrive for at filtrere brugere…',
-    'merges-info' => 'Tilføjelse af brugere til sammenlagte konti giver mulighed for at administrere deres poster uanset roller.',
+    'merges-hint' => 'Begynd at skrive for at søge efter brugere…',
+    'merges-info' => 'Med sammenlagte konti kan du administrere deres poster uanset din rolle.',
     'merges-loading' => 'Søger…',
     'merges-more' => 'For mange matchende brugere. Bliv ved med at skrive…',
     'merges-none' => 'Ingen brugere matcher din søgning.',
@@ -36,7 +36,7 @@ return [
     'merges-select' => 'Konto der skal sammenlægges',
     'merges' => 'Sammenlagte konti',
     'name' => 'Navn',
-    'name.invalid' => 'Navnet skal begynde med et bogstav eller et tal, indeholde mindst 2 bogstaver eller tal og må kun indeholde bogstaver, tal, mellemrum og tegnene . \' -',
+    'name.invalid' => 'Navnet skal begynde med et bogstav eller et tal, indeholde mindst 2 bogstaver eller tal og må kun indeholde bogstaver, tal, mellemrum, punktummer, apostroffer og bindestreger.',
     'no-identities' => 'Du har ingen tilknyttede identiteter.',
     'no-name' => 'Intet navn',
     'primary' => 'Primær',
@@ -49,8 +49,6 @@ return [
     'roles.supervisor' => 'Supervisor',
     'save' => 'Gem',
     'set-primary' => 'Sæt som primær',
-    'socialite_connected' => 'tilsluttede',
-    'socialite_disconnected' => 'frakoblede',
     'summary.email' => 'E-mail',
     'summary.logged_at' => 'Seneste login',
     'summary.name' => 'Navn',

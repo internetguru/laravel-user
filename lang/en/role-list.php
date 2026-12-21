@@ -14,7 +14,7 @@ return [
     'UserPolicy@merge' => 'Merge user accounts',
 
     'instance-roles.title' => 'Roles in a workspace',
-    'instance-roles.description' => 'What a member may do in one workspace, by the role held there. A role in one workspace gives nothing in another.',
+    'instance-roles.description' => 'What a member can do in a workspace, based on their role there. A role in one workspace grants no permissions in another.',
 
     'UserInstancePolicy@manageMembers' => 'Manage members and their roles',
     'UserInstancePolicy@invite' => 'Invite new members',
