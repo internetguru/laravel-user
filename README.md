@@ -25,6 +25,7 @@ Internet Guru Laravel User is a library that provides seamless integration with 
 - [Association History](#association-history)
 - [User Policy](#user-policy)
 - [Roles and Permissions Page](#roles-and-permissions-page)
+- [Invitations and Requests](#invitations-and-requests)
 - [Instance Roles](#instance-roles)
 - [IgUserSeeder](#iguserseeder)
 - [Publishing](#publishing)
@@ -94,8 +95,10 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 | `AUTH_MERGE_ENABLED` | `false` | Set to `true` to allow merging user accounts |
 | `AUTH_MERGE_INLINE_LIMIT` | `100` | Up to this many merge candidates are embedded in the user detail and filtered in the browser; above it the picker searches the server |
 | `AUTH_SYSTEM_NOTICE_ROLE` | `operator` | Lowest role that sees the system notice install hint; unknown value hides it for everyone |
+| `AUTH_INVITATION_MAX_ROLE` | `supervisor` | The highest role an [invitation to the application](#invitations-and-requests) may carry |
+| `AUTH_ROLE_REQUESTS_ENABLED` | `false` | Set to `true` to let signed-in users [ask for a role](#invitations-and-requests) in the application |
 | `AUTH_INSTANCES_ENABLED` | `false` | Set to `true` to turn on [roles held in an instance](#instance-roles) |
-| `AUTH_INSTANCE_INVITATION_MAX_ROLE` | `supervisor` | The highest role an invitation to an instance may carry; never `manager` or above |
+| `AUTH_INSTANCE_INVITATION_MAX_ROLE` | `supervisor` | The highest role an invitation to an instance may carry, never above the inviter's own |
 | `AUTH_INSTANCE_INVITATION_DAYS` | `7` | How many days an invitation link works |
 | `AUTH_INSTANCE_INVITATION_RECIPIENT_LIMIT` | `3` | Invitations one address may get in a day, from all instances together; `0` for no limit |
 | `AUTH_INSTANCE_INVITATION_INSTANCE_LIMIT` | `20` | Invitations one instance may send in a day; `0` for no limit |
@@ -521,6 +524,47 @@ Import the stylesheet in your `app.scss` next to the other package partials, wit
 @import 'ig::user/role-list';
 ```
 
+## Invitations and Requests
+
+A manager invites someone to a role in the whole application, and with `AUTH_ROLE_REQUESTS_ENABLED=true` a signed-in user
+asks for one, which a manager approves with a role or declines. It needs no [instances](#instance-roles): the same
+invitation link, e-mails, limits and pruning serve both, and the rows are stored with the reserved target `app`, `0`
+(the alias `app` cannot be an instance model; the application fails to boot with one).
+
+- **Who.** Whoever may list the users (`UserPolicy::viewAny`, `MANAGER` and above) invites, revokes and decides
+  requests, as far as `UserPolicy::setRole` lets them set the role by hand: on an account of the lowest role for an
+  invitation, on the account itself when the link is accepted or a request approved.
+- **Roles.** An invitation carries a role above the lowest one, up to `invitation_max_role` and the inviter's own role,
+  never `ADMIN`; the caps and the policy are applied again when the link is opened and accepted. A request is approved
+  in any such role up to the approver's own.
+- **Never lower.** Accepting or approving never lowers a role. Someone who already holds the role or a higher one keeps
+  it, and the link stays usable. Who already has a role above the lowest one does not ask for one.
+- **Who is told.** The inviter learns that an invitation was accepted. A request goes to the managers, or to the
+  administrators while there is none, and the approval to the person who asked.
+- **Requests are off by default**, since every customer of an application with sign-in could ask.
+- **Invitations can be turned off** with `AUTH_INVITATION_MAX_ROLE` set to the lowest role; the card then shows only
+  what still waits.
+- **Limits.** The daily limits of instance invitations apply, the application counting as one instance:
+  `instance_invitation_instance_limit` caps the invitations of all its managers together.
+
+The card with the line to invite, the invitations waiting and the requests stands above the user list
+(`<x-ig-user::application-members />`), for whoever may list the users; import `ig::user/instances` in `app.scss` for
+its layout. A user asks with `<x-ig-user::instance-request application />`, placed where the application wants it; it
+says whether they already have a role or wait for an answer.
+
+```php
+use InternetGuru\LaravelUser\Support\ApplicationMemberships;
+
+$memberships = app(ApplicationMemberships::class);
+[$invitation, $link] = $memberships->invite('jana@example.com', Role::OPERATOR, $manager);
+$memberships->request($customer);
+$memberships->approve($request, Role::OPERATOR, $manager);
+```
+
+Routes: `users.invitations.store`, `users.invitations.revoke` and, with requests on, `users.requests.store`,
+`users.requests.approve`, `users.requests.decline`. The link is the instances' `instances.invitation.show`, always
+registered.
+
 ## Instance Roles
 
 An application may give a user a role in one *instance* of it, such as a restaurant, a company or a team, instead of in
@@ -639,8 +683,9 @@ the user, or an `AuthorizationException`.
   itself acts and only the last rule below applies.
 - **Reach.** Nobody gives or touches a role above their own in the instance. An administrator of the application
   (`ADMIN`) is the exception and looks after every instance.
-- **MANAGER.** A member becomes `MANAGER` only by a promotion from a `MANAGER` of that instance. A request is confirmed
-  in a role below it and an invitation never carries it. The first manager is added by the application with `add()`.
+- **MANAGER.** A member becomes `MANAGER` only from a `MANAGER` of that instance: by a promotion, or by an invitation
+  when `instance_invitation_max_role` allows it. A request is confirmed in a role below it. The first manager is added
+  by the application with `add()`.
 - **The last MANAGER** is never removed or demoted, whoever asks. Deleting their account throws the same
   `InstanceMembershipException` until someone else holds the role. Deleting memberships directly by a query goes past
   this rule.
@@ -689,7 +734,7 @@ or registers by any method and becomes a member; the managers are e-mailed when 
   renders therefore has no secret in its address, for analytics or as a referrer, the session never records the
   address with the secret as the previous page, and the page is sent with `Referrer-Policy: no-referrer`.
 - Accepting is a `POST` by a signed-in user with a CSRF token, which uses the link up by one conditional update.
-- The role is capped at `instance_invitation_max_role` and at the inviter's own role, and is never `MANAGER` or above.
+- The role is capped at `instance_invitation_max_role` and at the inviter's own role.
   Both are applied again when the link is opened: a link of an inviter who may no longer invite opens nothing.
 - A member who already holds the role or a higher one keeps it, and the link stays usable.
 - Inviting the same address again revokes its earlier link. A link expires after `instance_invitation_days` and can
@@ -844,6 +889,7 @@ In demo mode (`app.demo`), register both with `demo: true` from a file that turn
 | --- | --- |
 | `register()` | The login form (the PIN form, or the demo user list with `demo: true`); guests and `/register` redirected to the login; a signed-in user sent away from it; an unknown address refused unless it registers; the PIN e-mail; the user list for a manager but not a customer; the user detail. |
 | `registerBrowser()` | Signing in and registering by typing the e-mailed PIN, which submits itself, and a wrong PIN (or signing in from the demo list with `demo: true`); renaming a user on the detail page. |
+| `register()`, invitations | A manager inviting someone to a role in the application, and the invited person getting it through the link; skipped where no manager may invite. |
 | `registerInstances()` | With [instance roles](#instance-roles) on, and given a closure that creates an instance (`UserTests::registerInstances(fn () => Restaurant::factory()->create())`): a role in an instance kept apart from the role in the application; the members screen for a manager of the instance only; the last manager staying; asking to join and a manager confirming; an invited person joining once, through a link that hides its secret. |
 
 The tests use the application's `UserFactory` with `withRole()` and fake notifications.

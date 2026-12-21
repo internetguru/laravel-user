@@ -1,3 +1,5 @@
+<x-ig-user::application-members />
+
 <section class="section section-user-list">
     <livewire:table-model-browser
         model="\App\Models\User@summary"

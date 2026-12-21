@@ -22,8 +22,10 @@ use InternetGuru\LaravelUser\Models\UserInstanceRole;
 use InternetGuru\LaravelUser\Policies\UserInstancePolicy;
 use InternetGuru\LaravelUser\Policies\UserPolicy;
 use InternetGuru\LaravelUser\SocialiteProviders\SeznamProvider;
+use InternetGuru\LaravelUser\Support\Application;
 use InternetGuru\LaravelUser\Support\InstanceContext;
 use InternetGuru\LaravelUser\Support\Instances;
+use InvalidArgumentException;
 
 class LaravelUserServiceProvider extends ServiceProvider
 {
@@ -69,13 +71,20 @@ class LaravelUserServiceProvider extends ServiceProvider
 
         Blade::componentNamespace('InternetGuru\\LaravelUser\\View\\Components', 'ig-user');
 
-        // Instance roles are opt-in: without the flag an application gets no routes, policy or pruning
+        // Invitations to the whole application, and their links, are always there
+        Route::middleware('web')->group(__DIR__ . '/../routes/application.php');
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $schedule->command('model:prune', ['--model' => [UserInstanceInvitation::class, UserInstanceRequest::class]])->daily();
+        });
+
+        if (array_key_exists(Application::TYPE, Instances::models())) {
+            throw new InvalidArgumentException(sprintf('The instance alias "%s" is reserved for the whole application.', Application::TYPE));
+        }
+
+        // Instance roles are opt-in: without the flag an application gets no instance routes or policy
         if (Instances::enabled()) {
             Route::middleware('web')->group(__DIR__ . '/../routes/instances.php');
             Gate::policy(UserInstanceRole::class, UserInstancePolicy::class);
-            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
-                $schedule->command('model:prune', ['--model' => [UserInstanceInvitation::class, UserInstanceRequest::class]])->daily();
-            });
         }
 
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
@@ -132,8 +141,9 @@ class LaravelUserServiceProvider extends ServiceProvider
             'register' => 'flag',
             'register_check' => 'flag',
             'resend' => 'flag',
-            // Role selects of the members screen, named apart so one form's old input never fills another's
-            ...(Instances::enabled() ? ['member_role' => 'code', 'request_role' => 'code'] : []),
+            // Role selects of the members screens, named apart so one form's old input never fills another's
+            'request_role' => 'code',
+            ...(Instances::enabled() ? ['member_role' => 'code'] : []),
             ...$types,
         ]);
     }

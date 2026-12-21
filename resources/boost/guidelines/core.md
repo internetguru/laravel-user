@@ -13,6 +13,10 @@ Accounts, sign-in (Google, Seznam, e-mailed PIN, demo), roles, locale and the us
 - Validate a person's name with `new InternetGuru\LaravelUser\Rules\PersonName` (starts with a letter or digit, at least 2 letters or digits, only letters, digits, spaces and `. ' -`). When a user is created without a name, use `User::nameFromEmail($email)` rather than leaving it empty.
 - `/role-list` documents every policy ability per role automatically. Name a new ability with the flat translation key `'{Policy}@{ability}'` in `lang/<locale>/role-list.php`, e.g. `'MachinePolicy@manage' => 'Manage machines'`.
 
+## Invitations and requests for a role
+
+- A manager invites someone by e-mail to a role in the whole application from the card above the user list (`<x-ig-user::application-members />`, styles from `ig::user/instances`); the role is capped by `AUTH_INVITATION_MAX_ROLE` and the inviter's own role and never lowers one already held. With `AUTH_ROLE_REQUESTS_ENABLED=true` a signed-in user asks for a role with `<x-ig-user::instance-request application />`. Change these only through `InternetGuru\LaravelUser\Support\ApplicationMemberships` (`invite`, `revoke`, `accept`, `request`, `approve`, `decline`).
+
 ## Roles in an instance
 
 Opt-in (`AUTH_INSTANCES_ENABLED=true`, off by default): a user holds a role in one instance of the application, such as a restaurant or a team, and joins it by an invitation link or a request a manager confirms. Read the "Instance Roles" section of the README before using it.

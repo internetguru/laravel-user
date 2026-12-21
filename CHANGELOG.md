@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A manager invites someone to a role in the whole application, without instances: `<x-ig-user::application-members />` above the user list has the line to invite, the invitations waiting and, with `AUTH_ROLE_REQUESTS_ENABLED=true`, the requests for a role, which a user sends with `<x-ig-user::instance-request application />`. The rules are those of setting a role by hand (`UserPolicy::setRole`), and the link, limits and pruning are those of instance invitations (`ApplicationMemberships`, `AUTH_INVITATION_MAX_ROLE`). **Upgrade:** import `ig::user/instances` in `app.scss`, which lays the card out.
+
+### Changed
+
+- An invitation to an instance may carry `MANAGER` when `instance_invitation_max_role` allows it, never above the inviter's own role; before, it never did, whatever was set.
+- The invitation link routes (`instances.invitation.show`, `instances.invitation.accept`) and the daily pruning of invitations and requests are registered without instances too; a link into an instance opens nothing while instances are off.
+- **Upgrade:** the instance alias `app` is reserved for the whole application; an application declaring it in `instance_models` fails to boot.
+- The view `ig-user::instances.invitation` takes `targetName` and `roleLabel`, and `ig-user::components.instance-request` takes `appName`; an application that overrides either adds them.
+
 ## [10.8.0] - 2026-12-20
 
 _Stable release based on [10.8.0-rc.1]._
