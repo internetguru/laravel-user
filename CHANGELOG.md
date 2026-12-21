@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Works with laravel-common 13.
+
 ## [10.7.0] - 2026-12-19
 
 _Stable release based on [10.7.0-rc.1]._
