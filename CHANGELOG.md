@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Requires laravel-common 14, and `User` is keyed by its `HasUuid32Key` trait. An application migration with `foreignIdFor(User::class)` would make a 36-character UUID column on a fresh database: change it to `foreignUuid32For(User::class)`.
+
 ## [10.8.0] - 2026-12-20
 
 _Stable release based on [10.8.0-rc.1]._

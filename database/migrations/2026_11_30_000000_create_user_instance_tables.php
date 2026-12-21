@@ -56,7 +56,7 @@ return new class extends Migration
     private function userReference(Blueprint $table, string $column): ForeignIdColumnDefinition
     {
         return in_array(Schema::getColumnType('users', 'id'), ['char', 'varchar', 'string', 'text'], true)
-            ? $table->foreignUlid($column)
+            ? $table->foreignUuid32($column)
             : $table->foreignId($column);
     }
 
