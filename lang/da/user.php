@@ -49,8 +49,6 @@ return [
     'roles.supervisor' => 'Supervisor',
     'save' => 'Gem',
     'set-primary' => 'Sæt som primær',
-    'socialite_connected' => 'tilsluttede',
-    'socialite_disconnected' => 'frakoblede',
     'summary.email' => 'E-mail',
     'summary.logged_at' => 'Seneste login',
     'summary.name' => 'Navn',

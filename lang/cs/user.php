@@ -49,8 +49,6 @@ return [
     'roles.supervisor' => 'Supervizor',
     'save' => 'Uložit',
     'set-primary' => 'Nastavit jako primární',
-    'socialite_connected' => 'připojil(a)',
-    'socialite_disconnected' => 'odpojil(a)',
     'summary.email' => 'E-mail',
     'summary.logged_at' => 'Poslední přihlášení',
     'summary.name' => 'Jméno',

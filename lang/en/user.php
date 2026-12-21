@@ -49,8 +49,6 @@ return [
     'roles.supervisor' => 'Supervisor',
     'save' => 'Save',
     'set-primary' => 'Set as primary',
-    'socialite_connected' => 'linked',
-    'socialite_disconnected' => 'unlinked',
     'summary.email' => 'Email',
     'summary.logged_at' => 'Last sign-in',
     'summary.name' => 'Name',
