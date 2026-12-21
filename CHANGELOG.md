@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [11.1.0] - 2026-12-20
+
+_Stable release based on [11.1.0-rc.1]._
+
+## [11.1.0-rc.1] - 2026-12-20
+
+### Fixed
+
+- The README and the AI guideline reference users with `foreignUuid32For(User::class)` or `foreignUuid32()`, not `foreignIdFor()` or `foreignUlid()`.
+
+### Changed
+
+- Rephrase the registration checkbox on the PIN login form to "Create a new account if not exists".
+
 ## [11.0.0] - 2026-12-20
 
 _Stable release based on [11.0.0-rc.1]._
@@ -2054,6 +2068,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[11.1.0]: https://github.com/internetguru/laravel-user/compare/v11.0.0...v11.1.0
+[11.1.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.0.0...staging
 [11.0.0]: https://github.com/internetguru/laravel-user/compare/v10.8.0...v11.0.0
 [11.0.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v10.8.0...staging
 [10.8.0]: https://github.com/internetguru/laravel-user/compare/v10.7.0...v10.8.0
