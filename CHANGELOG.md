@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The README and the AI guideline reference users with `foreignUuid32For(User::class)` or `foreignUuid32()`, not `foreignIdFor()` or `foreignUlid()`.
+
 ### Changed
 
 - Rephrase the registration checkbox on the PIN login form to "Create a new account if not exists".
