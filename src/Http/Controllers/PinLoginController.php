@@ -28,8 +28,10 @@ class PinLoginController extends Controller
         }
 
         $request->validate([
-            'g-recaptcha-response' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), 'recaptchav3'],
+            'g-recaptcha-response' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), 'recaptchav3:pin_login_form'],
             'email' => 'required|email|max:255',
+        ], [
+            'g-recaptcha-response.required' => __('recaptchav3::messages.not-loaded'),
         ]);
 
         $register = filter_var($request->input('register'), FILTER_VALIDATE_BOOLEAN);

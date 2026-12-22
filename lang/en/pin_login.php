@@ -5,6 +5,7 @@ return [
     'expires' => 'The code can be used once and will expire in 10 minutes. If you did not request the code, ignore this email.',
     'intro' => 'Enter the code below on the sign-in page:',
     'invalid' => 'Invalid code.',
+    'limit' => 'Too many verification codes were requested from your connection. Try again in an hour.',
     'pin_digit' => 'Code digit :pos of :total',
     'sent' => 'Verification code sent to your email.',
     'subject' => 'Your verification code',
