@@ -5,11 +5,13 @@ namespace InternetGuru\LaravelUser\Support;
 use App\Models\User;
 use BackedEnum;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use InternetGuru\LaravelUser\Enums\Role;
+use InternetGuru\LaravelUser\Models\User as BaseUser;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
@@ -49,10 +51,10 @@ class PermissionSummary
      *
      * @return array{rolePolicy: array<mixed>, instanceRolePolicy: array<mixed>, summary: self}
      */
-    public function shownTo(?User $user): array
+    public function shownTo(?Authenticatable $user): array
     {
         return [
-            'rolePolicy' => ! Instances::enabled() || $user?->isAdmin() ? $this->groupedByRole() : [],
+            'rolePolicy' => ! Instances::enabled() || ($user instanceof BaseUser && $user->isAdmin()) ? $this->groupedByRole() : [],
             'instanceRolePolicy' => $this->groupedByInstanceRole(),
             'summary' => $this,
         ];
