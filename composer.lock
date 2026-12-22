@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a096e521cbd9264681acddc8b4a39f92",
+    "content-hash": "b37777b08b9eca2172841664261e270e",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1402,22 +1402,22 @@
         },
         {
             "name": "internetguru/laravel-common",
-            "version": "v14.0.0",
+            "version": "v14.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/internetguru/laravel-common.git",
-                "reference": "fbd1ed75082f43cfcd6405fa48565cb6e630905a"
+                "reference": "79a4766c98a64b2dbaa600691b3aac3a4ef2a3ca"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/internetguru/laravel-common/zipball/fbd1ed75082f43cfcd6405fa48565cb6e630905a",
-                "reference": "fbd1ed75082f43cfcd6405fa48565cb6e630905a",
+                "url": "https://api.github.com/repos/internetguru/laravel-common/zipball/79a4766c98a64b2dbaa600691b3aac3a4ef2a3ca",
+                "reference": "79a4766c98a64b2dbaa600691b3aac3a4ef2a3ca",
                 "shasum": ""
             },
             "require": {
                 "bacon/bacon-qr-code": "^3.0",
                 "giggsey/libphonenumber-for-php-lite": "^9.0",
-                "internetguru/laravel-recaptchav3": "^1.0",
+                "internetguru/laravel-recaptchav3": "^1.7",
                 "laravel/framework": "^13.27",
                 "livewire/livewire": "^4.0",
                 "owenvoke/blade-fontawesome": "^2.6 || ^3.3",
@@ -1461,9 +1461,9 @@
             ],
             "support": {
                 "issues": "https://github.com/internetguru/laravel-common/issues",
-                "source": "https://github.com/internetguru/laravel-common/tree/v14.0.0"
+                "source": "https://github.com/internetguru/laravel-common/tree/v14.3.0"
             },
-            "time": "2026-12-21T08:21:17+00:00"
+            "time": "2026-12-22T09:32:50+00:00"
         },
         {
             "name": "internetguru/laravel-model-browser",
@@ -1529,16 +1529,16 @@
         },
         {
             "name": "internetguru/laravel-recaptchav3",
-            "version": "v1.6.0",
+            "version": "v1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/internetguru/laravel-recaptchav3.git",
-                "reference": "ca8576bec569c29fa2a927c543548b07bcc0282b"
+                "reference": "69cbaefb846a33f7cb7cb17c7c5256ccceb522bf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/internetguru/laravel-recaptchav3/zipball/ca8576bec569c29fa2a927c543548b07bcc0282b",
-                "reference": "ca8576bec569c29fa2a927c543548b07bcc0282b",
+                "url": "https://api.github.com/repos/internetguru/laravel-recaptchav3/zipball/69cbaefb846a33f7cb7cb17c7c5256ccceb522bf",
+                "reference": "69cbaefb846a33f7cb7cb17c7c5256ccceb522bf",
                 "shasum": ""
             },
             "require": {
@@ -1547,7 +1547,7 @@
                 "php": "^8.4"
             },
             "require-dev": {
-                "internetguru/laravel-scripts": "^1.7",
+                "internetguru/laravel-scripts": "^1.10",
                 "larastan/larastan": "^3.12",
                 "laravel/pint": "^1.17",
                 "livewire/livewire": "^3.5 || ^4.0",
@@ -1574,9 +1574,9 @@
             ],
             "description": "Interent Guru Laravel reCAPTCHA v3 package",
             "support": {
-                "source": "https://github.com/internetguru/laravel-recaptchav3/tree/v1.6.0"
+                "source": "https://github.com/internetguru/laravel-recaptchav3/tree/v1.7.0"
             },
-            "time": "2026-11-20T15:49:45+00:00"
+            "time": "2026-12-22T09:31:20+00:00"
         },
         {
             "name": "laravel/framework",

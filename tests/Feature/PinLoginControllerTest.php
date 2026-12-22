@@ -134,9 +134,44 @@ class PinLoginControllerTest extends TestCase
             'email' => 'test@example.com',
         ]);
 
-        $response->assertSessionHasErrors('g-recaptcha-response');
+        $response->assertSessionHasErrors(['g-recaptcha-response' => __('recaptchav3::messages.not-loaded')]);
         $this->assertDatabaseCount('pin_logins', 0);
         Notification::assertNothingSent();
+    }
+
+    public function test_the_form_fetches_its_token_for_the_action_the_controller_checks()
+    {
+        Notification::fake();
+        User::factory()->create(['email' => 'test@example.com']);
+        $recaptcha = $this->mock(RecaptchaV3::class);
+        $recaptcha->shouldReceive('isEnabled')->andReturn(true);
+        $recaptcha->shouldReceive('initJs')->andReturn('');
+        $recaptcha->shouldReceive('livewire')->andReturn('');
+        $recaptcha->shouldReceive('field')->andReturn('');
+        $recaptcha->shouldReceive('script')->andReturnUsing(fn (string $action) => "[action:$action]");
+        $recaptcha->shouldReceive('verify')->once()->with('token', null, 'pin_login_form')->andReturn(true);
+
+        $this->get(route('login'))->assertSee('[action:pin_login_form]', false);
+        $this->post(route('pin-login.form'), ['email' => 'test@example.com', 'g-recaptcha-response' => 'token'])
+            ->assertRedirect(route('pin-login.verify'));
+    }
+
+    public function test_pin_emails_are_limited_per_visitor_across_addresses()
+    {
+        Notification::fake();
+        $this->freezeTime();
+        config(['ig-common.throttle.mode' => 'log', 'ig-common.throttle.budgets.pin-login-email.limit' => 2]);
+        $send = fn (string $email) => $this->from(route('login'))->post(route('pin-login.form'), ['email' => $email, 'register' => '1']);
+
+        $send('a@example.com')->assertRedirect(route('pin-login.verify'));
+        // A PIN still valid is not sent again, so it does not count
+        $send('a@example.com')->assertRedirect(route('pin-login.verify'));
+        $send('b@example.com')->assertRedirect(route('pin-login.verify'));
+        $send('c@example.com')->assertRedirect(route('login'));
+        $this->assertSame(__('ig-user::pin_login.limit'), session('errors')?->first());
+
+        Notification::assertCount(2);
+        $this->assertDatabaseMissing('pin_logins', ['email' => 'c@example.com']);
     }
 
     public function test_send_pin_with_register_does_not_create_user_yet()
