@@ -19,6 +19,9 @@
     .socialite {
         padding-top: 0;
     }
+    dl + h2 {
+        margin-top: $spacer * 1.5;
+    }
     // Ways to connect are a choice in a card, not the big buttons of the sign-in page
     .socialite-buttons {
         flex-direction: row;

@@ -19,7 +19,7 @@
         margin-bottom: $spacer;
     }
     > p {
-        margin-bottom: $spacer * 1.5;
+        margin-bottom: $spacer * 1.5 !important;
     }
     ul {
         margin-bottom: 0;

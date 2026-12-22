@@ -55,9 +55,8 @@
                 @endif
             </ul>
             @if ($invitations->isNotEmpty())
-                {{-- A few waiting are read at once; many would push the list of users away --}}
-                <details class="application-invitations-waiting" @if ($invitations->count() <= 5) open @endif data-testid="application-invitations-waiting">
-                    <summary>{{ __('ig-user::instances.invitations.waiting', ['count' => $invitations->count()]) }}</summary>
+                <div class="application-invitations-waiting" data-testid="application-invitations-waiting">
+                    <div class="instance-list-lead">{{ __('ig-user::instances.invitations.waiting', ['count' => $invitations->count()]) }}</div>
                     <ul class="instance-list list-unstyled">
                         @foreach ($invitations as $invitation)
                             <li class="instance-list-item" data-testid="application-invitation-{{ $invitation->id }}">
@@ -74,7 +73,7 @@
                             </li>
                         @endforeach
                     </ul>
-                </details>
+                </div>
             @endif
             </div>
         </div>

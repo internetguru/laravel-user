@@ -172,10 +172,9 @@
     }
 }
 .application-invitations-waiting {
-    margin-top: $spacer;
+    margin-top: $spacer * 1.5;
 
-    > summary {
-        width: fit-content;
-        cursor: pointer;
+    > .instance-list-lead {
+        font-weight: $font-weight-bold;
     }
 }
