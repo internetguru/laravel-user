@@ -5,6 +5,7 @@ return [
     'expires' => 'Koden kan bruges én gang og udløber om 10 minutter. Hvis du ikke har anmodet om koden, skal du ignorere denne e-mail.',
     'intro' => 'Indtast bekræftelseskoden nedenfor på login-siden:',
     'invalid' => 'Ugyldig kode.',
+    'limit' => 'Der er anmodet om for mange bekræftelseskoder fra din forbindelse. Prøv igen om en time.',
     'pin_digit' => 'Kodeciffer :pos af :total',
     'sent' => 'Bekræftelseskoden er sendt til din e-mail.',
     'subject' => 'Din bekræftelseskode',

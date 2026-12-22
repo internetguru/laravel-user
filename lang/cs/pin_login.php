@@ -5,6 +5,7 @@ return [
     'expires' => 'Kód lze použít jednou a vyprší za 10 minut. Pokud jste o kód nežádali, e-mail ignorujte.',
     'intro' => 'Zadejte následující ověřovací kód na přihlašovací stránce:',
     'invalid' => 'Neplatný kód.',
+    'limit' => 'Z vašeho připojení bylo vyžádáno příliš mnoho ověřovacích kódů. Zkuste to znovu za hodinu.',
     'pin_digit' => 'Číslice kódu :pos z :total',
     'sent' => 'Ověřovací kód odeslán na váš e-mail.',
     'subject' => 'Váš ověřovací kód',

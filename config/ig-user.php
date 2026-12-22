@@ -6,6 +6,9 @@ return [
 
     'demo' => env('AUTH_DEMO', false),
 
+    // Sign-in codes one address of a visitor may have sent in an hour, to any emails together; 0 for no limit
+    'pin_email_limit' => (int) env('AUTH_PIN_EMAIL_LIMIT', 10),
+
     'merge' => env('AUTH_MERGE_ENABLED', false),
 
     // Up to this many merge candidates travel inside the user detail page and are filtered

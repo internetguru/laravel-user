@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- One visitor can have 10 sign-in codes sent in an hour, whatever addresses they enter; set `AUTH_PIN_EMAIL_LIMIT` to change it or to `0` to lift it.
+
+### Changed
+
+- When Google's reCAPTCHA is blocked, the sign-in form says that the security check could not load instead of naming a technical field.
+- The sign-in form accepts only a reCAPTCHA token fetched for it. An application overriding the form must keep the action `pin_login_form`, which `x-ig::form` sets by itself.
+
 ## [11.2.0] - 2026-12-21
 
 _Stable release based on [11.2.0-rc.1]._
