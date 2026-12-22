@@ -54,7 +54,7 @@ return [
     'mail.invitation.intro' => ':inviter har inviteret dig til :instance i rollen :role.',
     'mail.invitation.subject' => 'Invitation til :instance',
     'mail.members-action' => 'Se medlemmer',
-    'mail.request.app.intro' => ':name (:email) anmoder om en rolle i :instance. Du kan godkende eller afvise anmodningen over brugerlisten.',
+    'mail.request.app.intro' => ':name (:email) anmoder om en rolle i :instance. Du kan godkende eller afvise anmodningen under brugerlisten.',
     'mail.request.app.subject' => ':name anmoder om en rolle i :instance',
     'mail.request.intro' => ':name (:email) anmoder om at blive medlem af :instance. Du kan godkende eller afvise anmodningen på siden Medlemmer.',
     'mail.request.subject' => ':name anmoder om at blive medlem af :instance',

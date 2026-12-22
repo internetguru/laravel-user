@@ -15,7 +15,7 @@ Accounts, sign-in (Google, Seznam, e-mailed PIN, demo), roles, locale and the us
 
 ## Invitations and requests for a role
 
-- A manager invites someone by e-mail to a role in the whole application from the card above the user list (`<x-ig-user::application-members />`, styles from `ig::user/instances`); the role is capped by `AUTH_INVITATION_MAX_ROLE` and the inviter's own role and never lowers one already held. With `AUTH_ROLE_REQUESTS_ENABLED=true` a signed-in user asks for a role with `<x-ig-user::instance-request application />`. Change these only through `InternetGuru\LaravelUser\Support\ApplicationMemberships` (`invite`, `revoke`, `accept`, `request`, `approve`, `decline`).
+- A manager invites someone by e-mail to a role in the whole application from the card under the user list (`<x-ig-user::application-members />`, styles from `ig::user/instances`); the role is capped by `AUTH_INVITATION_MAX_ROLE` and the inviter's own role and never lowers one already held. With `AUTH_ROLE_REQUESTS_ENABLED=true` a signed-in user asks for a role with `<x-ig-user::instance-request application />`. Change these only through `InternetGuru\LaravelUser\Support\ApplicationMemberships` (`invite`, `revoke`, `accept`, `request`, `approve`, `decline`).
 
 ## Roles in an instance
 

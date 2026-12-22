@@ -547,7 +547,7 @@ invitation link, e-mails, limits and pruning serve both, and the rows are stored
 - **Limits.** The daily limits of instance invitations apply, the application counting as one instance:
   `instance_invitation_instance_limit` caps the invitations of all its managers together.
 
-The card with the line to invite, the invitations waiting and the requests stands above the user list
+The card with the line to invite, the invitations waiting and the requests stands under the user list
 (`<x-ig-user::application-members />`), for whoever may list the users; import `ig::user/instances` in `app.scss` for
 its layout. A user asks with `<x-ig-user::instance-request application />`, placed where the application wants it; it
 says whether they already have a role or wait for an answer.

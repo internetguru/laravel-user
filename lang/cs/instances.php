@@ -54,7 +54,7 @@ return [
     'mail.invitation.intro' => ':inviter vás zve do :instance v roli :role.',
     'mail.invitation.subject' => 'Pozvánka do :instance',
     'mail.members-action' => 'Zobrazit členy',
-    'mail.request.app.intro' => ':name (:email) žádá o roli v aplikaci :instance. Žádost můžete schválit nebo odmítnout nad seznamem uživatelů.',
+    'mail.request.app.intro' => ':name (:email) žádá o roli v aplikaci :instance. Žádost můžete schválit nebo odmítnout pod seznamem uživatelů.',
     'mail.request.app.subject' => ':name žádá o roli v aplikaci :instance',
     'mail.request.intro' => ':name (:email) žádá o přidání do :instance. Žádost můžete schválit nebo odmítnout na stránce Členové.',
     'mail.request.subject' => ':name žádá o přidání do :instance',

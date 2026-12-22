@@ -54,7 +54,7 @@ return [
     'mail.invitation.intro' => ':inviter has invited you to join :instance with the role :role.',
     'mail.invitation.subject' => 'Invitation to :instance',
     'mail.members-action' => 'View members',
-    'mail.request.app.intro' => ':name (:email) asks for a role in :instance. You can approve or decline the request above the user list.',
+    'mail.request.app.intro' => ':name (:email) asks for a role in :instance. You can approve or decline the request under the user list.',
     'mail.request.app.subject' => ':name asks for a role in :instance',
     'mail.request.intro' => ':name (:email) asks to join :instance. You can approve or decline the request on the Members page.',
     'mail.request.subject' => ':name asks to join :instance',
