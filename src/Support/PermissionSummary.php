@@ -44,6 +44,21 @@ class PermissionSummary
     public function __construct(protected PolicyArgumentResolver $resolver) {}
 
     /**
+     * What the view `ig-user::role-list` shows to a user. Where people hold roles in an instance, the roles of the whole
+     * application mean something only to its administrators.
+     *
+     * @return array{rolePolicy: array<mixed>, instanceRolePolicy: array<mixed>, summary: self}
+     */
+    public function shownTo(?User $user): array
+    {
+        return [
+            'rolePolicy' => ! Instances::enabled() || $user?->isAdmin() ? $this->groupedByRole() : [],
+            'instanceRolePolicy' => $this->groupedByInstanceRole(),
+            'summary' => $this,
+        ];
+    }
+
+    /**
      * Permissions each role gains (or loses) compared to the previous, less privileged role.
      *
      * @return array<string, array{role: BackedEnum, base: bool, granted: array<string, Permission>, revoked: array<string, Permission>}>

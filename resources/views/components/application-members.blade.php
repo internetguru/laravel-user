@@ -2,6 +2,7 @@
     <div class="row row-stretched">
         <div class="card col col-centered">
             <h2 class="h3 mb-3 fw-normal">@lang($heading)</h2>
+            <div class="application-members-body">
             <ul class="instance-list list-unstyled">
                 @foreach ($requests as $roleRequest)
                     <li class="instance-list-item" data-testid="application-request-{{ $roleRequest->user_id }}">
@@ -52,22 +53,30 @@
                         @endif
                     </li>
                 @endif
-
-                @foreach ($invitations as $invitation)
-                    <li class="instance-list-item" data-testid="application-invitation-{{ $invitation->id }}">
-                        <div class="instance-list-who">
-                            <strong>{{ $breakableEmail($invitation->email) }}</strong>
-                            <span class="instance-list-detail">{{ __('ig-user::instances.invitations.expires', ['date' => $invitation->expires_at->toDisplayTimezone()->dateTimeForHumans()]) }}</span>
-                        </div>
-                        <div class="instance-list-role">{!! formatUserRoleLabel($invitation->role) !!}</div>
-                        <div class="instance-list-actions">
-                            <x-ig::form class="editable-skip" :recaptcha="false" :action="route('users.invitations.revoke', ['invitation' => $invitation->id])">
-                                <button type="submit" class="btn btn-link link-danger">@lang('ig-user::instances.invitations.revoke')</button>
-                            </x-ig::form>
-                        </div>
-                    </li>
-                @endforeach
             </ul>
+            @if ($invitations->isNotEmpty())
+                {{-- A few waiting are read at once; many would push the list of users away --}}
+                <details class="application-invitations-waiting" @if ($invitations->count() <= 5) open @endif data-testid="application-invitations-waiting">
+                    <summary>{{ __('ig-user::instances.invitations.waiting', ['count' => $invitations->count()]) }}</summary>
+                    <ul class="instance-list list-unstyled">
+                        @foreach ($invitations as $invitation)
+                            <li class="instance-list-item" data-testid="application-invitation-{{ $invitation->id }}">
+                                <div class="instance-list-who">
+                                    <strong>{{ $breakableEmail($invitation->email) }}</strong>
+                                    <span class="instance-list-detail">{{ __('ig-user::instances.invitations.expires', ['date' => $invitation->expires_at->toDisplayTimezone()->dateTimeForHumans()]) }}</span>
+                                </div>
+                                <div class="instance-list-role">{!! formatUserRoleLabel($invitation->role) !!}</div>
+                                <div class="instance-list-actions">
+                                    <x-ig::form class="editable-skip" :recaptcha="false" :action="route('users.invitations.revoke', ['invitation' => $invitation->id])">
+                                        <button type="submit" class="btn btn-link link-danger">@lang('ig-user::instances.invitations.revoke')</button>
+                                    </x-ig::form>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
+            </div>
         </div>
     </div>
 </section>

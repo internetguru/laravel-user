@@ -8,10 +8,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
-- A manager invites someone to a role in the whole application, without instances: `<x-ig-user::application-members />` under the user list has the line to invite, the invitations waiting and, with `AUTH_ROLE_REQUESTS_ENABLED=true`, the requests for a role, which a user sends with `<x-ig-user::instance-request application />`. The rules are those of setting a role by hand (`UserPolicy::setRole`), and the link, limits and pruning are those of instance invitations (`ApplicationMemberships`, `AUTH_INVITATION_MAX_ROLE`). **Upgrade:** import `ig::user/instances` in `app.scss`, which lays the card out.
+- A manager invites someone to a role in the whole application, without instances: `<x-ig-user::application-members />` above the user list has the line to invite, the invitations waiting and, with `AUTH_ROLE_REQUESTS_ENABLED=true`, the requests for a role, which a user sends with `<x-ig-user::instance-request application />`. The rules are those of setting a role by hand (`UserPolicy::setRole`), and the link, limits and pruning are those of instance invitations (`ApplicationMemberships`, `AUTH_INVITATION_MAX_ROLE`). **Upgrade:** import `ig::user/instances` in `app.scss`, which lays the card out.
 
 ### Changed
 
+- "Users" is now "Users and roles": the invitations and requests that wait, what each role may do, closed until opened, and the list of users on a card as wide as the page, last, so it may grow. On a phone a user is a few lines instead of a table to scroll.
+- The user detail is named "My account" for oneself and by the user's name for others, its cards follow each other closely, and the ways to connect are small buttons side by side, shown only for one's own account.
+- `ig-common::layouts.base` no longer gets the prop `users` on the user list, which loaded every user for nothing.
 - An invitation to an instance may carry `MANAGER` when `instance_invitation_max_role` allows it, never above the inviter's own role; before, it never did, whatever was set.
 - The invitation link routes (`instances.invitation.show`, `instances.invitation.accept`) and the daily pruning of invitations and requests are registered without instances too; a link into an instance opens nothing while instances are off.
 - **Upgrade:** the instance alias `app` is reserved for the whole application; an application declaring it in `instance_models` fails to boot.

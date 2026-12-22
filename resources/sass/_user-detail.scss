@@ -1,13 +1,39 @@
-.section-user-detail {
+// The cards of the user pages follow each other closely, as parts of one page
+.section-user-detail,
+.section-instance-roles,
+.user-merges,
+.user-history {
+    padding-block: $spacer * 0.5;
+
     dd {
-        line-height: 2.35em;
-        margin-left: 0.8em;
+        margin: 0 0 $spacer * 0.75;
+    }
+    dd:last-child {
+        margin-bottom: 0;
+    }
+    time {
+        font-family: inherit !important;
+    }
+}
+.section-user-detail {
+    .socialite {
+        padding-top: 0;
+    }
+    // Ways to connect are a choice in a card, not the big buttons of the sign-in page
+    .socialite-buttons {
+        flex-direction: row;
+        gap: $spacer * 0.5;
+
+        > * {
+            width: auto;
+        }
+    }
+    a[class*="btn-socialite"] {
+        padding: $spacer * 0.5 $spacer;
+        font-size: 1em;
     }
     .socialite {
         @include link-color($red);
-    }
-    .user-edit-active {
-        margin-left: 0;
     }
     .btn-link {
         padding: 0;
@@ -16,9 +42,6 @@
     }
 }
 .user-merges {
-    dd {
-        margin-left: 0.8em;
-    }
     .btn-link {
         padding: 0;
         vertical-align: 0;
@@ -105,5 +128,68 @@ header {
     a > .svg-inline--fa {
         font-size: 1.25em;
         vertical-align: -0.2em;
+    }
+}
+
+// What each role may do, closed over the list of users; open, the roles are parts of the card, not cards in it
+.section-user-roles {
+    details.card {
+        max-width: none;
+    }
+    summary {
+        cursor: pointer;
+
+        > h2 {
+            display: inline;
+            margin: 0;
+        }
+    }
+    details[open] > summary {
+        margin-bottom: $spacer * 1.5;
+    }
+    .section {
+        padding: 0;
+    }
+    .card .card {
+        padding: 0;
+        background: none;
+        box-shadow: none;
+    }
+}
+// The list is as wide as the page and comes last, so it may grow
+.section-user-list {
+    .card {
+        max-width: none;
+        min-width: 0;
+    }
+
+    // On a phone a user is the name with the role, the email and the last sign-in under them, not a table to scroll
+    @media (max-width: 39.99em) {
+        .grid-table.grid-table.grid-table {
+            grid-template-columns: minmax(0, 1fr) auto;
+
+            .grid-head {
+                @include visually-hidden;
+            }
+            .grid-row {
+                padding-block: $spacer * 0.75;
+                border-bottom: thin solid $border-color;
+            }
+            .grid-cell {
+                grid-column: 1 / -1;
+                padding: 0;
+                border: 0;
+                background: none;
+                overflow-wrap: anywhere;
+
+                &:nth-child(1) {
+                    grid-column: 1;
+                }
+                &:nth-child(3) {
+                    grid-row: 1;
+                    grid-column: 2;
+                }
+            }
+        }
     }
 }
