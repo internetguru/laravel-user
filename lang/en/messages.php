@@ -2,18 +2,18 @@
 
 return [
 
-    'connect.exists.self' => 'Identity already linked to your account.',
-    'connect.exists' => 'Link failed. Identity already linked to another account.',
+    'connect.exists.self' => 'This identity is already linked to your account.',
+    'connect.exists' => 'This identity is already linked to another account.',
     'connect.success' => 'Identity linked to your account.',
     'disconnect.success' => 'Identity unlinked from your account.',
-    'identity.notfound' => 'Log in failed. Identity or email :email not found.',
-    'login.forbidden' => 'This action is not available for logged in users.',
-    'login.notfound' => 'Email doesn\'t exist.',
-    'login.required' => 'This action requires you to log in.',
+    'identity.notfound' => 'Sign-in failed. No account found for :email.',
+    'login.forbidden' => 'This action is not available while signed in.',
+    'login.notfound' => 'No account exists with this email.',
+    'login.required' => 'Sign in to continue.',
     'login.success' => 'Signed in as :name.',
     'register.exists' => 'This identity or its email is already registered.',
-    'register.noemail' => 'Registration failed. The provided identity does not contain an email address.',
-    'register.success' => 'Registered as :name.',
+    'register.noemail' => 'Sign-up failed. The provider did not share an email address.',
+    'register.success' => 'Signed up as :name.',
     'register.pin-login.success' => 'Account created. Verification code sent to your email.',
     'unexpected' => 'An unexpected error occurred. Please try again later.',
 

@@ -94,7 +94,7 @@ class UuidUserKeyMigrationTest extends TestCase
 
         $this->assertTrue(Uuid32::isValid($user->id));
         $this->assertSame($user->id, $user->uuid32());
-        $this->assertStringStartsWith(route('users.show', $user), $user->uuidUrl());
+        $this->assertStringStartsWith(route('users.show', $user), $user->uuid32Url());
         $this->assertTrue(User::find($user->id)->is($user));
     }
 

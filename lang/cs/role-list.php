@@ -14,7 +14,7 @@ return [
     'UserPolicy@merge' => 'Slučovat uživatelské účty',
 
     'instance-roles.title' => 'Role v pracovním prostoru',
-    'instance-roles.description' => 'Co smí člen v jednom pracovním prostoru podle role, kterou v něm má. Role v jednom pracovním prostoru nedává nic v jiném.',
+    'instance-roles.description' => 'Co může člen v pracovním prostoru dělat podle role, kterou v něm má. Role v jednom pracovním prostoru nedává žádná oprávnění v jiném.',
 
     'UserInstancePolicy@manageMembers' => 'Spravovat členy a jejich role',
     'UserInstancePolicy@invite' => 'Zvát nové členy',

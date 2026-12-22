@@ -17,6 +17,44 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - **Upgrade:** the instance alias `app` is reserved for the whole application; an application declaring it in `instance_models` fails to boot.
 - The view `ig-user::instances.invitation` takes `targetName` and `roleLabel`, and `ig-user::components.instance-request` takes `appName`; an application that overrides either adds them.
 
+## [11.2.0] - 2026-12-21
+
+_Stable release based on [11.2.0-rc.1]._
+
+## [11.2.0-rc.1] - 2026-12-21
+
+### Changed
+
+- Reword the English, Czech and Danish texts for clarity and consistent terms: "Sign in" and "Sign up" instead of "Log in" and "Register", "email" instead of "e-mail" in English, and "Create an account if I don't have one" for the checkbox on the sign-in form.
+
+### Removed
+
+- The unused translations `user.socialite_connected` and `user.socialite_disconnected`.
+
+## [11.1.0] - 2026-12-20
+
+_Stable release based on [11.1.0-rc.1]._
+
+## [11.1.0-rc.1] - 2026-12-20
+
+### Fixed
+
+- The README and the AI guideline reference users with `foreignUuid32For(User::class)` or `foreignUuid32()`, not `foreignIdFor()` or `foreignUlid()`.
+
+### Changed
+
+- Rephrase the registration checkbox on the PIN login form to "Create a new account if not exists".
+
+## [11.0.0] - 2026-12-20
+
+_Stable release based on [11.0.0-rc.1]._
+
+## [11.0.0-rc.1] - 2026-12-20
+
+### Changed
+
+- **Breaking:** Requires laravel-common 14, and `User` is keyed by its `HasUuid32Key` trait. An application migration with `foreignIdFor(User::class)` would make a 36-character UUID column on a fresh database: change it to `foreignUuid32For(User::class)`.
+
 ## [10.8.0] - 2026-12-20
 
 _Stable release based on [10.8.0-rc.1]._
@@ -2058,6 +2096,12 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
+[11.2.0]: https://github.com/internetguru/laravel-user/compare/v11.1.0...v11.2.0
+[11.2.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.1.0...staging
+[11.1.0]: https://github.com/internetguru/laravel-user/compare/v11.0.0...v11.1.0
+[11.1.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.0.0...staging
+[11.0.0]: https://github.com/internetguru/laravel-user/compare/v10.8.0...v11.0.0
+[11.0.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v10.8.0...staging
 [10.8.0]: https://github.com/internetguru/laravel-user/compare/v10.7.0...v10.8.0
 [10.8.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v10.7.0...staging
 [10.7.0]: https://github.com/internetguru/laravel-user/compare/v10.6.0...v10.7.0
