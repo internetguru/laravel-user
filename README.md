@@ -532,9 +532,9 @@ asks for one, which a manager approves with a role or declines. It needs no [ins
 invitation link, e-mails, limits and pruning serve both, and the rows are stored with the reserved target `app`, `0`
 (the alias `app` cannot be an instance model; the application fails to boot with one).
 
-- **Who.** Whoever may list the users (`UserPolicy::viewAny`, `MANAGER` and above) invites, revokes and decides
-  requests, as far as `UserPolicy::setRole` lets them set the role by hand: on an account of the lowest role for an
-  invitation, on the account itself when the link is accepted or a request approved.
+- **Who.** Whoever may list the users (`UserPolicy::viewAny`, `MANAGER` and above) revokes any waiting invitation, and
+  invites and decides requests as far as `UserPolicy::setRole` lets them set the role by hand: on an account of the
+  lowest role for an invitation, on the account itself when the link is accepted or a request approved.
 - **Roles.** An invitation carries a role above the lowest one, up to `invitation_max_role` and the inviter's own role,
   never `ADMIN`; the caps and the policy are applied again when the link is opened and accepted. A request is approved
   in any such role up to the approver's own.
@@ -544,7 +544,7 @@ invitation link, e-mails, limits and pruning serve both, and the rows are stored
   administrators while there is none, and the approval to the person who asked.
 - **Requests are off by default**, since every customer of an application with sign-in could ask.
 - **Invitations can be turned off** with `AUTH_INVITATION_MAX_ROLE` set to the lowest role; the card then shows only
-  what still waits.
+  what still waits, and a waiting invitation can still be revoked.
 - **Limits.** The daily limits of instance invitations apply, the application counting as one instance:
   `instance_invitation_instance_limit` caps the invitations of all its managers together.
 

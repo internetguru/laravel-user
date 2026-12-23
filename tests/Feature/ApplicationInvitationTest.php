@@ -73,6 +73,24 @@ class ApplicationInvitationTest extends ApplicationTestCase
         $this->get(route('instances.invitation.show'))->assertNotFound();
     }
 
+    public function test_a_waiting_invitation_is_revoked_even_after_invitations_are_turned_off()
+    {
+        $manager = $this->user(Role::MANAGER);
+        [$invitation] = $this->memberships()->invite('new@example.com', Role::OPERATOR, $manager);
+        config(['ig-user.invitation_max_role' => Role::CUSTOMER->value]);
+
+        $this->actingAs($manager)->get(route('users.index'))
+            ->assertDontSee('data-testid="application-invitations"', false)
+            ->assertSee('data-testid="application-invitation-' . $invitation->id . '"', false);
+        $this->actingAs($manager)
+            ->from(route('users.index'))
+            ->post(route('users.invitations.revoke', ['invitation' => $invitation->id]))
+            ->assertRedirect(route('users.index'))
+            ->assertSessionHas('success');
+
+        $this->assertNotNull($invitation->fresh()->revoked_at);
+    }
+
     public function test_a_user_asks_for_a_role_and_a_manager_approves_it_above_the_list()
     {
         $customer = $this->user(Role::CUSTOMER);

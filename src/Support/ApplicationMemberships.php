@@ -59,9 +59,6 @@ class ApplicationMemberships extends Memberships
     public function revoke(UserInstanceInvitation $invitation, User $by): void
     {
         Gate::forUser($by)->authorize('viewAny', User::class);
-        if ($this->invitableRoles($by) === []) {
-            throw InstanceMembershipException::roleNotAllowed();
-        }
 
         UserInstanceInvitation::query()
             ->forApplication()
