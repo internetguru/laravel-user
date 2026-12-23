@@ -9,14 +9,13 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
-use InternetGuru\LaravelUser\Models\User as BaseUser;
 use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use InternetGuru\LaravelUser\Notifications\InstanceInvitationAcceptedNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceInvitationNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceRequestApprovedNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceRequestNotification;
-use InternetGuru\LaravelUser\Policies\UserPolicy;
 use Tests\ApplicationTestCase;
+use Tests\Concerns\StrictRolePolicy;
 
 class ApplicationMembershipsTest extends ApplicationTestCase
 {
@@ -160,6 +159,35 @@ class ApplicationMembershipsTest extends ApplicationTestCase
         $this->memberships()->request($customer);
     }
 
+    public function test_only_who_could_give_the_role_declines_a_request()
+    {
+        $request = $this->memberships()->request($this->user(Role::CUSTOMER));
+        Gate::policy(User::class, StrictRolePolicy::class);
+
+        try {
+            $this->memberships()->decline($request, $this->user(Role::MANAGER));
+            $this->fail('Someone who may not set roles declined a request.');
+        } catch (InstanceMembershipException) {
+        }
+        $this->assertNull($request->fresh()->declined_at);
+
+        $this->memberships()->decline($request, $this->user(Role::ADMIN));
+        $this->assertNotNull($request->fresh()->declined_at);
+    }
+
+    public function test_accepting_an_invitation_settles_only_the_waiting_request_of_that_person()
+    {
+        $customer = $this->user(Role::CUSTOMER);
+        $request = $this->memberships()->request($customer);
+        $other = $this->memberships()->request($this->user(Role::CUSTOMER));
+        [, $url] = $this->memberships()->invite('new@example.com', Role::OPERATOR, $this->user(Role::MANAGER));
+
+        $this->memberships()->accept($this->token($url), $customer);
+
+        $this->assertNull($request->fresh());
+        $this->assertNotNull($other->fresh());
+    }
+
     public function test_requests_are_refused_while_they_are_off()
     {
         config(['ig-user.role_requests' => false]);
@@ -261,14 +289,5 @@ class ApplicationMembershipsTest extends ApplicationTestCase
 
         $this->expectException(InstanceMembershipException::class);
         $this->memberships()->accept($this->token($url), $this->user(Role::CUSTOMER));
-    }
-}
-
-/** A policy where only administrators set roles. */
-class StrictRolePolicy extends UserPolicy
-{
-    public function setRole(BaseUser $user, BaseUser $targetUser, int $newLevel): bool
-    {
-        return $user->isAdmin();
     }
 }

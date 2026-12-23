@@ -53,7 +53,6 @@ class ApplicationMembers extends Component
             'heading' => Application::requestsEnabled() ? 'ig-user::instances.app.heading' : 'ig-user::instances.app.heading.invitations',
             'invitations' => UserInstanceInvitation::query()->forApplication()->pending()->latest()->get(),
             'invitableRoles' => $memberships->invitableRoles($actor),
-            'approvableRoles' => $memberships->approvableRoles($actor),
             'newLink' => $this->newLink(),
         ];
     }
@@ -65,6 +64,15 @@ class ApplicationMembers extends Component
     public function roleOptions(array $roles): array
     {
         return array_map(fn ($role): array => ['id' => $role->value, 'name' => Application::roleLabel($role)], $roles);
+    }
+
+    /** @return list<Role> */
+    public function grantableRoles(UserInstanceRequest $request): array
+    {
+        /** @var User $actor */
+        $actor = $this->actor();
+
+        return $request->user === null ? [] : app(ApplicationMemberships::class)->grantableRoles($actor, $request->user);
     }
 
     /** An e-mail address that, where a row is too narrow for it, breaks before the @ rather than anywhere. */

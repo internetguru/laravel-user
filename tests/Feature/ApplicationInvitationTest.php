@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
 use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use Tests\ApplicationTestCase;
+use Tests\Concerns\StrictRolePolicy;
 
 class ApplicationInvitationTest extends ApplicationTestCase
 {
@@ -109,6 +112,30 @@ class ApplicationInvitationTest extends ApplicationTestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame(Role::OPERATOR, $customer->fresh()->role);
+    }
+
+    public function test_an_approval_that_changes_nothing_does_not_say_the_role_was_given()
+    {
+        $customer = $this->user(Role::CUSTOMER);
+        $request = $this->memberships()->request($customer);
+        $customer->update(['role' => Role::SUPERVISOR]);
+
+        $this->actingAs($this->user(Role::MANAGER))
+            ->post(route('users.requests.approve', ['roleRequest' => $request->id]), ['request_role' => Role::OPERATOR->value])
+            ->assertSessionHas('success', __('ig-user::instances.requests.app.unchanged', ['name' => $customer->name]));
+    }
+
+    public function test_who_may_not_set_roles_sees_a_request_without_the_buttons_to_decide_it()
+    {
+        $customer = $this->user(Role::CUSTOMER);
+        $this->memberships()->request($customer);
+        Gate::policy(User::class, StrictRolePolicy::class);
+
+        $this->actingAs($this->user(Role::MANAGER))->get(route('users.index'))
+            ->assertSee('data-testid="application-request-' . $customer->id . '"', false)
+            ->assertDontSee('data-testid="application-request-decline-' . $customer->id . '"', false);
+        $this->actingAs($this->user(Role::ADMIN))->get(route('users.index'))
+            ->assertSee('data-testid="application-request-decline-' . $customer->id . '"', false);
     }
 
     public function test_who_may_not_list_the_users_neither_revokes_nor_decides()

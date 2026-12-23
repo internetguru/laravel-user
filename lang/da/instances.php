@@ -85,6 +85,7 @@ return [
     'request.submit' => 'Anmod om medlemskab',
     'requests.app.approved' => ':name har fået rollen.',
     'requests.app.mark' => 'anmoder om en rolle',
+    'requests.app.unchanged' => ':name har allerede denne rolle eller en højere.',
     'requests.approve' => 'Godkend',
     'requests.approved' => ':name er nu medlem.',
     'requests.decline' => 'Afvis',

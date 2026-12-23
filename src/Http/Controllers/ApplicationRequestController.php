@@ -39,7 +39,11 @@ class ApplicationRequestController extends Controller
             return back()->withErrors($e->getMessage());
         }
 
-        return back()->with('success', __('ig-user::instances.requests.app.approved', ['name' => (string) $user->name]));
+        $message = $user->wasChanged('role')
+            ? __('ig-user::instances.requests.app.approved', ['name' => (string) $user->name])
+            : __('ig-user::instances.requests.app.unchanged', ['name' => (string) $user->name]);
+
+        return back()->with('success', $message);
     }
 
     public function decline(Request $request, ApplicationMemberships $memberships, string $roleRequest): RedirectResponse

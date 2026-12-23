@@ -85,6 +85,7 @@ return [
     'request.submit' => 'Ask to join',
     'requests.app.approved' => ':name got the role.',
     'requests.app.mark' => 'asks for a role',
+    'requests.app.unchanged' => ':name already has this role or a higher one.',
     'requests.approve' => 'Approve',
     'requests.approved' => ':name is now a member.',
     'requests.decline' => 'Decline',

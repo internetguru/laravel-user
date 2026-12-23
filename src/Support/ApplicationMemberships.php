@@ -95,6 +95,7 @@ class ApplicationMemberships extends Memberships
 
             $this->consume($invitation, $user);
             $this->grant($user, $role);
+            UserInstanceRequest::query()->forApplication()->pending()->where('user_id', $user->getKey())->delete();
 
             return [$user, $role, $inviter, $invitation];
         }, self::ATTEMPTS);
@@ -188,10 +189,12 @@ class ApplicationMemberships extends Memberships
         DB::transaction(function () use ($request, $by) {
             $by = $this->lockedUser($by);
             Gate::forUser($by)->authorize('viewAny', User::class);
-            if ($this->approvableRoles($by) === []) {
+            $waiting = $this->lockedRequest($request);
+            $user = $waiting->user ?? throw InstanceMembershipException::requestGone();
+            if ($this->grantableRoles($by, $user) === []) {
                 throw InstanceMembershipException::roleNotAllowed();
             }
-            $this->lockedRequest($request)->update(['declined_at' => now(), 'decided_by' => $by->getKey()]);
+            $waiting->update(['declined_at' => now(), 'decided_by' => $by->getKey()]);
         }, self::ATTEMPTS);
 
         Log::info('Application role request declined', ['request' => $request->getKey(), 'by' => $by->getKey()]);
@@ -212,6 +215,15 @@ class ApplicationMemberships extends Memberships
     public function approvableRoles(User $by): array
     {
         return $this->withinReach(Application::roles(), $by);
+    }
+
+    /** @return list<Role> the roles the user could give this person by approving their request */
+    public function grantableRoles(User $by, User $applicant): array
+    {
+        return array_values(array_filter(
+            $this->approvableRoles($by),
+            fn ($role): bool => Gate::forUser($by)->allows('setRole', [$applicant, $role->level()])
+        ));
     }
 
     /**

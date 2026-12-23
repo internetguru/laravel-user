@@ -5,29 +5,32 @@
             <div class="application-members-body">
             <ul class="instance-list list-unstyled">
                 @foreach ($requests as $roleRequest)
+                    @php($roles = $grantableRoles($roleRequest))
                     <li class="instance-list-item" data-testid="application-request-{{ $roleRequest->user_id }}">
                         <div class="instance-list-who">
                             <strong>{{ $roleRequest->user?->name }}</strong>
                             · @lang('ig-user::instances.requests.app.mark')
                             <span class="instance-list-detail">{{ $breakableEmail($roleRequest->user?->email) }}</span>
                         </div>
-                        <div class="instance-list-role">
-                            <x-ig::form class="editable-skip" :recaptcha="false" :action="route('users.requests.approve', ['roleRequest' => $roleRequest->id])">
-                                <x-ig::input
-                                    type="select"
-                                    name="request_role"
-                                    :id="'application-request-role-' . $roleRequest->user_id"
-                                    :options="$roleOptions($approvableRoles)"
-                                    :aria-label="__('ig-user::instances.members.role.name', ['name' => (string) $roleRequest->user?->name])"
-                                >@lang('ig-user::instances.members.role')</x-ig::input>
-                                <x-ig::submit>@lang('ig-user::instances.requests.approve')</x-ig::submit>
-                            </x-ig::form>
-                        </div>
-                        <div class="instance-list-actions">
-                            <x-ig::form class="editable-skip" :recaptcha="false" :action="route('users.requests.decline', ['roleRequest' => $roleRequest->id])">
-                                <button type="submit" class="btn btn-link link-danger" data-testid="application-request-decline-{{ $roleRequest->user_id }}">@lang('ig-user::instances.requests.decline')</button>
-                            </x-ig::form>
-                        </div>
+                        @if ($roles !== [])
+                            <div class="instance-list-role">
+                                <x-ig::form class="editable-skip" :recaptcha="false" :action="route('users.requests.approve', ['roleRequest' => $roleRequest->id])">
+                                    <x-ig::input
+                                        type="select"
+                                        name="request_role"
+                                        :id="'application-request-role-' . $roleRequest->user_id"
+                                        :options="$roleOptions($roles)"
+                                        :aria-label="__('ig-user::instances.members.role.name', ['name' => (string) $roleRequest->user?->name])"
+                                    >@lang('ig-user::instances.members.role')</x-ig::input>
+                                    <x-ig::submit>@lang('ig-user::instances.requests.approve')</x-ig::submit>
+                                </x-ig::form>
+                            </div>
+                            <div class="instance-list-actions">
+                                <x-ig::form class="editable-skip" :recaptcha="false" :action="route('users.requests.decline', ['roleRequest' => $roleRequest->id])">
+                                    <button type="submit" class="btn btn-link link-danger" data-testid="application-request-decline-{{ $roleRequest->user_id }}">@lang('ig-user::instances.requests.decline')</button>
+                                </x-ig::form>
+                            </div>
+                        @endif
                     </li>
                 @endforeach
 

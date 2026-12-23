@@ -85,6 +85,7 @@ return [
     'request.submit' => 'Požádat o přidání',
     'requests.app.approved' => ':name dostal(a) roli.',
     'requests.app.mark' => 'žádá o roli',
+    'requests.app.unchanged' => ':name už tuto nebo vyšší roli má.',
     'requests.approve' => 'Schválit',
     'requests.approved' => ':name je nyní členem.',
     'requests.decline' => 'Odmítnout',

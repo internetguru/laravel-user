@@ -534,12 +534,13 @@ invitation link, e-mails, limits and pruning serve both, and the rows are stored
 
 - **Who.** Whoever may list the users (`UserPolicy::viewAny`, `MANAGER` and above) revokes any waiting invitation, and
   invites and decides requests as far as `UserPolicy::setRole` lets them set the role by hand: on an account of the
-  lowest role for an invitation, on the account itself when the link is accepted or a request approved.
+  lowest role for an invitation, on the account itself when the link is accepted or a request approved or declined.
 - **Roles.** An invitation carries a role above the lowest one, up to `invitation_max_role` and the inviter's own role,
   never `ADMIN`; the caps and the policy are applied again when the link is opened and accepted. A request is approved
   in any such role up to the approver's own.
 - **Never lower.** Accepting or approving never lowers a role. Someone who already holds the role or a higher one keeps
-  it, and the link stays usable. Who already has a role above the lowest one does not ask for one.
+  it, and the link stays usable. Who already has a role above the lowest one does not ask for one, and accepting an
+  invitation settles a request still waiting.
 - **Who is told.** The inviter learns that an invitation was accepted. A request goes to the managers, or to the
   administrators while there is none, and the approval to the person who asked.
 - **Requests are off by default**, since every customer of an application with sign-in could ask.
@@ -904,6 +905,7 @@ Changes worth considering that were not carried out yet: what to do and why.
 - **OAuth: highlight by language, with an override.** Pick the highlighted providers from hard-coded default sets in the package, keyed by app locale or `Accept-Language` rather than IP (e.g. `cs`/`sk` → Seznam, Google; otherwise Google, Facebook), since language predicts which accounts a user has better than location does. Resolve it per request, not in config, so `config:cache` does not freeze it. Replace `{X}_OAUTH_ENABLED` with `{X}_OAUTH_HIGHLIGHT`: unset follows the default set, `true`/`false` overrides it.
 - **OAuth: last-used provider first.** Remember the provider the user last signed in with in a cookie and always show it first as a full button, ahead of the default set.
 - **Shared accounts with a personal PIN.** Let a shared login, such as one for a shop counter, work with its regular permissions while selected sensitive operations ask for a personal PIN that identifies the real user. The operation then runs and is logged under that user, and only if that user has the permission. It belongs here because it is about identity and permissions, and every app with a shared terminal would reuse it. Settle PIN hashing, lockout after failed attempts and the audit trail first.
+- **Role requests: settle one when the role is set by hand.** Delete a waiting request for a role in the application (`user_instance_requests` with the target `app`) once a manager gives the person a role on the user detail. The card hides it, but until it expires it counts toward `instance_request_max_waiting` and shows again if the role is taken away. Decide first where it belongs: in `UserController::update`, or on the `User` model to cover applications that change the role in their own code.
 - **Add-to-homescreen guide on `<x-ig::modal>`.** Replace the `pwa-add-to-homescreen` library with a component on `<x-ig::modal>`: one block of steps per platform, a native Install button where the browser offers one, and text in `lang/`. The library needs a layer of patches and looks unlike the other modals, while the modal now handles focus itself (laravel-common). Needs a major version and Pavel's review first. Once done, remove the npm package, the `addToHomescreenAssets` Vite plugin, `resources/js/add-to-homescreen.js`, `add-to-homescreen.scss` and their README setup.
 
 ## License & Commercial Terms
