@@ -36,6 +36,12 @@ return [
 
     'system_notice_role' => env('AUTH_SYSTEM_NOTICE_ROLE', 'operator'),
 
+    // The highest role an invitation to the whole application may carry, never above the inviter's own role
+    'invitation_max_role' => env('AUTH_INVITATION_MAX_ROLE', 'supervisor'),
+
+    // Signed-in users may ask a manager for a role in the whole application; off by default, as every customer could ask
+    'role_requests' => env('AUTH_ROLE_REQUESTS_ENABLED', false),
+
     // Roles held in one instance of the application, such as a restaurant or a team; off by default
     'instances' => env('AUTH_INSTANCES_ENABLED', false),
 
@@ -44,7 +50,7 @@ return [
 
     'instance_roles' => ['operator', 'supervisor', 'manager'],
 
-    // The highest role an invitation may carry; never MANAGER or above, whatever is set here
+    // The highest role an invitation may carry, never above the inviter's own role in the instance
     'instance_invitation_max_role' => env('AUTH_INSTANCE_INVITATION_MAX_ROLE', 'supervisor'),
 
     'instance_invitation_days' => (int) env('AUTH_INSTANCE_INVITATION_DAYS', 7),

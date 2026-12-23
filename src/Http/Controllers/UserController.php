@@ -16,6 +16,7 @@ use InternetGuru\LaravelCommon\Rules\Phone;
 use InternetGuru\LaravelCommon\Rules\Uuid32;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Rules\PersonName;
+use InternetGuru\LaravelUser\Support\PermissionSummary;
 
 class UserController extends Controller
 {
@@ -26,14 +27,12 @@ class UserController extends Controller
     /**
      * @return View
      */
-    public function index()
+    public function index(Request $request, PermissionSummary $summary)
     {
         return view('ig-common::layouts.base', [
             'view' => 'users.index',
             'prefix' => 'ig-user::',
-            'props' => [
-                'users' => User::all(),
-            ],
+            'props' => $summary->shownTo($request->user()),
         ]);
     }
 
@@ -52,6 +51,7 @@ class UserController extends Controller
         return view('ig-common::layouts.base', [
             'view' => 'users.show',
             'prefix' => 'ig-user::',
+            'title' => $user->is($request->user()) ? __('ig-user::layouts.users.show.own-title') : ($user->name ?: $user->email),
             'props' => [
                 'user' => $user,
                 'refusedField' => $refusedField,

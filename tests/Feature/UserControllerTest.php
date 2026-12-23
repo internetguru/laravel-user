@@ -21,16 +21,16 @@ class UserControllerTest extends TestCase
     public function test_index_displays_users()
     {
         $admin = User::factory()->create(['role' => Role::ADMIN]);
-        $users = User::factory()->count(3)->create();
+        $users = User::factory()->count(3)->create(['logged_at' => now()]);
 
         $response = $this->actingAs($admin)->get(route('users.index'));
 
         $response->assertStatus(200);
         $response->assertViewIs('ig-common::layouts.base');
         $response->assertViewHas('view', 'users.index');
-        $response->assertViewHas('props.users', function ($viewUsers) use ($users, $admin) {
-            return $viewUsers->contains($admin) && $viewUsers->intersect($users)->count() === 3;
-        });
+        foreach ($users->push($admin) as $user) {
+            $response->assertSeeText($user->email);
+        }
     }
 
     public function test_index_shows_last_login()

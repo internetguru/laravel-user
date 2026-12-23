@@ -85,7 +85,7 @@
                         </div>
                         <div class="instance-list-actions">
                             <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('requests.decline', $instance, ['joinRequest' => $joinRequest->id])">
-                                <button type="submit" class="btn btn-link link-danger" data-testid="instance-request-decline-{{ $joinRequest->user_id }}">@lang('ig-user::instances.requests.decline')</button>
+                                <button type="submit" class="btn btn-link link-danger" data-testid="instance-request-decline-{{ $joinRequest->user_id }}" aria-label="{{ __('ig-user::instances.requests.decline.name', ['name' => (string) $joinRequest->user?->name]) }}">@lang('ig-user::instances.requests.decline')</button>
                             </x-ig::form>
                         </div>
                     </li>
@@ -123,7 +123,7 @@
                             <div class="instance-list-role">{!! formatInstanceRoleLabel($invitation->role) !!}</div>
                             <div class="instance-list-actions">
                                 <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('invitations.revoke', $instance, ['invitation' => $invitation->id])">
-                                    <button type="submit" class="btn btn-link link-danger">@lang('ig-user::instances.invitations.revoke')</button>
+                                    <button type="submit" class="btn btn-link link-danger" aria-label="{{ __('ig-user::instances.invitations.revoke.name', ['email' => $invitation->email]) }}">@lang('ig-user::instances.invitations.revoke')</button>
                                 </x-ig::form>
                             </div>
                         </li>

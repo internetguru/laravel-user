@@ -13,6 +13,8 @@ use Illuminate\Validation\Rule;
 use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
+use InternetGuru\LaravelUser\Support\Application;
+use InternetGuru\LaravelUser\Support\ApplicationMemberships;
 use InternetGuru\LaravelUser\Support\InstanceMemberships;
 use InternetGuru\LaravelUser\Support\Instances;
 use Symfony\Component\HttpFoundation\Response;
@@ -71,7 +73,7 @@ class InstanceInvitationController extends Controller
         return back()->with('success', __('ig-user::instances.invitations.revoked', ['email' => $pending->email]));
     }
 
-    public function show(Request $request, InstanceMemberships $memberships): Response
+    public function show(Request $request, InstanceMemberships $memberships, ApplicationMemberships $application): Response
     {
         $address = route('instances.invitation.show');
 
@@ -81,11 +83,19 @@ class InstanceInvitationController extends Controller
 
         $token = $this->secret($request);
         $invitation = $token === null ? null : $memberships->findInvitation($token);
-        $instance = $invitation?->resolveInstance();
+        // A link into an instance leads nowhere while the application has instances off
+        $instance = Instances::enabled() ? $invitation?->resolveInstance() : null;
+        $role = match (true) {
+            $invitation === null => null,
+            $invitation->isForApplication() => $application->redeemableRole($invitation),
+            $instance !== null => $invitation->role,
+            default => null,
+        };
+        $valid = $invitation !== null && $role !== null;
         /** @var User|null $user */
         $user = $request->user();
 
-        if ($invitation !== null && $instance !== null && $user === null) {
+        if ($valid && $user === null) {
             redirect()->setIntendedUrl($address);
         }
 
@@ -94,18 +104,35 @@ class InstanceInvitationController extends Controller
                 'view' => 'instances.invitation',
                 'prefix' => 'ig-user::',
                 'props' => [
-                    'invitation' => $instance === null ? null : $invitation,
+                    'invitation' => $valid ? $invitation : null,
                     'instance' => $instance,
-                    'mayRedeem' => $invitation !== null && $user !== null && $memberships->mayRedeem($invitation, $user),
+                    'targetName' => $instance === null ? Application::name() : Instances::name($instance),
+                    'roleLabel' => $role === null ? '' : ($instance === null ? Application::roleLabel($role) : Instances::roleLabel($role)),
+                    'mayRedeem' => $valid && $user !== null && $memberships->mayRedeem($invitation, $user),
                 ],
-            ], $instance === null ? 404 : 200)
+            ], $valid ? 200 : 404)
             ->header('Referrer-Policy', 'no-referrer');
     }
 
-    public function accept(Request $request, InstanceMemberships $memberships): RedirectResponse
+    public function accept(Request $request, InstanceMemberships $memberships, ApplicationMemberships $application): RedirectResponse
     {
+        $token = $this->secret($request) ?? '';
+
         try {
-            $membership = $memberships->accept($this->secret($request) ?? '', $this->user($request));
+            if ($memberships->findInvitation($token)?->isForApplication() === true) {
+                $user = $application->accept($token, $this->user($request));
+                $request->session()->forget(self::SESSION_KEY);
+
+                return redirect()->to(Application::url())->with('success', __('ig-user::instances.invitation.app.accepted', [
+                    'role' => Application::roleLabel($user->role),
+                    'app' => Application::name(),
+                ]));
+            }
+
+            if (! Instances::enabled()) {
+                throw InstanceMembershipException::invitationInvalid();
+            }
+            $membership = $memberships->accept($token, $this->user($request));
         } catch (InstanceMembershipException $e) {
             return redirect()->route('instances.invitation.show')->withErrors($e->getMessage());
         }
