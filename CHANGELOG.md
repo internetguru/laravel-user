@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - **Upgrade:** the instance alias `app` is reserved for the whole application; an application declaring it in `instance_models` fails to boot.
 - The view `ig-user::instances.invitation` takes `targetName` and `roleLabel`, and `ig-user::components.instance-request` takes `appName`; an application that overrides either adds them.
 
+### Fixed
+
+- The buttons to decline a request and to revoke an invitation tell a screen reader whose it is.
+
 ## [11.3.0] - 2026-12-21
 
 _Stable release based on [11.3.0-rc.1]._

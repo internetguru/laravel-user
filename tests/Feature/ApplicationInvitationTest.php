@@ -125,6 +125,18 @@ class ApplicationInvitationTest extends ApplicationTestCase
             ->assertSessionHas('success', __('ig-user::instances.requests.app.unchanged', ['name' => $customer->name]));
     }
 
+    public function test_the_buttons_to_decline_and_revoke_say_whose_row_it_is()
+    {
+        $manager = $this->user(Role::MANAGER);
+        $customer = $this->user(Role::CUSTOMER);
+        $this->memberships()->invite('new@example.com', Role::OPERATOR, $manager);
+        $this->memberships()->request($customer);
+
+        $this->actingAs($manager)->get(route('users.index'))
+            ->assertSee('aria-label="' . e(__('ig-user::instances.requests.decline.name', ['name' => $customer->name])) . '"', false)
+            ->assertSee('aria-label="' . e(__('ig-user::instances.invitations.revoke.name', ['email' => 'new@example.com'])) . '"', false);
+    }
+
     public function test_who_may_not_set_roles_sees_a_request_without_the_buttons_to_decide_it()
     {
         $customer = $this->user(Role::CUSTOMER);
