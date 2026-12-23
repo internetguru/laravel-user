@@ -260,7 +260,7 @@ It adds the signed-in user's language:
 
 The package provides a user list at `/users` and a user detail page at `/users/{user}`, built on `laravel-model-browser`. Access is controlled by `UserPolicy`.
 
-Users can update their own `name`, `email`, `phone`, and `role` via POST to `/users/{user}`. Role changes are subject to the `setRole` policy.
+Users can update their own `name`, `email`, `phone`, and `role` via POST to `/users/{user}`. Role changes are subject to the `crud` and `setRole` policies.
 
 ### Phone Numbers
 
@@ -443,7 +443,7 @@ The history is displayed on the user detail page, visible to managers and above.
 | `crud` | User can edit themselves; admins can edit all; managers can edit users with lower/equal roles |
 | `viewAny` | Managers and above can view the user list |
 | `administrate` | Managers and above; needed besides `crud` to change an e-mail |
-| `setRole` | Admins can set any role; managers can set roles up to their own level |
+| `setRole` | Admins can set any role; managers can set roles up to their own level, on accounts up to their own level |
 | `merge` | Managers and above, both subjects editable; requires `AUTH_MERGE_ENABLED=true` |
 | `viewRoleList` | Everyone signed in; override to restrict the roles and permissions page |
 

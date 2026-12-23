@@ -100,8 +100,7 @@ class UserPolicy
 
     /**
      * Admins can set any role
-     * Managers can set lower roles than themselves
-     * Managers can set the same role (no change)
+     * Managers can set roles up to their own, but not to an account above them
      */
     public function setRole(User $user, User $targetUser, int $newLevel): bool
     {
@@ -113,10 +112,7 @@ class UserPolicy
             return false;
         }
 
-        if ($newLevel == $targetUser->role->level()) {
-            return true;
-        }
-
-        return $newLevel <= User::MANAGER_LEVEL;
+        return $targetUser->role->level() <= User::MANAGER_LEVEL
+            && $newLevel <= User::MANAGER_LEVEL;
     }
 }

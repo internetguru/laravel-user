@@ -168,7 +168,9 @@ class ApplicationMemberships extends Memberships
             if (! in_array($role, $this->approvableRoles($by), true)) {
                 throw InstanceMembershipException::roleNotAllowed();
             }
-            Gate::forUser($by)->authorize('setRole', [$user, $role->level()]);
+            if (! Gate::forUser($by)->allows('setRole', [$user, $role->level()])) {
+                throw InstanceMembershipException::roleNotAllowed();
+            }
 
             $waiting->delete();
 

@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
@@ -12,6 +13,7 @@ use InternetGuru\LaravelCommon\Http\Middleware\PreventDuplicateSubmissions;
 use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\Enums\Role;
 use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\LenientRolePolicy;
 use Tests\TestCase;
 
 class UserControllerTest extends TestCase
@@ -299,6 +301,31 @@ class UserControllerTest extends TestCase
             ->assertSeeInOrder(['data-testid="input-error-' . $field . '"', $error], false);
 
         $this->assertSame([false], $toastErrors->all());
+    }
+
+    public function test_a_manager_cannot_lower_the_role_of_an_administrator()
+    {
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+
+        $this->actingAs(User::factory()->create(['role' => Role::MANAGER]))
+            ->post(route('users.update', $admin), ['role' => Role::CUSTOMER->value])
+            ->assertForbidden();
+
+        $this->assertSame(Role::ADMIN, $admin->fresh()->role);
+    }
+
+    public function test_an_administrator_keeps_the_role_even_when_the_application_sets_roles_by_a_rule_of_its_own()
+    {
+        Gate::policy(User::class, LenientRolePolicy::class);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $peer = User::factory()->create(['role' => Role::MANAGER]);
+        $this->actingAs(User::factory()->create(['role' => Role::MANAGER]));
+
+        $this->post(route('users.update', $admin), ['role' => Role::CUSTOMER->value])->assertForbidden();
+        $this->post(route('users.update', $peer), ['role' => Role::OPERATOR->value])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(Role::ADMIN, $admin->fresh()->role);
+        $this->assertSame(Role::OPERATOR, $peer->fresh()->role);
     }
 
     public function test_a_refused_role_is_explained_at_the_field_and_without_a_toast()

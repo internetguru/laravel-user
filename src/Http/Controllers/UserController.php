@@ -97,6 +97,7 @@ class UserController extends Controller
                 'role' => ['required', Rule::enum(User::roles())],
             ]);
             $role = User::roles()::from($request->role);
+            Gate::authorize('crud', $user);
             Gate::authorize('setRole', [$user, $role->level()]);
 
             return $this->updateRole($request, $user, $role);
