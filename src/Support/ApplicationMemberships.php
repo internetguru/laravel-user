@@ -20,8 +20,8 @@ use SensitiveParameter;
 
 /**
  * Invitations to a role in the whole application and requests for one. They follow the rules of setting a role by hand:
- * whoever may list the users (`viewAny`) invites and decides requests, never above their own role, and getting a role this
- * way never lowers one already held.
+ * whoever may list the users (`viewAny`) invites and decides requests as far as `setRole` lets them give the role, never
+ * above their own, and getting a role this way never lowers one already held.
  */
 class ApplicationMemberships extends Memberships
 {

@@ -86,6 +86,7 @@ return [
     'request.submit' => 'Ask to join',
     'requests.app.approved' => ':name got the role.',
     'requests.app.mark' => 'asks for a role',
+    'requests.app.out-of-reach' => 'You cannot give this person a role, so someone else has to decide the request.',
     'requests.app.unchanged' => ':name already has this role or a higher one.',
     'requests.approve' => 'Approve',
     'requests.approved' => ':name is now a member.',

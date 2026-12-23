@@ -86,6 +86,7 @@ return [
     'request.submit' => 'Požádat o přidání',
     'requests.app.approved' => ':name dostal(a) roli.',
     'requests.app.mark' => 'žádá o roli',
+    'requests.app.out-of-reach' => 'Této osobě nemůžete dát roli, o žádosti proto musí rozhodnout někdo jiný.',
     'requests.app.unchanged' => ':name už tuto nebo vyšší roli má.',
     'requests.approve' => 'Schválit',
     'requests.approved' => ':name je nyní členem.',

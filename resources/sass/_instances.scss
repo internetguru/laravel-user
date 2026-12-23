@@ -84,6 +84,10 @@
 .instance-list-detail {
     display: block;
 }
+// On a line of its own: within the columns of the role, a sentence would squeeze the names
+.instance-list-note {
+    grid-column: 1 / -1;
+}
 // The role and the button that saves it take a column each, shared by the form that holds them both
 .instance-list-role {
     &,

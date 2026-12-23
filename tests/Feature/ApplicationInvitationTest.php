@@ -109,7 +109,8 @@ class ApplicationInvitationTest extends ApplicationTestCase
 
         $this->actingAs($manager)
             ->post(route('users.requests.approve', ['roleRequest' => $request->id]), ['request_role' => Role::OPERATOR->value])
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', __('ig-user::instances.requests.app.approved', ['name' => $customer->name]));
 
         $this->assertSame(Role::OPERATOR, $customer->fresh()->role);
     }
@@ -137,15 +138,24 @@ class ApplicationInvitationTest extends ApplicationTestCase
             ->assertSee('aria-label="' . e(__('ig-user::instances.invitations.revoke.name', ['email' => 'new@example.com'])) . '"', false);
     }
 
-    public function test_who_may_not_set_roles_sees_a_request_without_the_buttons_to_decide_it()
+    public function test_who_may_not_set_roles_sees_a_request_but_neither_decides_nor_declines_it()
     {
         $customer = $this->user(Role::CUSTOMER);
-        $this->memberships()->request($customer);
+        $request = $this->memberships()->request($customer);
         Gate::policy(User::class, StrictRolePolicy::class);
+        $manager = $this->user(Role::MANAGER);
 
-        $this->actingAs($this->user(Role::MANAGER))->get(route('users.index'))
+        $this->actingAs($manager)->get(route('users.index'))
             ->assertSee('data-testid="application-request-' . $customer->id . '"', false)
+            ->assertSee(__('ig-user::instances.requests.app.out-of-reach'))
             ->assertDontSee('data-testid="application-request-decline-' . $customer->id . '"', false);
+        $this->actingAs($manager)
+            ->from(route('users.index'))
+            ->post(route('users.requests.decline', ['roleRequest' => $request->id]))
+            ->assertRedirect(route('users.index'))
+            ->assertSessionHasErrors();
+        $this->assertNull($request->fresh()->declined_at);
+
         $this->actingAs($this->user(Role::ADMIN))->get(route('users.index'))
             ->assertSee('data-testid="application-request-decline-' . $customer->id . '"', false);
     }

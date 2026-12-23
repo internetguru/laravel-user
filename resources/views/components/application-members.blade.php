@@ -30,6 +30,8 @@
                                     <button type="submit" class="btn btn-link link-danger" data-testid="application-request-decline-{{ $roleRequest->user_id }}" aria-label="{{ __('ig-user::instances.requests.decline.name', ['name' => (string) $roleRequest->user?->name]) }}">@lang('ig-user::instances.requests.decline')</button>
                                 </x-ig::form>
                             </div>
+                        @else
+                            <div class="instance-list-note">@lang('ig-user::instances.requests.app.out-of-reach')</div>
                         @endif
                     </li>
                 @endforeach

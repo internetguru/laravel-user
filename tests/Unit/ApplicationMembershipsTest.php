@@ -175,17 +175,32 @@ class ApplicationMembershipsTest extends ApplicationTestCase
         $this->assertNotNull($request->fresh()->declined_at);
     }
 
-    public function test_accepting_an_invitation_settles_only_the_waiting_request_of_that_person()
+    public function test_accepting_an_invitation_settles_only_the_waiting_request_of_that_person_for_the_application()
     {
         $customer = $this->user(Role::CUSTOMER);
         $request = $this->memberships()->request($customer);
         $other = $this->memberships()->request($this->user(Role::CUSTOMER));
+        $toInstance = UserInstanceRequest::create(['instance_type' => 'team', 'instance_id' => 1, 'user_id' => $customer->id]);
         [, $url] = $this->memberships()->invite('new@example.com', Role::OPERATOR, $this->user(Role::MANAGER));
 
         $this->memberships()->accept($this->token($url), $customer);
 
         $this->assertNull($request->fresh());
         $this->assertNotNull($other->fresh());
+        $this->assertNotNull($toInstance->fresh());
+    }
+
+    public function test_accepting_an_invitation_keeps_a_declined_request()
+    {
+        $manager = $this->user(Role::MANAGER);
+        $customer = $this->user(Role::CUSTOMER);
+        $request = $this->memberships()->request($customer);
+        $this->memberships()->decline($request, $manager);
+        [, $url] = $this->memberships()->invite('new@example.com', Role::OPERATOR, $manager);
+
+        $this->memberships()->accept($this->token($url), $customer);
+
+        $this->assertNotNull($request->fresh());
     }
 
     public function test_requests_are_refused_while_they_are_off()

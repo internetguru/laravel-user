@@ -73,11 +73,13 @@ class InstanceMembersTest extends InstanceTestCase
                 __('ig-user::instances.requests.mark'),
                 __('ig-user::instances.requests.approve'),
                 'data-testid="instance-request-decline-' . $asking->id . '"',
+                'aria-label="' . e(__('ig-user::instances.requests.decline.name', ['name' => $asking->name])) . '"',
                 'data-testid="instance-invitations"',
                 '<div class="instance-list-lead">' . __('ig-user::instances.invitations.new') . '</div>',
                 'id="instance-invitation-email"',
                 __('ig-user::instances.invitations.send'),
                 'data-testid="instance-invitation-' . $invitation->id . '"',
+                'aria-label="' . e(__('ig-user::instances.invitations.revoke.name', ['email' => 'new@example.com'])) . '"',
                 '</ul>',
             ], false);
         $this->assertSame(1, substr_count((string) $this->get($url)->getContent(), 'class="instance-list"'));
