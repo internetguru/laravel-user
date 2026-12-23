@@ -5,6 +5,7 @@ namespace InternetGuru\LaravelUser\Notifications;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Model;
 use InternetGuru\LaravelUser\Enums\Role;
+use InternetGuru\LaravelUser\Support\Application;
 use InternetGuru\LaravelUser\Support\Instances;
 
 class InstanceRequestApprovedNotification extends InstanceNotification
@@ -16,27 +17,25 @@ class InstanceRequestApprovedNotification extends InstanceNotification
     public string $roleValue;
 
     /** @param  Role  $role */
-    public function __construct(Model $instance, BackedEnum $role)
+    public function __construct(?Model $instance, BackedEnum $role)
     {
         parent::__construct();
-        $this->instanceName = Instances::name($instance);
-        $this->instanceUrl = Instances::url($instance);
+        $this->instanceName = $this->targetName($instance);
+        $this->instanceUrl = $instance === null ? Application::url() : Instances::url($instance);
         $this->roleValue = (string) $role->value;
     }
 
     protected function subjectLine(): string
     {
-        return __('ig-user::instances.mail.approved.subject', ['instance' => $this->instanceName]);
+        return __($this->application ? 'ig-user::instances.mail.approved.app.subject' : 'ig-user::instances.mail.approved.subject', ['instance' => $this->instanceName]);
     }
 
     protected function lines(): array
     {
-        $role = Instances::role($this->roleValue);
-
         return [
-            __('ig-user::instances.mail.approved.intro', [
+            __($this->application ? 'ig-user::instances.mail.approved.app.intro' : 'ig-user::instances.mail.approved.intro', [
                 'instance' => $this->instanceName,
-                'role' => $role === null ? $this->roleValue : Instances::roleLabel($role),
+                'role' => $this->roleLabel($this->roleValue),
             ]),
         ];
     }

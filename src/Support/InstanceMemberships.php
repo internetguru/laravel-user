@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
@@ -19,18 +18,14 @@ use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
 use InternetGuru\LaravelUser\Notifications\InstanceInvitationAcceptedNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceInvitationNotification;
-use InternetGuru\LaravelUser\Notifications\InstanceNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceRequestApprovedNotification;
 use InternetGuru\LaravelUser\Notifications\InstanceRequestNotification;
 use InvalidArgumentException;
 use SensitiveParameter;
 
 /** Every change of an instance's members; without `$by` the application itself acts and only the last MANAGER rule applies. */
-class InstanceMemberships
+class InstanceMemberships extends Memberships
 {
-    /** A transaction that lost a deadlock on the instance lock is tried again */
-    protected const ATTEMPTS = 3;
-
     /** @param  Role  $role */
     public function add(Model $instance, User $user, BackedEnum $role, ?User $by = null): UserInstanceRole
     {
@@ -194,8 +189,7 @@ class InstanceMemberships
      */
     public function invite(Model $instance, string $email, BackedEnum $role, User $by): array
     {
-        $token = Str::random(UserInstanceInvitation::TOKEN_LENGTH);
-        $url = route('instances.invitation.show', ['token' => $token]);
+        [$token, $url] = $this->newLink();
 
         $invitation = DB::transaction(function () use ($instance, $email, $role, $by, $token) {
             $members = $this->lockedMembers($instance);
@@ -205,24 +199,11 @@ class InstanceMemberships
             if (! in_array($role, $this->invitableRoles($instance, $by), true)) {
                 throw InstanceMembershipException::roleNotAllowed();
             }
+
             $this->assertFewInvitations($instance, $email);
+            $days = (int) config('ig-user.instance_invitation_days', 7);
 
-            // One address holds one working link
-            UserInstanceInvitation::query()
-                ->forInstance($instance)
-                ->pending()
-                ->where('email', Str::lower($email))
-                ->update(['revoked_at' => now()]);
-
-            return UserInstanceInvitation::create([
-                'instance_type' => Instances::alias($instance),
-                'instance_id' => $instance->getKey(),
-                'email' => $email,
-                'role' => $role,
-                'token_hash' => UserInstanceInvitation::hashToken($token),
-                'invited_by' => $by->getKey(),
-                'expires_at' => now()->addDays((int) config('ig-user.instance_invitation_days', 7)),
-            ]);
+            return $this->storeInvitation(Instances::alias($instance), $instance->getKey(), $email, $role, $by, $token, $days);
         }, self::ATTEMPTS);
 
         Log::info('Instance invitation made', ['invitation' => $invitation->getKey()] + $this->logContext($instance, $by));
@@ -232,12 +213,6 @@ class InstanceMemberships
         }
 
         return [$invitation, $url];
-    }
-
-    /** A demo is open to anyone, so it mails invitations only to the addresses of its own accounts. */
-    public function mailsInvitationTo(string $email): bool
-    {
-        return ! config('app.demo') || User::query()->where('email', Str::lower($email))->exists();
     }
 
     public function revoke(UserInstanceInvitation $invitation, User $by): void
@@ -253,24 +228,6 @@ class InstanceMemberships
                 ->pending()
                 ->update(['revoked_at' => now()]);
         }, self::ATTEMPTS);
-    }
-
-    public function findInvitation(#[SensitiveParameter] string $token): ?UserInstanceInvitation
-    {
-        if (strlen($token) !== UserInstanceInvitation::TOKEN_LENGTH) {
-            return null;
-        }
-
-        return UserInstanceInvitation::query()
-            ->where('token_hash', UserInstanceInvitation::hashToken($token))
-            ->pending()
-            ->first();
-    }
-
-    /** A demo signs anyone in as anyone, so there an invitation belongs only to the account of its address. */
-    public function mayRedeem(UserInstanceInvitation $invitation, User $user): bool
-    {
-        return ! config('app.demo') || Str::lower((string) $user->email) === $invitation->email;
     }
 
     public function accept(#[SensitiveParameter] string $token, User $user): UserInstanceRole
@@ -291,15 +248,7 @@ class InstanceMemberships
                 throw InstanceMembershipException::alreadyMember($instance);
             }
 
-            // One conditional update, so of two people opening the link at once only one joins
-            $consumed = UserInstanceInvitation::query()
-                ->whereKey($invitation->getKey())
-                ->pending()
-                ->update(['accepted_at' => now(), 'accepted_by' => $user->getKey()]);
-
-            if ($consumed !== 1) {
-                throw InstanceMembershipException::invitationInvalid();
-            }
+            $this->consume($invitation, $user);
 
             $membership = $this->join($instance, $members, $user, $role, $invitation->inviter);
 
@@ -482,39 +431,14 @@ class InstanceMemberships
 
     protected function assertMayAskAgain(Model $instance, ?UserInstanceRequest $earlier): void
     {
-        $retryDays = (int) config('ig-user.instance_request_retry_days', 7);
-
-        if ($earlier?->declined_at?->copy()->addDays($retryDays)->isFuture()) {
+        if ($this->askedTooSoon($earlier)) {
             throw InstanceMembershipException::requestTooSoon($instance);
-        }
-    }
-
-    protected function assertFewWaitingRequests(User $user): void
-    {
-        $waiting = UserInstanceRequest::query()->pending()->where('user_id', $user->getKey())->count();
-
-        if ($this->reached('instance_request_max_waiting', 3, $waiting)) {
-            throw InstanceMembershipException::tooManyRequests();
         }
     }
 
     protected function assertFewInvitations(Model $instance, string $email): void
     {
-        $today = UserInstanceInvitation::query()->where('created_at', '>', now()->subDay());
-        $toAddress = (clone $today)->where('email', Str::lower($email))->count();
-        $fromInstance = (clone $today)->forInstance($instance)->count();
-
-        if ($this->reached('instance_invitation_recipient_limit', 3, $toAddress)
-            || $this->reached('instance_invitation_instance_limit', 20, $fromInstance)) {
-            throw InstanceMembershipException::tooManyInvitations();
-        }
-    }
-
-    protected function reached(string $limitKey, int $default, int $count): bool
-    {
-        $limit = (int) config("ig-user.$limitKey", $default);
-
-        return $limit > 0 && $count >= $limit;
+        $this->assertFewInvitationsTo(Instances::alias($instance), $instance->getKey(), $email);
     }
 
     /**
@@ -530,26 +454,9 @@ class InstanceMemberships
             ->all());
     }
 
-    /** @return list<User> */
-    protected function administrators(): array
-    {
-        return array_values(User::query()->where('role', User::roles()::ADMIN)->get()->all());
-    }
-
     protected function instanceOf(UserInstanceRole|UserInstanceRequest|UserInstanceInvitation $row): Model
     {
         return $row->resolveInstance() ?? throw new InvalidArgumentException('The instance is gone.');
-    }
-
-    /**
-     * @template TNotification of InstanceNotification
-     *
-     * @param  TNotification  $notification
-     * @return TNotification
-     */
-    protected function localized(InstanceNotification $notification, User $recipient): InstanceNotification
-    {
-        return $notification->locale($recipient->preferredLocale() ?? app()->getLocale());
     }
 
     /** @return array<string, mixed> */

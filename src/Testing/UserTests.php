@@ -6,13 +6,16 @@ use App\Models\User;
 use Closure;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Notification;
 use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
+use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
 use InternetGuru\LaravelUser\Models\PinLogin;
 use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
 use InternetGuru\LaravelUser\Notifications\InstanceInvitationNotification;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
+use InternetGuru\LaravelUser\Support\ApplicationMemberships;
 use InternetGuru\LaravelUser\Support\InstanceMemberships;
 use InternetGuru\LaravelUser\Support\Instances;
 
@@ -116,6 +119,28 @@ class UserTests
                     ->assertOk()
                     ->assertSee('section-user-detail', false)
                     ->assertSee($user->email);
+            });
+        });
+
+        describe('laravel-user invitations', function () {
+            it('lets a manager invite someone to a role in the application', function () {
+                Notification::fake();
+                $manager = User::factory()->withRole(User::roles()::MANAGER)->create();
+                $role = app(ApplicationMemberships::class)->invitableRoles($manager)[0] ?? null;
+                if ($role === null) {
+                    $this->markTestSkipped('The application lets no manager invite.');
+                }
+                $invited = User::factory()->withRole(UserTests::lowestRole())->create(['email' => 'invited@example.com']);
+
+                $this->actingAs($manager)
+                    ->post(route('users.invitations.store'), ['email' => 'invited@example.com', 'role' => $role->value])
+                    ->assertSessionHasNoErrors();
+
+                $link = Crypt::decryptString(session(InstanceInvitationController::LINK_FLASH_KEY)['url']);
+                $this->actingAs($invited)->get($link)->assertRedirect(route('instances.invitation.show'));
+                $this->actingAs($invited)->post(route('instances.invitation.accept'))->assertSessionHasNoErrors();
+
+                expect($invited->refresh()->role)->toBe($role);
             });
         });
     }

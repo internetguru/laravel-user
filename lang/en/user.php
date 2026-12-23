@@ -37,7 +37,7 @@ return [
     'merges' => 'Merged accounts',
     'name' => 'Name',
     'name.invalid' => 'The name must start with a letter or digit, contain at least 2 letters or digits, and use only letters, digits, spaces, periods, apostrophes and hyphens.',
-    'no-identities' => 'You have no linked identities.',
+    'no-identities' => 'No linked identities.',
     'no-name' => 'No name',
     'primary' => 'Primary',
     'phone' => 'Phone',

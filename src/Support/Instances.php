@@ -117,7 +117,7 @@ class Instances
         return null;
     }
 
-    /** @return list<Role> roles a request or an invitation may give: MANAGER and above come only by promotion */
+    /** @return list<Role> roles a request may give: MANAGER and above come only by promotion or an invitation */
     public static function joinRoles(): array
     {
         return array_values(array_filter(
@@ -126,13 +126,13 @@ class Instances
         ));
     }
 
-    /** @return list<Role> */
+    /** @return list<Role> roles an invitation may carry, up to `instance_invitation_max_role` */
     public static function invitationRoles(): array
     {
         $max = User::roles()::tryFrom((string) config('ig-user.instance_invitation_max_role'));
 
         return array_values(array_filter(
-            self::joinRoles(),
+            self::roles(),
             fn ($role): bool => $max !== null && $role->level() <= $max->level()
         ));
     }

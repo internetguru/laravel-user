@@ -2,7 +2,6 @@
 
 <section
     class="section section-user-detail"
-    style="padding-bottom: 1em"
     x-data="{
         refused: @js($refusedField),
         editName: @js($refusedField === 'name'),
@@ -148,8 +147,9 @@
         </div>
         <div class="card col col-centered">
             <h2 class="h3 mb-3 fw-normal">@lang('ig-user::user.authentication')</h2>
-            <p class="text-muted">@lang('ig-user::user.authentication-desc')</p>
-            @if (!$ownDetail)
+            @if ($ownDetail)
+                <p class="text-muted">@lang('ig-user::user.authentication-desc')</p>
+            @else
                 <p>
                     {!! Str::inlineMarkdown(__('ig-user::user.authentication-info', ['url' => route('users.show', auth()->user())])) !!}
                 </p>
@@ -163,7 +163,7 @@
                         <x-ig-user::provider-icon :provider="$provider" class="socialite-{{ $provider }}-icon" />
                         {{ Str::ucfirst($provider) }}
                     </dt>
-                    <dd class="mb-3" style="line-height: 1.7em; min-height: auto;">
+                    <dd class="mb-3">
                         {{ strlen($socialite->name) ? $socialite->name : __('ig-user::user.no-name') }}
                         @if ($ownDetail)
                             <a
@@ -183,19 +183,16 @@
                     <div class="text-muted mb-3">@lang('ig-user::user.no-identities')</div>
                 @endforelse
             </dl>
-            <h2 class="h3 mb-3 fw-normal">@lang('ig-user::socialite.add')</h2>
-            <dl>
-                <x-ig-user::buttons
-                    :action="InternetGuru\LaravelUser\Enums\ProviderAction::CONNECT"
-                    :disabled="! $ownDetail"
-                />
-            </dl>
+            @if ($ownDetail)
+                <h2 class="h3 mb-3 fw-normal">@lang('ig-user::socialite.add')</h2>
+                <x-ig-user::buttons :action="InternetGuru\LaravelUser\Enums\ProviderAction::CONNECT" />
+            @endif
         </div>
     </div>
 </section>
 <x-ig-user::instance-roles :user="$user" />
 @can('merge', [$user, $user])
-<section class="section user-merges" style="padding-top: 0;">
+<section class="section user-merges">
     <div class="row row-stretched">
         <div class="card col col-centered">
             <h2 class="h3 mb-3 fw-normal">@lang('ig-user::user.merges')</h2>
@@ -203,7 +200,7 @@
             <dl class="mb-0 mt-3">
                 @forelse ($user->mergedUsers() as $mergedUser)
                     <dt>{{ $mergedUser->name }}</dt>
-                    <dd class="mb-3" style="line-height: 1.7em; min-height: auto; margin-left: 0;">
+                    <dd class="mb-3">
                         {{ $mergedUser->email }}
                         <x-ig::form class="editable-skip d-inline" :recaptcha="false" :action="route('users.unmerge', $user)">
                             <input type="hidden" name="merge_user_id" value="{{ $mergedUser->id }}" />
@@ -294,7 +291,7 @@
 </section>
 @endcan
 @can('administrate', $user)
-<section class="section user-history" style="padding-top: 0;">
+<section class="section user-history">
     <div class="row row-stretched">
         <div class="card col col-centered">
             <h2 class="h3 mb-3 fw-normal">@lang('ig-user::user.history')</h2>

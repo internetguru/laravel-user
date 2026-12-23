@@ -1,5 +1,3 @@
-@use('InternetGuru\LaravelUser\Support\Instances')
-
 <section class="section section-instance-invitation" data-testid="instance-invitation">
     <div class="row row-basic row-stretched">
         <div class="card">
@@ -7,10 +5,7 @@
                 <div>@lang('ig-user::instances.invitation.invalid')</div>
             @else
                 <div>
-                    {{ __('ig-user::instances.invitation.intro', [
-                        'instance' => Instances::name($instance),
-                        'role' => Instances::roleLabel($invitation->role),
-                    ]) }}
+                    {{ __($instance === null ? 'ig-user::instances.invitation.app.intro' : 'ig-user::instances.invitation.intro', ['instance' => $targetName, 'role' => $roleLabel]) }}
                 </div>
                 @auth
                     <div class="mt-3">
@@ -21,7 +16,7 @@
                     </div>
                     @if ($mayRedeem)
                         <x-ig::form class="editable-skip" :recaptcha="false" :action="route('instances.invitation.accept')">
-                            <x-ig::submit>{{ __('ig-user::instances.invitation.accept', ['instance' => Instances::name($instance)]) }}</x-ig::submit>
+                            <x-ig::submit>{{ __($instance === null ? 'ig-user::instances.invitation.app.accept' : 'ig-user::instances.invitation.accept', ['instance' => $targetName]) }}</x-ig::submit>
                         </x-ig::form>
                     @else
                         <div class="mt-3">@lang('ig-user::instances.invitation.demo')</div>
