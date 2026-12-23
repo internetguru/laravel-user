@@ -232,6 +232,22 @@ class ApplicationMembershipsTest extends ApplicationTestCase
         Notification::assertNotSentTo($customer, InstanceRequestApprovedNotification::class);
     }
 
+    public function test_a_manager_is_told_they_cannot_decide_the_request_of_someone_who_became_an_administrator()
+    {
+        $customer = $this->user(Role::CUSTOMER);
+        $request = $this->memberships()->request($customer);
+        $customer->update(['role' => Role::ADMIN]);
+
+        try {
+            $this->memberships()->approve($request, Role::OPERATOR, $this->user(Role::MANAGER));
+            $this->fail('A manager approved the request of an administrator.');
+        } catch (InstanceMembershipException $e) {
+            $this->assertSame(__('ig-user::instances.error.role-not-allowed'), $e->getMessage());
+        }
+
+        $this->assertSame(Role::ADMIN, $customer->fresh()->role);
+    }
+
     public function test_a_link_gives_no_more_than_the_cap_of_the_day_it_is_accepted()
     {
         [, $url] = $this->memberships()->invite('new@example.com', Role::SUPERVISOR, $this->user(Role::MANAGER));

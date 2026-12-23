@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Security
 
-- A manager can no longer change the role of an administrator. Before, a hand-made request could lower it, though the user detail does not offer it. An application with its own `UserPolicy::setRole()` checks the role of the target itself.
+- A manager can no longer change the role of an administrator. Before, a hand-made request could lower it, though the user detail does not offer it. Changing a role now needs `UserPolicy::crud()` on the account as well as `setRole()`, so it holds in an application with its own `setRole()` too.
 
 ## [11.4.0] - 2026-12-23
 
