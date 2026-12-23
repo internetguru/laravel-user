@@ -443,7 +443,7 @@ The history is displayed on the user detail page, visible to managers and above.
 | `crud` | User can edit themselves; admins can edit all; managers can edit users with lower/equal roles |
 | `viewAny` | Managers and above can view the user list |
 | `administrate` | Managers and above; needed besides `crud` to change an e-mail |
-| `setRole` | Admins can set any role; managers can set roles up to their own level |
+| `setRole` | Admins can set any role; managers can set roles up to their own level, but not to an account above it |
 | `merge` | Managers and above, both subjects editable; requires `AUTH_MERGE_ENABLED=true` |
 | `viewRoleList` | Everyone signed in; override to restrict the roles and permissions page |
 

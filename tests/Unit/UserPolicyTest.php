@@ -91,6 +91,12 @@ class UserPolicyTest extends TestCase
         $this->assertTrue($this->policy->setRole($manager, $operator, Role::MANAGER->level()));
         $this->assertFalse($this->policy->setRole($manager, $operator, Role::ADMIN->level()));
 
+        // Manager can change another manager, but no account above their level
+        $this->assertTrue($this->policy->setRole($manager, User::factory()->create(['role' => Role::MANAGER]), Role::OPERATOR->level()));
+        foreach (Role::cases() as $role) {
+            $this->assertFalse($this->policy->setRole($manager, $admin, $role->level()));
+        }
+
         // Operator cannot set roles
         $this->assertFalse($this->policy->setRole($operator, $customer, Role::OPERATOR->level()));
     }

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- A manager can no longer change the role of an administrator. Before, a hand-made request could lower it, though the user detail does not offer it. An application with its own `UserPolicy::setRole()` checks the role of the target itself.
+
 ## [11.4.0] - 2026-12-23
 
 _Stable release based on [11.4.0-rc.1]._

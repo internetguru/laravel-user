@@ -301,6 +301,17 @@ class UserControllerTest extends TestCase
         $this->assertSame([false], $toastErrors->all());
     }
 
+    public function test_a_manager_cannot_lower_the_role_of_an_administrator()
+    {
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+
+        $this->actingAs(User::factory()->create(['role' => Role::MANAGER]))
+            ->post(route('users.update', $admin), ['role' => Role::CUSTOMER->value])
+            ->assertForbidden();
+
+        $this->assertSame(Role::ADMIN, $admin->fresh()->role);
+    }
+
     public function test_a_refused_role_is_explained_at_the_field_and_without_a_toast()
     {
         $this->actingAs(User::factory()->create(['role' => Role::ADMIN]));
