@@ -3,10 +3,11 @@
 namespace InternetGuru\LaravelUser\Exceptions;
 
 use Illuminate\Database\Eloquent\Model;
+use InternetGuru\LaravelUser\Support\Application;
 use InternetGuru\LaravelUser\Support\Instances;
 use RuntimeException;
 
-/** A change of instance members the rules refuse, worded for the person who asked for it. */
+/** A change of members of an instance or of roles in the application the rules refuse, worded for the person who asked for it. */
 class InstanceMembershipException extends RuntimeException
 {
     public static function lastManager(Model $instance): self
@@ -37,6 +38,21 @@ class InstanceMembershipException extends RuntimeException
     public static function requestTooSoon(Model $instance): self
     {
         return new self(__('ig-user::instances.error.request-too-soon', ['instance' => Instances::name($instance)]));
+    }
+
+    public static function roleRequestTooSoon(): self
+    {
+        return new self(__('ig-user::instances.error.request-too-soon.app', ['app' => Application::name()]));
+    }
+
+    public static function alreadyHasRole(): self
+    {
+        return new self(__('ig-user::instances.error.already-has-role', ['app' => Application::name()]));
+    }
+
+    public static function requestsDisabled(): self
+    {
+        return new self(__('ig-user::instances.error.requests-disabled'));
     }
 
     public static function requestGone(): self

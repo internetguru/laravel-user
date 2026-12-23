@@ -8,7 +8,6 @@ use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use InternetGuru\LaravelUser\Enums\Role;
-use InternetGuru\LaravelUser\Support\Instances;
 use SensitiveParameter;
 
 /** Encrypted in the queue: the link holds the secret, of which the database keeps only the hash. */
@@ -20,29 +19,27 @@ class InstanceInvitationNotification extends InstanceNotification implements Sho
 
     public string $expires;
 
-    /** @param  Role  $role */
-    public function __construct(Model $instance, BackedEnum $role, public string $inviterName, #[SensitiveParameter] public string $invitationUrl, DateTimeInterface $expiresAt)
+    /** @param  Role  $role  without an instance, the role in the whole application */
+    public function __construct(?Model $instance, BackedEnum $role, public string $inviterName, #[SensitiveParameter] public string $invitationUrl, DateTimeInterface $expiresAt)
     {
         parent::__construct();
-        $this->instanceName = Instances::name($instance);
+        $this->instanceName = $this->targetName($instance);
         $this->roleValue = (string) $role->value;
         $this->expires = Carbon::instance($expiresAt)->toIso8601String();
     }
 
     protected function subjectLine(): string
     {
-        return __('ig-user::instances.mail.invitation.subject', ['instance' => $this->instanceName]);
+        return __($this->application ? 'ig-user::instances.mail.invitation.app.subject' : 'ig-user::instances.mail.invitation.subject', ['instance' => $this->instanceName]);
     }
 
     protected function lines(): array
     {
-        $role = Instances::role($this->roleValue);
-
         return [
-            __('ig-user::instances.mail.invitation.intro', [
+            __($this->application ? 'ig-user::instances.mail.invitation.app.intro' : 'ig-user::instances.mail.invitation.intro', [
                 'inviter' => $this->inviterName,
                 'instance' => $this->instanceName,
-                'role' => $role === null ? $this->roleValue : Instances::roleLabel($role),
+                'role' => $this->roleLabel($this->roleValue),
             ]),
             __('ig-user::instances.mail.invitation.expires', [
                 'date' => Carbon::parse($this->expires)->toDisplayTimezone()->dateForHumans(),

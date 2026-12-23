@@ -41,17 +41,3 @@ Route::prefix('instances/{instanceType}/{instanceKey}')
                 ->name('instances.requests.decline');
         });
     });
-
-Route::controller(InstanceInvitationController::class)
-    ->prefix('instance-invitation')
-    ->middleware('web')
-    ->group(function () {
-        // Only previews: a mail scanner or a link preview opening it uses nothing up
-        Route::get('/', 'show')
-            ->middleware('throttle:30,1,instance-invitation')
-            ->name('instances.invitation.show');
-
-        Route::post('/', 'accept')
-            ->middleware(['auth', 'throttle:10,1,instance-invitation-accept'])
-            ->name('instances.invitation.accept');
-    });

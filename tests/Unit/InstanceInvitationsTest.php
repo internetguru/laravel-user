@@ -117,7 +117,7 @@ class InstanceInvitationsTest extends InstanceTestCase
         Notification::assertSentOnDemandTimes(InstanceInvitationNotification::class, 1);
     }
 
-    public function test_an_invitation_never_carries_manager_and_stays_under_the_configured_role()
+    public function test_an_invitation_stays_under_the_configured_role()
     {
         $team = $this->team();
         $manager = $this->member($team, Role::MANAGER);
@@ -126,18 +126,29 @@ class InstanceInvitationsTest extends InstanceTestCase
 
         try {
             $this->memberships()->invite($team, 'boss@example.com', Role::MANAGER, $manager);
-            $this->fail('An invitation carries the manager role.');
+            $this->fail('An invitation carries a role above the configured one.');
         } catch (InstanceMembershipException) {
             $this->assertSame(0, UserInstanceInvitation::count());
         }
 
         config(['ig-user.instance_invitation_max_role' => 'operator']);
         $this->assertSame([Role::OPERATOR], $this->memberships()->invitableRoles($team, $manager));
+    }
 
-        // Even an application that sets the cap to manager, or lets an administrator invite
+    public function test_an_application_may_let_a_manager_invite_a_manager_but_nobody_above_their_role()
+    {
         config(['ig-user.instance_invitation_max_role' => 'manager']);
-        $admin = User::factory()->withRole(Role::ADMIN)->create();
-        $this->assertSame([Role::OPERATOR, Role::SUPERVISOR], $this->memberships()->invitableRoles($team, $admin));
+        $team = $this->team();
+        $manager = $this->member($team, Role::MANAGER);
+        $customer = $this->customer();
+
+        $this->assertSame([Role::OPERATOR, Role::SUPERVISOR, Role::MANAGER], $this->memberships()->invitableRoles($team, $manager));
+        [, $url] = $this->memberships()->invite($team, 'boss@example.com', Role::MANAGER, $manager);
+        $this->memberships()->accept($this->token($url), $customer);
+        $this->assertSame(Role::MANAGER, $this->membership($team, $customer)->role);
+
+        $this->memberships()->changeRole($this->membership($team, $manager), Role::SUPERVISOR);
+        $this->assertNotContains(Role::MANAGER, $this->memberships()->invitableRoles($team, $manager->fresh()));
     }
 
     public function test_only_who_the_policy_lets_invites()

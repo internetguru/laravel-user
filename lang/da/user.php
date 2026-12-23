@@ -37,7 +37,7 @@ return [
     'merges' => 'Sammenlagte konti',
     'name' => 'Navn',
     'name.invalid' => 'Navnet skal begynde med et bogstav eller et tal, indeholde mindst 2 bogstaver eller tal og må kun indeholde bogstaver, tal, mellemrum, punktummer, apostroffer og bindestreger.',
-    'no-identities' => 'Du har ingen tilknyttede identiteter.',
+    'no-identities' => 'Ingen tilknyttede identiteter.',
     'no-name' => 'Intet navn',
     'primary' => 'Primær',
     'phone' => 'Telefon',
