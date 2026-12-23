@@ -550,8 +550,9 @@ invitation link, e-mails, limits and pruning serve both, and the rows are stored
 
 The card with the line to invite, the invitations waiting and the requests stands above the user list
 (`<x-ig-user::application-members />`), for whoever may list the users; import `ig::user/instances` in `app.scss` for
-its layout. A user asks with `<x-ig-user::instance-request application />`, placed where the application wants it; it
-says whether they already have a role or wait for an answer.
+its layout and `ig::user/role-list` for the roles shown under it. A user asks with
+`<x-ig-user::instance-request application />`, placed where the application wants it; it says whether they already have
+a role or wait for an answer.
 
 ```php
 use InternetGuru\LaravelUser\Support\ApplicationMemberships;

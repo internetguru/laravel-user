@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
-- A manager invites someone to a role in the whole application, without instances: `<x-ig-user::application-members />` above the user list has the line to invite, the invitations waiting and, with `AUTH_ROLE_REQUESTS_ENABLED=true`, the requests for a role, which a user sends with `<x-ig-user::instance-request application />`. The rules are those of setting a role by hand (`UserPolicy::setRole`), and the link, limits and pruning are those of instance invitations (`ApplicationMemberships`, `AUTH_INVITATION_MAX_ROLE`). **Upgrade:** import `ig::user/instances` in `app.scss`, which lays the card out.
+- A manager invites someone to a role in the whole application, without instances: `<x-ig-user::application-members />` above the user list has the line to invite, the invitations waiting and, with `AUTH_ROLE_REQUESTS_ENABLED=true`, the requests for a role, which a user sends with `<x-ig-user::instance-request application />`. The rules are those of setting a role by hand (`UserPolicy::setRole`), and the link, limits and pruning are those of instance invitations (`ApplicationMemberships`, `AUTH_INVITATION_MAX_ROLE`). **Upgrade:** import `ig::user/instances`, which lays the card out, and `ig::user/role-list`, for the roles now shown on the same page, in `app.scss`.
 
 ### Changed
 
