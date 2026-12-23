@@ -62,6 +62,7 @@ class LaravelUserServiceProvider extends ServiceProvider
         // load views, routes, translations, config
         $this->mergeConfigFrom(__DIR__ . '/../config/services.php', 'services');
         $this->mergeConfigFrom(__DIR__ . '/../config/ig-user.php', 'ig-user');
+        $this->registerPinEmailBudget();
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'ig-user');
         Route::middleware('web')->group(__DIR__ . '/../routes/web.php');
         $this->loadTranslationsFrom(__DIR__ . '/../lang', 'ig-user');
@@ -146,6 +147,16 @@ class LaravelUserServiceProvider extends ServiceProvider
             ...(Instances::enabled() ? ['member_role' => 'code'] : []),
             ...$types,
         ]);
+    }
+
+    // An application may declare the budget itself to change more than its limit
+    private function registerPinEmailBudget(): void
+    {
+        config(['ig-common.throttle.budgets.pin-login-email' => config('ig-common.throttle.budgets.pin-login-email') ?? [
+            'limit' => config('ig-user.pin_email_limit'),
+            'per' => 3600,
+            'mode' => 'enforce',
+        ]]);
     }
 
     private function registerMiddleware(): void

@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use InternetGuru\LaravelCommon\Support\Helpers;
+use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelUser\Models\PinLogin as PinLoginModel;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
 
@@ -44,6 +45,10 @@ trait PinLogin
         if ($pinLogin && $pinLogin->updated_at->diffInMinutes() < 1) {
             return redirect()->route('pin-login.verify')
                 ->withErrors(__('ig-user::pin_login.wait'));
+        }
+
+        if (config('ig-user.pin_email_limit') > 0 && Throttle::exceeded('pin-login-email')) {
+            return back()->withInput()->withErrors(__('ig-user::pin_login.limit'));
         }
 
         if ($validPin) {

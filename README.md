@@ -92,6 +92,7 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 | `SEZNAM_REDIRECT_URI` | — | Seznam OAuth redirect URI |
 | `AUTH_LOGIN_ENABLED` | `true` | Set to `false` to disable login — all login entry points return 404 |
 | `AUTH_DEMO` | `false` | Enable demo login — no password, user selected from list |
+| `AUTH_PIN_EMAIL_LIMIT` | `10` | PIN emails one visitor's IP address may have sent in an hour, to any addresses together; `0` for no limit |
 | `AUTH_MERGE_ENABLED` | `false` | Set to `true` to allow merging user accounts |
 | `AUTH_MERGE_INLINE_LIMIT` | `100` | Up to this many merge candidates are embedded in the user detail and filtered in the browser; above it the picker searches the server |
 | `AUTH_SYSTEM_NOTICE_ROLE` | `operator` | Lowest role that sees the system notice install hint; unknown value hides it for everyone |
@@ -171,7 +172,7 @@ The `socialite.action` route accepts a `provider` and an `action`: `login`, `log
 |---|---|---|
 | `login` | GET `/login` | Unified login page |
 | `logout` | GET `/logout` | Log out |
-| `pin-login.form` | POST `/pin-login/send` | Send PIN email |
+| `pin-login.form` | POST `/pin-login/send` | Send PIN email — limited by `AUTH_PIN_EMAIL_LIMIT` |
 | `pin-login.verify` | GET `/pin-login/verify` | Show PIN entry form |
 | `pin-login.verify.submit` | POST `/pin-login/verify` | Verify PIN — throttled: 5 per 10 minutes |
 | `socialite.action` | GET `/socialite/{provider}/{action}` | Redirect to provider |
