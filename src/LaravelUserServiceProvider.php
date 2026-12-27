@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use InternetGuru\LaravelCommon\Support\PrivacyPolicy;
 use InternetGuru\LaravelUser\Auth\LegacyIdUserProvider;
 use InternetGuru\LaravelUser\Http\Middleware\KeepRememberedSignIn;
 use InternetGuru\LaravelUser\Models\User;
@@ -66,6 +67,9 @@ class LaravelUserServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'ig-user');
         Route::middleware('web')->group(__DIR__ . '/../routes/web.php');
         $this->loadTranslationsFrom(__DIR__ . '/../lang', 'ig-user');
+
+        // The account and sign-in section of the shared privacy page
+        PrivacyPolicy::register('account', 'ig-user::privacy.oauth', 30);
 
         // register UserPolicy
         Gate::policy(User::class, UserPolicy::class);
