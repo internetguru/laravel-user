@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- An account/sign-in section for laravel-common's composable privacy page: the data collected at sign-in, OAuth providers and tokens, how they are used, and per-provider deletion and revoke steps. Registered when laravel-common is present.
+
 ### Changed
 
 - `<x-ig-user::system-notice>` always renders `<x-ig::demo-info>` above its other notices instead of only in demo mode, so the mail bar shows on localhost and whenever mail is captured. It can now appear alongside the read-only or sign-in notice rather than replacing it.
