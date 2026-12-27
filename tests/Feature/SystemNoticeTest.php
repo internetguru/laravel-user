@@ -132,6 +132,31 @@ class SystemNoticeTest extends TestCase
         $view->assertDontSee('alert-primary', false);
     }
 
+    public function test_mail_notice_and_system_message_show_together_on_localhost()
+    {
+        config(['app.env' => 'local', 'app.url' => 'http://localhost']);
+
+        $view = $this->blade('<x-ig-user::system-notice sysMessage="Plan notice" />');
+
+        $view->assertSee('data-testid="demo-info"', false);
+        $view->assertSee('data-testid="sys-message"', false);
+        $view->assertSee('Plan notice', false);
+    }
+
+    public function test_mail_notice_shows_when_mail_is_captured_off_localhost()
+    {
+        config([
+            'app.env' => 'production',
+            'app.url' => 'https://example.com',
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => 'mailpit',
+        ]);
+
+        $view = $this->blade('<x-ig-user::system-notice />');
+
+        $view->assertSee('data-testid="demo-info"', false);
+    }
+
     public function test_sign_in_hint_links_to_the_sign_in_page_within_its_sentence()
     {
         foreach (['cs', 'da', 'en'] as $locale) {
