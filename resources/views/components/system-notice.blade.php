@@ -8,9 +8,10 @@
     $sysMessageType = in_array($sysMessageType, ['info', 'success', 'warning', 'danger'], true) ? $sysMessageType : 'info';
 @endphp
 
-@if (config('app.demo'))
-    <x-ig::demo-info />
-@elseif (config('app.readonly', false))
+{{-- Self-guards on demo, localhost and captured mail, so it renders above the chain, not inside it. --}}
+<x-ig::demo-info />
+
+@if (config('app.readonly', false))
     <x-ig::read-only-mode-info />
 @elseif ($sysMessage)
     <div class="container-fluid alert alert-{{ $sysMessageType }} mb-0 rounded-0" data-testid="sys-message">

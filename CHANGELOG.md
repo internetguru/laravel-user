@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `<x-ig-user::system-notice>` always renders `<x-ig::demo-info>` above its other notices instead of only in demo mode, so the mail bar shows on localhost and whenever mail is captured. It can now appear alongside the read-only or sign-in notice rather than replacing it.
+
 ## [11.4.1] - 2026-12-23
 
 ### Security
