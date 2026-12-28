@@ -2,6 +2,17 @@
 .section-instance-members .card {
     max-width: 48rem;
 }
+// The roles link and the application members, folded over the user list by a `.foldable`.
+// Its summary is centered, so the panel is taken back to the full width for its own card:
+// where the browser animates `::details-content` that pseudo-element is the flex item, and
+// where it does not the panel itself is, so both are stretched.
+.section-user-management .foldable::details-content,
+.section-user-management .foldable-panel {
+    width: 100%;
+}
+.section-user-management .foldable-panel-link {
+    margin-top: $spacer;
+}
 // Members, requests to join, the line to invite and invitations as rows of who, the role, its button and an action.
 // Every row takes the list's columns, so each of them lines up whatever a row holds
 .instance-list {

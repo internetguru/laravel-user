@@ -36,6 +36,16 @@ class RoleListControllerTest extends TestCase
         $response->assertSee(__('ig-user::role-list.UserPolicy@viewAny'));
     }
 
+    public function test_the_page_lives_at_slash_roles_and_the_old_path_is_gone()
+    {
+        $this->assertStringEndsWith('/roles', route('role-list'));
+
+        $user = User::factory()->withRole(Role::CUSTOMER)->create();
+
+        $this->actingAs($user)->get('/roles')->assertStatus(200);
+        $this->actingAs($user)->get('/role-list')->assertNotFound();
+    }
+
     public function test_an_application_can_close_the_page_by_narrowing_the_ability()
     {
         Gate::policy(User::class, AccountPolicy::class);
