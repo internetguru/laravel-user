@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The user-list now reads like the order summary: the fold's toggle (renamed "Invitations") sits directly under the heading, the fold uses tight gaps before the new-invitation form, the roles-and-permissions link and the table instead of the sections' large stacking gaps, and the table drops its card border, shadow and background to sit as plain content on the page.
+
 ## [11.6.2] - 2026-12-27
 
 ### Fixed

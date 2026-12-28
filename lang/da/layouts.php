@@ -23,7 +23,7 @@ return [
     'instances.invitation.title' => 'Invitation',
     'instances.invitation.description' => 'Acceptér invitationen for at blive medlem.',
 
-    'roles-invitations.title' => 'Roller og invitationer',
+    'roles-invitations.title' => 'Invitationer',
     'role-list.title' => 'Roller og rettigheder',
     'role-list.short-title' => 'Roller',
     'role-list.description' => 'Se, hvad hver brugerrolle kan se, administrere og gøre. Hver rolle omfatter også rettighederne for alle lavere roller.',
