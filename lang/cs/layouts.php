@@ -14,7 +14,7 @@ return [
     'register-email.title' => 'Vytvořit účet pomocí e-mailu',
     'pin-verify.description' => 'Zadejte ověřovací kód z e-mailu, který jsme vám poslali.',
     'pin-verify.title' => 'Ověřovací kód',
-    'users.index.description' => 'Všichni uživatelé a jejich základní informace.',
+    'users.index.description' => '',
     'users.index.title' => 'Uživatelé a role',
     'users.show.description' => 'Informace o uživateli a připojené identity.',
     'users.show.own-title' => 'Můj účet',

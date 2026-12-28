@@ -1,7 +1,6 @@
 <section {{ $attributes->class(['section', 'section-instance-members', 'section-application-members']) }} data-testid="application-members">
     <div class="row row-stretched">
         <div class="card col col-centered">
-            <h2 class="h3 mb-3 fw-normal">@lang($heading)</h2>
             <div class="application-members-body">
             <ul class="instance-list list-unstyled">
                 @foreach ($requests as $roleRequest)

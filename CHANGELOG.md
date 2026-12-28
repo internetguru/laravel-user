@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [11.6.1] - 2026-12-27
+
+### Changed
+
+- The user-list roles-and-invitations fold now reads like the order and voucher details: the invite form drops its card border, the redundant "Invitations" heading is gone, the roles & permissions link moved below the form, and the page subtitle was removed.
+- Require `internetguru/laravel-common ^14.14.1`, whose base layout omits an empty subtitle.
+
 ## [11.6.0] - 2026-12-27
 
 _Stable release based on [11.6.0-rc.1]._
@@ -2154,6 +2161,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[11.6.1]: https://github.com/internetguru/laravel-user/compare/v11.6.0...v11.6.1
 [11.6.0]: https://github.com/internetguru/laravel-user/compare/v11.5.0...v11.6.0
 [11.6.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.5.0...staging
 [11.5.0]: https://github.com/internetguru/laravel-user/compare/v11.4.1...v11.5.0

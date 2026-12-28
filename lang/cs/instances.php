@@ -2,8 +2,6 @@
 
 return [
 
-    'app.heading' => 'Pozvánky a žádosti',
-    'app.heading.invitations' => 'Pozvánky',
     'error.already-has-role' => 'V aplikaci :app už roli máte.',
     'error.already-member' => 'Členem :instance už jste.',
     'error.last-manager' => ':instance musí mít alespoň jednoho člena v nejvyšší roli.',
