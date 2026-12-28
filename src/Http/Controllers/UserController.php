@@ -32,6 +32,8 @@ class UserController extends Controller
         return view('ig-common::layouts.base', [
             'view' => 'users.index',
             'prefix' => 'ig-user::',
+            // The user list has no subtitle; pass it empty so the strict translator is not asked for one.
+            'description' => '',
             'props' => $summary->shownTo($request->user()),
         ]);
     }
