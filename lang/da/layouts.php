@@ -14,7 +14,7 @@ return [
     'register-email.title' => 'Opret en konto med e-mail',
     'pin-verify.description' => 'Indtast bekræftelseskoden fra den e-mail, vi har sendt dig.',
     'pin-verify.title' => 'Bekræftelseskode',
-    'users.index.description' => 'Alle brugere og deres grundlæggende oplysninger.',
+    'users.index.description' => '',
     'users.index.title' => 'Brugere og roller',
     'users.show.description' => 'Brugeroplysninger og tilknyttede identiteter.',
     'users.show.own-title' => 'Min konto',

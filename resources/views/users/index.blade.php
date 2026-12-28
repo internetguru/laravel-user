@@ -9,10 +9,10 @@
         <details class="foldable" data-testid="user-management"{{ $membersOpen ? ' open' : '' }}>
             <summary>@lang('ig-user::layouts.roles-invitations.title')</summary>
             <div class="foldable-panel">
+                <x-ig-user::application-members />
                 <p class="foldable-panel-link text-center">
                     <a href="{{ route('role-list') }}" data-testid="role-list-link">@lang('ig-user::layouts.role-list.title')</a>
                 </p>
-                <x-ig-user::application-members />
             </div>
         </details>
     </section>
