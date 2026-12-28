@@ -1,14 +1,20 @@
-{{-- What waits for a decision stands over the list, which may be endless --}}
-<x-ig-user::application-members />
-
+{{-- Roles and invitations fold away over the list, which may be endless: the roles and
+     permissions reference moved to its own page, reached by the link in the panel. --}}
 @can('viewRoleList', \App\Models\User::class)
-    <section class="section section-user-roles">
-        <div class="row row-stretched">
-            <details class="card col" data-testid="user-list-roles">
-                <summary><h2 class="h3 fw-normal">@lang('ig-user::layouts.role-list.title')</h2></summary>
-                @include('ig-user::role-list')
-            </details>
-        </div>
+    {{-- Unfold at once when the panel holds something transient to act on: the one-page link of
+         a fresh invitation, or a validation error on one of its forms. --}}
+    @php($membersOpen = $errors->hasAny(['email', 'role', 'request_role'])
+        || session()->has(\InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController::LINK_FLASH_KEY))
+    <section class="section section-user-management">
+        <details class="foldable" data-testid="user-management"{{ $membersOpen ? ' open' : '' }}>
+            <summary>@lang('ig-user::layouts.roles-invitations.title')</summary>
+            <div class="foldable-panel">
+                <p class="foldable-panel-link text-center">
+                    <a href="{{ route('role-list') }}" data-testid="role-list-link">@lang('ig-user::layouts.role-list.title')</a>
+                </p>
+                <x-ig-user::application-members />
+            </div>
+        </details>
     </section>
 @endcan
 

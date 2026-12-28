@@ -11,7 +11,7 @@ Accounts, sign-in (Google, Seznam, e-mailed PIN, demo), roles, locale and the us
 - `Role` implements laravel-common's `HasLabel`: show a role with `$role->toLabelHtml()`. In a user list use `formatUserRoleLabel`; `formatUserRole` stays plain text for sorting and export. Don't add an application-side role formatter.
 - Authorization goes through policies. `UserPolicy` provides `crud`, `viewAny`, `administrate`, `setRole`, `merge` and `viewRoleList`; publish it (`--tag=ig-user:policies`) only to change it.
 - Validate a person's name with `new InternetGuru\LaravelUser\Rules\PersonName` (starts with a letter or digit, at least 2 letters or digits, only letters, digits, spaces and `. ' -`). When a user is created without a name, use `User::nameFromEmail($email)` rather than leaving it empty.
-- `/role-list` documents every policy ability per role automatically. Name a new ability with the flat translation key `'{Policy}@{ability}'` in `lang/<locale>/role-list.php`, e.g. `'MachinePolicy@manage' => 'Manage machines'`.
+- `/roles` (route name `role-list`) documents every policy ability per role automatically. Name a new ability with the flat translation key `'{Policy}@{ability}'` in `lang/<locale>/role-list.php`, e.g. `'MachinePolicy@manage' => 'Manage machines'`.
 
 ## Invitations and requests for a role
 
@@ -28,7 +28,7 @@ Opt-in (`AUTH_INSTANCES_ENABLED=true`, off by default): a user holds a role in o
 - Authorize with `Gate::authorize('manageMembers', [UserInstanceRole::class, $restaurant])` (`UserInstancePolicy`: `manageMembers`, `invite`, `requestToJoin`). In the application's own policies, check the role in the instance the model belongs to.
 - UI: `<x-ig-user::instance-members :instance="…" />` (members, requests, invitations; shows nothing to who may not manage them), `<x-ig-user::instance-request :instance="…" />` or with `:action` and the application's own field in the slot, `<x-ig-user::instance-roles />` (one's own memberships with a way to leave, already on the user detail), and the `instances.*` routes built with `Instances::route('members.index', $restaurant)`. Import `ig::user/instances` in `app.scss`.
 - Invitations and requests are limited (`instance_invitation_recipient_limit`, `instance_invitation_instance_limit`, `instance_request_max_waiting`, `instance_request_days`) and pruned daily after `instance_prune_days`; the scheduler must run. Deleting the account of an instance's last `MANAGER` throws `InstanceMembershipException`.
-- With the feature on, the role in the whole application is shown only to administrators (`/role-list`, user detail, user menu); don't show it to members elsewhere either. A request to an instance without a manager goes to the application's administrators.
+- With the feature on, the role in the whole application is shown only to administrators (`/roles`, user detail, user menu); don't show it to members elsewhere either. A request to an instance without a manager goes to the application's administrators.
 - Name the instance roles for the domain in `lang/vendor/ig-user/<locale>/user.php` as `'instance-roles.manager' => 'Owner'`; render them with `formatInstanceRoleLabel($role)` or `Instances::roleLabel($role)`.
 - Keep the instance a request works in, and anything derived from it, in the scoped `InstanceContext` (`setCurrent()`, `current()`), never in a static property or a singleton.
 - Tests: `UserTests::registerInstances(fn () => Restaurant::factory()->create())`.

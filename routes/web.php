@@ -66,7 +66,7 @@ Route::controller(UserController::class)
             ->name('users.enable');
     });
 
-Route::get('/role-list', [RoleListController::class, 'index'])
+Route::get('/roles', [RoleListController::class, 'index'])
     ->middleware(['web', 'auth', 'can:viewRoleList,App\\Models\\User'])
     ->name('role-list');
 

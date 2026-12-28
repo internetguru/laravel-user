@@ -455,8 +455,9 @@ php artisan vendor:publish --provider="InternetGuru\LaravelUser\LaravelUserServi
 
 ## Roles and Permissions Page
 
-`GET /role-list` (route name `role-list`) documents the permission model of the whole
-application: for every role, what it gains — or loses — compared to the role below it.
+`GET /roles` (route name `role-list`) documents the permission model of the whole
+application: for every role, what it gains — or loses — compared to the role below it. The
+user list links to it from the folded "Roles and invitations" toggle over the list.
 
 Nothing is maintained by hand. The page discovers the policies, invokes each ability once per
 role with sample arguments, and diffs the results, so a policy change shows up on the page by
@@ -549,9 +550,9 @@ invitation link, e-mails, limits and pruning serve both, and the rows are stored
 - **Limits.** The daily limits of instance invitations apply, the application counting as one instance:
   `instance_invitation_instance_limit` caps the invitations of all its managers together.
 
-The card with the line to invite, the invitations waiting and the requests stands above the user list
-(`<x-ig-user::application-members />`), for whoever may list the users; import `ig::user/instances` in `app.scss` for
-its layout and `ig::user/role-list` for the roles shown under it. A user asks with
+The line to invite, the invitations waiting and the requests sit in the "Roles and invitations" toggle folded over the
+user list (`<x-ig-user::application-members />`), for whoever may list the users; import `ig::common/foldable` for the
+toggle, `ig::user/instances` in `app.scss` for its layout and `ig::user/role-list` for the roles page it links to. A user asks with
 `<x-ig-user::instance-request application />`, placed where the application wants it; it says whether they already have
 a role or wait for an answer.
 
@@ -827,7 +828,7 @@ its `translation()` is used.
 
 ### Role List
 
-With the feature on, `/role-list` gains a second section: what each instance role may do in an instance, compared to
+With the feature on, `/roles` gains a second section: what each instance role may do in an instance, compared to
 the role below it, the lowest one compared to a signed-in user who is not a member. Its heading and introduction are
 `ig-user::role-list.instance-roles.title` and `.description`. Only an administrator still sees the roles of the whole
 application above it; everyone else sees the instance roles alone.
@@ -906,6 +907,9 @@ Changes worth considering that were not carried out yet: what to do and why.
 - **OAuth: last-used provider first.** Remember the provider the user last signed in with in a cookie and always show it first as a full button, ahead of the default set.
 - **Shared accounts with a personal PIN.** Let a shared login, such as one for a shop counter, work with its regular permissions while selected sensitive operations ask for a personal PIN that identifies the real user. The operation then runs and is logged under that user, and only if that user has the permission. It belongs here because it is about identity and permissions, and every app with a shared terminal would reuse it. Settle PIN hashing, lockout after failed attempts and the audit trail first.
 - **Role requests: settle one when the role is set by hand.** Delete a waiting request for a role in the application (`user_instance_requests` with the target `app`) once a manager gives the person a role on the user detail. The card hides it, but until it expires it counts toward `instance_request_max_waiting` and shows again if the role is taken away. Decide first where it belongs: in `UserController::update`, or on the `User` model to cover applications that change the role in their own code.
+- **Open "Roles and invitations" when a decision is waiting.** The folded toggle over the user list already opens itself on a fresh invitation link or a validation error, but not when a role request or an invitation is merely waiting, so a manager does not see those until they expand it. Have the view open the `<details>` when `<x-ig-user::application-members />` has a pending request or invitation too — the component knows (`shown()['requests']`/`['invitations']`); expose a `startsOpen()` on it or pass the flag in from `UserController::index` — and keep it collapsed otherwise. Remove this note once it does.
+- **Require a laravel-common that ships `foldable`.** The user-list toggle styles itself with `ig::common/foldable`, added in laravel-common's unreleased line, but `composer.json` still allows `internetguru/laravel-common: ^14.3` (already below the `^14.12` that `PrivacyPolicy` needs). Raise the constraint to the laravel-common release that includes `foldable` once it is tagged, so the toggle is never served unstyled against an older common. Drop this note once the constraint is raised.
+- **The user-list toggle is gated on `viewRoleList`.** Both the roles link and the invitation management now sit inside one `@can('viewRoleList')` toggle, so an application that narrows `viewRoleList` below the role that may invite would hide invitation management on the user list (it was previously gated only by the component's own `viewAny`). No IG app does this today (managers always pass the default, and giftcarder sets operator+). If one needs to, split the gate: render the `<details>` for `viewAny`, keep only the link in `@can('viewRoleList')`, and skip the toggle when neither part renders.
 - **Add-to-homescreen guide on `<x-ig::modal>`.** Replace the `pwa-add-to-homescreen` library with a component on `<x-ig::modal>`: one block of steps per platform, a native Install button where the browser offers one, and text in `lang/`. The library needs a layer of patches and looks unlike the other modals, while the modal now handles focus itself (laravel-common). Needs a major version and Pavel's review first. Once done, remove the npm package, the `addToHomescreenAssets` Vite plugin, `resources/js/add-to-homescreen.js`, `add-to-homescreen.scss` and their README setup.
 
 ## License & Commercial Terms

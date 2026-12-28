@@ -134,31 +134,6 @@ header {
     }
 }
 
-// What each role may do, closed over the list of users; open, the roles are parts of the card, not cards in it
-.section-user-roles {
-    details.card {
-        max-width: none;
-    }
-    summary {
-        cursor: pointer;
-
-        > h2 {
-            display: inline;
-            margin: 0;
-        }
-    }
-    details[open] > summary {
-        margin-bottom: $spacer * 1.5;
-    }
-    .section {
-        padding: 0;
-    }
-    .card .card {
-        padding: 0;
-        background: none;
-        box-shadow: none;
-    }
-}
 // The list is as wide as the page and comes last, so it may grow
 .section-user-list {
     .card {
