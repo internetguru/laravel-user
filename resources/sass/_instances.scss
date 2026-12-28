@@ -2,13 +2,23 @@
 .section-instance-members .card {
     max-width: 48rem;
 }
-// The roles link and the application members, folded over the user list by a `.foldable`.
+// The application members and the roles link, folded over the user list by a `.foldable`.
 // Its summary is centered, so the panel is taken back to the full width for its own card:
 // where the browser animates `::details-content` that pseudo-element is the flex item, and
 // where it does not the panel itself is, so both are stretched.
 .section-user-management .foldable::details-content,
 .section-user-management .foldable-panel {
     width: 100%;
+}
+// Inside the fold the members read as plain content under the pill, like the order and
+// voucher details: spaced from the pill, with no card border, shadow or background.
+.section-user-management .foldable-panel {
+    margin-top: $spacer;
+}
+.section-user-management .foldable-panel .card {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
 }
 .section-user-management .foldable-panel-link {
     margin-top: $spacer;

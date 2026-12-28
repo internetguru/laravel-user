@@ -2,8 +2,6 @@
 
 return [
 
-    'app.heading' => 'Invitationer og anmodninger',
-    'app.heading.invitations' => 'Invitationer',
     'error.already-has-role' => 'Du har allerede en rolle i :app.',
     'error.already-member' => 'Du er allerede medlem af :instance.',
     'error.last-manager' => ':instance skal have mindst ét medlem i den højeste rolle.',

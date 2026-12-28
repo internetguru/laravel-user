@@ -2,8 +2,6 @@
 
 return [
 
-    'app.heading' => 'Invitations and requests',
-    'app.heading.invitations' => 'Invitations',
     'error.already-has-role' => 'You already have a role in :app.',
     'error.already-member' => 'You are already a member of :instance.',
     'error.last-manager' => ':instance must keep at least one member in its highest role.',

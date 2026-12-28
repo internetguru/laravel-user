@@ -50,7 +50,6 @@ class ApplicationMembers extends Component
                     // Who was given a role by hand meanwhile waits for nothing
                     ->filter(fn (UserInstanceRequest $request): bool => $request->user !== null && ! Application::hasRole($request->user))
                 : collect(),
-            'heading' => Application::requestsEnabled() ? 'ig-user::instances.app.heading' : 'ig-user::instances.app.heading.invitations',
             'invitations' => UserInstanceInvitation::query()->forApplication()->pending()->latest()->get(),
             'invitableRoles' => $memberships->invitableRoles($actor),
             'newLink' => $this->newLink(),
