@@ -14,7 +14,6 @@ return [
     'register-email.title' => 'Create an account with email',
     'pin-verify.description' => 'Enter the verification code from the email we sent you.',
     'pin-verify.title' => 'Verification code',
-    'users.index.description' => '',
     'users.index.title' => 'Users and roles',
     'users.show.description' => 'User information and linked identities.',
     'users.show.own-title' => 'My account',
