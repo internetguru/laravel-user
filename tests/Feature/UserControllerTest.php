@@ -35,6 +35,18 @@ class UserControllerTest extends TestCase
         }
     }
 
+    public function test_index_folds_roles_and_invitations_and_links_to_the_roles_page()
+    {
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertSee('data-testid="user-management"', false)
+            ->assertSee('data-testid="role-list-link"', false)
+            ->assertSee('href="' . route('role-list') . '"', false)
+            ->assertDontSee('data-testid="user-management" open', false)
+            ->assertDontSee('section-role-policy', false);
+    }
+
     public function test_index_shows_last_login()
     {
         $admin = User::factory()->create(['role' => Role::ADMIN]);

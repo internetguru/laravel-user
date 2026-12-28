@@ -34,8 +34,26 @@ class ApplicationInvitationTest extends ApplicationTestCase
             ->assertRedirect(route('users.index'))
             ->assertSessionHas(InstanceInvitationController::LINK_FLASH_KEY);
 
-        $this->actingAs($manager)->get(route('users.index'))->assertSee('data-testid="application-invitation-link"', false);
-        $this->actingAs($manager)->get(route('users.index'))->assertDontSee('data-testid="application-invitation-link"', false);
+        // The fresh link lives for one page load, so the folded panel opens itself to show it
+        $this->actingAs($manager)->get(route('users.index'))
+            ->assertSee('data-testid="application-invitation-link"', false)
+            ->assertSee('data-testid="user-management" open', false);
+        $this->actingAs($manager)->get(route('users.index'))
+            ->assertDontSee('data-testid="application-invitation-link"', false);
+    }
+
+    public function test_an_invalid_invitation_opens_the_folded_panel_to_show_the_error()
+    {
+        $manager = $this->user(Role::MANAGER);
+
+        $this->actingAs($manager)
+            ->from(route('users.index'))
+            ->post(route('users.invitations.store'), ['email' => 'not-an-email', 'role' => Role::SUPERVISOR->value])
+            ->assertRedirect(route('users.index'))
+            ->assertSessionHasErrors('email');
+
+        $this->actingAs($manager)->get(route('users.index'))
+            ->assertSee('data-testid="user-management" open', false);
     }
 
     public function test_who_may_not_list_the_users_neither_sees_nor_sends_invitations()
