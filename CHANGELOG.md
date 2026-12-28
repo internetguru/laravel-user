@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The user list no longer errors under the strict translator (`11.6.1` regression). Its dropped subtitle is now passed as an empty `description` from the controller, rather than an empty `users.index.description` translation, which the translator rejects as empty.
+
 ## [11.6.1] - 2026-12-27
 
 ### Changed
