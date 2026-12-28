@@ -134,11 +134,17 @@ header {
     }
 }
 
-// The list is as wide as the page and comes last, so it may grow
+// The list is as wide as the page and comes last, so it may grow. Like the order summary,
+// the table reads as plain content, not a boxed card: no border, shadow or background.
 .section-user-list {
     .card {
         max-width: none;
         min-width: 0;
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+        // Half the card's vertical padding (~1em less) pulls the table up under the fold.
+        padding-block: $spacer;
     }
 
     // On a phone a user is the name with the role, the email and the last sign-in under them, not a table to scroll

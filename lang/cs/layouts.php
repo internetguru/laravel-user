@@ -23,7 +23,7 @@ return [
     'instances.invitation.title' => 'Pozvánka',
     'instances.invitation.description' => 'Přijetím pozvánky se stanete členem.',
 
-    'roles-invitations.title' => 'Role a pozvánky',
+    'roles-invitations.title' => 'Pozvánky',
     'role-list.title' => 'Role a oprávnění',
     'role-list.short-title' => 'Role',
     'role-list.description' => 'Podívejte se, co může každá uživatelská role zobrazit, spravovat a dělat. Každá role zahrnuje také oprávnění všech nižších rolí.',

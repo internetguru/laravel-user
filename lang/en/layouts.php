@@ -23,7 +23,7 @@ return [
     'instances.invitation.title' => 'Invitation',
     'instances.invitation.description' => 'Accept the invitation to become a member.',
 
-    'roles-invitations.title' => 'Roles and invitations',
+    'roles-invitations.title' => 'Invitations',
     'role-list.title' => 'Roles and permissions',
     'role-list.short-title' => 'Roles',
     'role-list.description' => 'See what each user role can view, manage and do. Each role also includes the permissions of all lower roles.',
