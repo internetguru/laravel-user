@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
+- Require `internetguru/laravel-common ^14.14`, for the `foldable` styles the user-list toggle needs (and the `PrivacyPolicy` the package already registers).
+
 - The user list folds "Roles and invitations" into one collapsed toggle over the list, in place of the always-open invitations card and the inline roles reference. The toggle holds the invitation and role-request management and a link to the roles & permissions page, and opens itself when a form in it has a validation error or has just produced an invitation link. It uses laravel-common's `foldable` styles, so import `ig::common/foldable` in the application. The old `section-user-roles` class and `user-list-roles` test id are gone; an application that styled them should drop those rules.
 - The roles & permissions reference moved from `/role-list` to `/roles`. The `role-list` route name is unchanged, so `route('role-list')` keeps working and now resolves to `/roles`; the old `/role-list` URL is gone.
 
