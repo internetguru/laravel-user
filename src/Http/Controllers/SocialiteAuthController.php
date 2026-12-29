@@ -3,12 +3,14 @@
 namespace InternetGuru\LaravelUser\Http\Controllers;
 
 use App\Models\User;
+use BackedEnum;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use InternetGuru\LaravelUser\Enums\ProviderAction;
 use InternetGuru\LaravelUser\Exceptions\AuthCheckException;
 use Laravel\Socialite\Facades\Socialite;
@@ -18,6 +20,51 @@ use ValueError;
 
 class SocialiteAuthController extends Controller
 {
+    private const STATES_SESSION_KEY = 'ig-user.socialite_states';
+
+    private const STATE_LENGTH = 40;
+
+    private const STATE_SECONDS = 1800;
+
+    private const STATES_KEPT = 10;
+
+    /** Each start has a key of its own, so that sign-ins in several tabs do not cancel each other. */
+    private function issueState(BackedEnum $provider, ProviderAction $action): string
+    {
+        $key = Str::random(self::STATE_LENGTH);
+        $states = [...$this->states(), $key => [
+            'provider' => $provider->value,
+            'action' => $action->value,
+            'issued_at' => (int) now()->timestamp,
+        ]];
+        session([self::STATES_SESSION_KEY => array_slice($states, -self::STATES_KEPT, preserve_keys: true)]);
+
+        return $key;
+    }
+
+    /** Whether this browser started the sign-in it returns from; otherwise a forged link did. */
+    private function redeemState(BackedEnum $provider, ProviderAction $action): bool
+    {
+        $state = request()->query('state');
+        // The gateway passes on the bare key, a provider returning straight here the whole address
+        $key = is_string($state) ? Str::afterLast(urldecode($state), 'state=') : '';
+        $states = $this->states();
+        $entry = $states[$key] ?? null;
+        if ($entry === null || $entry['provider'] !== $provider->value || $entry['action'] !== $action->value) {
+            return false;
+        }
+        unset($states[$key]);
+        session([self::STATES_SESSION_KEY => $states]);
+
+        return $entry['issued_at'] > (int) now()->timestamp - self::STATE_SECONDS;
+    }
+
+    /** @return array<string, array{provider: string, action: string, issued_at: int}> */
+    private function states(): array
+    {
+        return session(self::STATES_SESSION_KEY, []);
+    }
+
     private function loginRequired(): void
     {
         if (! auth()->check()) {
@@ -71,7 +118,7 @@ class SocialiteAuthController extends Controller
 
             // redirect to the OAuth provider with callback url in state
             $baseUrl = URL::to("/socialite/$provider->value/$action->value/callback");
-            $encodedBaseUrl = urlencode($baseUrl);
+            $encodedBaseUrl = urlencode($baseUrl . '?state=' . $this->issueState($provider, $action));
 
             /** @var AbstractProvider $driver */
             $driver = Socialite::driver($provider->value);
@@ -97,6 +144,13 @@ class SocialiteAuthController extends Controller
             $action = ProviderAction::from($action);
         } catch (ValueError $e) {
             abort(404);
+        }
+
+        if (! $this->redeemState($provider, $action)) {
+            Log::notice('OAuth callback without a matching state', ['provider' => $provider->value]);
+
+            // Not the page the person came from, which may be the one that forged the link
+            return redirect()->to('/')->withErrors(__('ig-user::auth.error'));
         }
 
         try {

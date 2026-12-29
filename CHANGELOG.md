@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [11.7.1] - 2026-12-29
+
+### Security
+
+- A sign-in with Google, Facebook or Seznam finishes only in the browser that started it, so a forged link can no longer sign a person in to, or connect them with, someone else's identity. A sign-in returning through `oauth.internetguru.io` needs its version of 2026-12-29 or newer, and the session cookie must be `SameSite=Lax`, Laravel's default.
+
 ## [11.7.0] - 2026-12-27
 
 _Stable release based on [11.7.0-rc.1]._
@@ -2180,6 +2186,7 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
+[11.7.1]: https://github.com/internetguru/laravel-user/compare/v11.7.0...v11.7.1
 [11.7.0]: https://github.com/internetguru/laravel-user/compare/v11.6.2...v11.7.0
 [11.7.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.6.2...staging
 [11.6.2]: https://github.com/internetguru/laravel-user/compare/v11.6.1...v11.6.2
