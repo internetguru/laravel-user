@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- A sign-in with Google, Facebook or Seznam finishes only in the browser that started it, so a forged link can no longer sign a person in to, or connect them with, someone else's identity. A sign-in returning through `oauth.internetguru.io` needs its version of 2026-12-29 or newer.
+
 ## [11.7.0] - 2026-12-27
 
 _Stable release based on [11.7.0-rc.1]._

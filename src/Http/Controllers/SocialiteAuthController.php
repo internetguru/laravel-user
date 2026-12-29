@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use InternetGuru\LaravelUser\Enums\ProviderAction;
 use InternetGuru\LaravelUser\Exceptions\AuthCheckException;
 use Laravel\Socialite\Facades\Socialite;
@@ -18,6 +19,30 @@ use ValueError;
 
 class SocialiteAuthController extends Controller
 {
+    private const STATE_SESSION_KEY = 'ig-user.socialite_state';
+
+    private const STATE_LENGTH = 40;
+
+    /** Kept until used, so that sign-ins started in two tabs do not cancel each other. */
+    private function issueState(): string
+    {
+        return session()->remember(self::STATE_SESSION_KEY, fn (): string => Str::random(self::STATE_LENGTH));
+    }
+
+    /** Whether this browser started the sign-in it returns from; otherwise a forged link did. */
+    private function redeemState(): bool
+    {
+        $expected = session(self::STATE_SESSION_KEY);
+        // The gateway passes on the bare key, a provider returning straight here the whole address
+        $given = Str::afterLast(urldecode((string) request()->query('state')), 'state=');
+        if (! is_string($expected) || ! hash_equals($expected, $given)) {
+            return false;
+        }
+        session()->forget(self::STATE_SESSION_KEY);
+
+        return true;
+    }
+
     private function loginRequired(): void
     {
         if (! auth()->check()) {
@@ -71,7 +96,7 @@ class SocialiteAuthController extends Controller
 
             // redirect to the OAuth provider with callback url in state
             $baseUrl = URL::to("/socialite/$provider->value/$action->value/callback");
-            $encodedBaseUrl = urlencode($baseUrl);
+            $encodedBaseUrl = urlencode($baseUrl . '?state=' . $this->issueState());
 
             /** @var AbstractProvider $driver */
             $driver = Socialite::driver($provider->value);
@@ -97,6 +122,13 @@ class SocialiteAuthController extends Controller
             $action = ProviderAction::from($action);
         } catch (ValueError $e) {
             abort(404);
+        }
+
+        if (! $this->redeemState()) {
+            Log::notice('OAuth callback without a matching state', ['provider' => $provider->value]);
+            [, $backUrl] = User::getAuthSessions();
+
+            return redirect()->to($backUrl)->withErrors(__('ig-user::auth.error'));
         }
 
         try {

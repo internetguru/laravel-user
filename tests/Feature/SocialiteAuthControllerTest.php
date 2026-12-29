@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -11,6 +12,7 @@ use InternetGuru\LaravelUser\Http\Controllers\SocialiteAuthController;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SocialiteAuthControllerTest extends TestCase
@@ -76,13 +78,89 @@ class SocialiteAuthControllerTest extends TestCase
         return $user ?? null;
     }
 
+    /** Returns as the gateway sends the person back, with the key their browser started with. */
+    private function returnFromProvider(SocialiteAuthController $controller, string $provider, string $action): RedirectResponse
+    {
+        session(['ig-user.socialite_state' => 'started-here']);
+        request()->query->set('state', 'started-here');
+
+        return $controller->handleProviderCallback($provider, $action);
+    }
+
+    public function test_the_provider_gets_the_return_address_with_a_key_kept_in_the_session()
+    {
+        $states = [];
+        $driver = Mockery::mock();
+        $driver->shouldReceive('with')->andReturnUsing(function (array $parameters) use (&$states, $driver) {
+            $states[] = $parameters['state'];
+
+            return $driver;
+        });
+        $driver->shouldReceive('redirect')->andReturn(redirect('https://provider.example.com'));
+        Mockery::mock('overload:' . Socialite::class)->shouldReceive('driver')->andReturn($driver);
+
+        foreach (range(1, 2) as $tab) {
+            (new SocialiteAuthController)->handleProviderAction('google', 'login', Request::create('/socialite/google/login'));
+        }
+
+        $key = session('ig-user.socialite_state');
+        $this->assertSame(40, strlen($key));
+        $this->assertStringEndsWith("/socialite/google/login/callback?state=$key", urldecode($states[0]));
+        $this->assertSame($states[0], $states[1]);
+    }
+
+    #[DataProvider('foreignStates')]
+    public function test_a_return_this_browser_did_not_start_is_refused(?string $kept, ?string $given)
+    {
+        $user = $this->mockProviderUser();
+        session(['ig-user.socialite_state' => $kept]);
+        request()->query->set('state', $given);
+
+        foreach (['login', 'register'] as $action) {
+            (new SocialiteAuthController)->handleProviderCallback('google', $action);
+            $this->assertGuest();
+            $this->assertEquals(__('ig-user::auth.error'), session('errors')->first());
+        }
+
+        Auth::login($user);
+        $user->socialites()->delete();
+        (new SocialiteAuthController)->handleProviderCallback('google', 'connect');
+        $this->assertSame(0, $user->socialites()->count());
+    }
+
+    /** @return array<string, array{?string, ?string}> */
+    public static function foreignStates(): array
+    {
+        return [
+            'nothing started, no state' => [null, null],
+            'nothing started, empty state' => [null, ''],
+            'nothing started, a state' => [null, 'foreign'],
+            'started, no state' => ['started-here', null],
+            'started, a foreign state' => ['started-here', 'foreign'],
+        ];
+    }
+
+    public function test_a_key_works_once_and_also_within_the_whole_return_address()
+    {
+        $user = $this->mockProviderUser();
+        session(['ig-user.socialite_state' => 'started-here']);
+        request()->query->set('state', urlencode('https://example.com/socialite/google/login/callback?state=started-here'));
+
+        (new SocialiteAuthController)->handleProviderCallback('google', 'login');
+        $this->assertSame($user->id, Auth::id());
+
+        Auth::logout();
+        (new SocialiteAuthController)->handleProviderCallback('google', 'login');
+        $this->assertGuest();
+    }
+
     public function test_handle_provider_callback_login()
     {
         $controller = new SocialiteAuthController;
         $request = Request::create('/socialite/google/login/callback', 'GET');
 
         $user = $this->mockProviderUser();
-        $response = $controller->handleProviderCallback('google', 'login');
+        $response = $this->returnFromProvider($controller, 'google', 'login');
 
         // test success login $user
         $this->assertEquals(302, $response->status());
@@ -100,7 +178,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andReturn($providerUser);
 
-        (new SocialiteAuthController)->handleProviderCallback('google', 'login');
+        $this->returnFromProvider(new SocialiteAuthController, 'google', 'login');
 
         $this->assertGuest();
         Log::shouldHaveReceived('notice')->with('User not found', ['provider' => 'google', 'provider_id' => '4242'])->once();
@@ -113,7 +191,7 @@ class SocialiteAuthControllerTest extends TestCase
 
         // existing identity logs in instead of failing
         $user = $this->mockProviderUser();
-        $response = $controller->handleProviderCallback('google', 'register');
+        $response = $this->returnFromProvider($controller, 'google', 'register');
 
         $this->assertEquals(302, $response->status());
         $this->assertFalse(session()->has('errors'));
@@ -125,7 +203,7 @@ class SocialiteAuthControllerTest extends TestCase
         $user->delete();
         Auth::logout();
         $this->mockProviderUser(createUser: false);
-        $response = $controller->handleProviderCallback('google', 'register');
+        $response = $this->returnFromProvider($controller, 'google', 'register');
 
         $this->assertEquals(302, $response->status());
         $this->assertTrue(Auth::check());
@@ -145,7 +223,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andReturn($providerUser);
 
-        $response = $controller->handleProviderCallback('google', 'register');
+        $response = $this->returnFromProvider($controller, 'google', 'register');
 
         $this->assertEquals(302, $response->status());
         $this->assertFalse(session()->has('errors'));
@@ -166,7 +244,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andReturn($providerUser);
 
-        $response = $controller->handleProviderCallback('google', 'login');
+        $response = $this->returnFromProvider($controller, 'google', 'login');
 
         $this->assertEquals(302, $response->status());
         $this->assertEquals($user->id, Auth::id());
@@ -184,7 +262,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andReturn($providerUser);
 
-        $controller->handleProviderCallback('google', 'register');
+        $this->returnFromProvider($controller, 'google', 'register');
 
         $this->assertEquals('new.user@example.com', Auth::user()->email);
     }
@@ -200,7 +278,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andReturn($providerUser);
 
-        $response = $controller->handleProviderCallback('google', 'register');
+        $response = $this->returnFromProvider($controller, 'google', 'register');
 
         $this->assertEquals(302, $response->status());
         $this->assertTrue(Auth::check());
@@ -219,7 +297,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andReturn($providerUser);
 
-        $controller->handleProviderCallback('seznam', 'register');
+        $this->returnFromProvider($controller, 'seznam', 'register');
 
         $this->assertEquals('J. K. Rowling', Auth::user()->name);
     }
@@ -238,7 +316,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andReturn($providerUser);
 
-        $response = $controller->handleProviderCallback('google', 'connect');
+        $response = $this->returnFromProvider($controller, 'google', 'connect');
 
         $this->assertEquals(302, $response->status());
         $this->assertEquals('Jan Novak', $user->socialites()->first()->name);
@@ -255,7 +333,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andReturn($providerUser);
 
-        $response = $controller->handleProviderCallback('google', 'connect');
+        $response = $this->returnFromProvider($controller, 'google', 'connect');
 
         $this->assertTrue(session()->has('errors'));
         $this->assertEquals(__('ig-user::messages.login.required'), session('errors')->first());
@@ -269,7 +347,7 @@ class SocialiteAuthControllerTest extends TestCase
         $providerMock = Mockery::mock('overload:' . Socialite::class);
         $providerMock->shouldReceive('driver->stateless->user')->andThrow(new \Exception('Unexpected error'));
 
-        $response = $controller->handleProviderCallback('google', 'login');
+        $response = $this->returnFromProvider($controller, 'google', 'login');
 
         $this->assertEquals(302, $response->status());
         $this->assertTrue(session()->has('errors'));
