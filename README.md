@@ -164,7 +164,7 @@ User::roleOptions();           // [['id' => 'manager', 'name' => 'Manager'], ...
 
 Built-in providers: **Google** and **Seznam**. Any other Socialite-compatible provider can be added by the application.
 
-The `socialite.action` route accepts a `provider` and an `action`: `login`, `loginAndConnect`, `register`, `connect`, or `disconnect`. Use `socialite.callback` for the OAuth return URL.
+The `socialite.action` route accepts a `provider` and an `action`: `login`, `loginAndConnect`, `register`, `connect`, or `disconnect`. Use `socialite.callback` for the OAuth return URL. A sign-in finishes only in the browser session that started it, so the session cookie must be `SameSite=Lax` (Laravel's default); when returning through `oauth.internetguru.io`, update the gateway before the application.
 
 ### Routes
 
