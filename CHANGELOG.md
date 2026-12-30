@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- PIN tries from IPv6 are counted by the /64 network, so changing the address within it no longer resets the limit of 5 per 10 minutes. Needs `internetguru/laravel-common` 14.16 or newer.
+
 ## [11.8.0] - 2026-12-29
 
 _Stable release based on [11.8.0-rc.1]._
@@ -2198,6 +2204,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
 [11.8.0]: https://github.com/internetguru/laravel-user/compare/v11.7.1...v11.8.0
 [11.8.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.7.1...staging
 [11.7.1]: https://github.com/internetguru/laravel-user/compare/v11.7.0...v11.7.1

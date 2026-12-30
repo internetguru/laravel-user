@@ -234,7 +234,7 @@ PIN login allows users to authenticate with a 6-digit PIN sent to their email ad
 |---|---|
 | PIN lifetime | 10 minutes |
 | Resend throttle | 1 minute |
-| Verify throttle | 5 attempts per 10 minutes from one IP address |
+| Verify throttle | 5 attempts per 10 minutes from one IP address, or one /64 network on IPv6 |
 | Wrong tries | The PIN is canceled after 5 for its email address, from all IP addresses together |
 | PIN emails | 5 an hour to one email address, resends included, on top of `AUTH_PIN_EMAIL_LIMIT` per IP address |
 | PIN format | `IG-` prefix + 6-digit numeric code |
@@ -918,6 +918,7 @@ Changes worth considering that were not carried out yet: what to do and why.
 - **Apps overriding `ig-common::layouts.base` must skip an empty subtitle.** The user-list page now leaves its subtitle empty, and laravel-common `14.14.1`'s base layout omits an empty `<p class="lead">`. An application that overrides `layouts.base` in `resources/views/vendor/ig-common` renders its own heading block, so it needs the same `@if (filled($description))` guard, or the blanked subtitle leaves a gap under "Users and roles" (giftcarder done). Remove this note once the IG apps that override the layout carry the guard.
 - **Run the package tests under the strict translator.** The test harness does not register laravel-common's strict `TranslationServiceProvider`, so an empty or missing translation that 500s a real application (as `11.6.1`'s empty `users.index.description` did) passes here and is caught only by a consuming app's shared tests. Register the strict translator in the test bootstrap so the package catches these itself. Remove once done.
 - **Add-to-homescreen guide on `<x-ig::modal>`.** Replace the `pwa-add-to-homescreen` library with a component on `<x-ig::modal>`: one block of steps per platform, a native Install button where the browser offers one, and text in `lang/`. The library needs a layer of patches and looks unlike the other modals, while the modal now handles focus itself (laravel-common). Needs a major version and Pavel's review first. Once done, remove the npm package, the `addToHomescreenAssets` Vite plugin, `resources/js/add-to-homescreen.js`, `add-to-homescreen.scss` and their README setup.
+- **PIN sign-in: configurable and tighter limits.** The 5 tries and 5 emails an hour per address are constants in `Models\PinLogin`. Add config keys next to `pin_email_limit`, so an application with shared or test accounts can raise them, and consider a daily cap: each new PIN brings 5 fresh tries, so an address can still be guessed at 25 times an hour. In the same change, store the new PIN and clear its tries under one lock, as a try landing between the two is not counted. Update the table under PIN Login once done.
 
 ## License & Commercial Terms
 
