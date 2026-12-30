@@ -2,6 +2,8 @@
 
 return [
 
+    'canceled' => 'Příliš mnoho chybných pokusů. Tento kód už neplatí. Vyžádejte si nový.',
+    'email_limit' => 'Pro tento e-mail bylo vyžádáno příliš mnoho ověřovacích kódů. Zkuste to znovu za hodinu.',
     'expires' => 'Kód lze použít jednou a vyprší za 10 minut. Pokud jste o kód nežádali, e-mail ignorujte.',
     'intro' => 'Zadejte následující ověřovací kód na přihlašovací stránce:',
     'invalid' => 'Neplatný kód.',

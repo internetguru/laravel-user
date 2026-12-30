@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [11.8.0] - 2026-12-29
+
+_Stable release based on [11.8.0-rc.1]._
+
+## [11.8.0-rc.1] - 2026-12-29
+
+### Security
+
+- A sign-in PIN is canceled after 5 wrong tries for its email address, counted across all connections, so it can no longer be guessed from many IP addresses at once.
+- One email address gets at most 5 PIN emails an hour, resends included, on top of the limit per IP address.
+
+### Changed
+
+- Signing in with a PIN needs a cache store with atomic locks. An application with the `database` store must have the `cache_locks` table; if it is missing, create it with `php artisan make:cache-table` and migrate.
+
 ## [11.7.1] - 2026-12-29
 
 ### Security
@@ -2183,6 +2198,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[11.8.0]: https://github.com/internetguru/laravel-user/compare/v11.7.1...v11.8.0
+[11.8.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.7.1...staging
 [11.7.1]: https://github.com/internetguru/laravel-user/compare/v11.7.0...v11.7.1
 [11.7.0]: https://github.com/internetguru/laravel-user/compare/v11.6.2...v11.7.0
 [11.7.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.6.2...staging
