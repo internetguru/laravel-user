@@ -36,6 +36,11 @@ trait PinLogin
     public static function sendPinLogin(string $email, bool $register = false, bool $resend = false): RedirectResponse
     {
         $email = Str::lower($email);
+
+        if (User::refusesNewAccount($email, User::getByEmail($email))) {
+            return back()->withInput()->withErrors(['email' => __('ig-user::messages.register.temporary')]);
+        }
+
         session()->put(PinLoginModel::SESSION_KEY, $email);
         $pinLogin = PinLoginModel::where('email', $email)->first();
         $validPin = $pinLogin && $pinLogin->expires_at->isFuture();
@@ -151,6 +156,12 @@ trait PinLogin
         $pinEmail = $pinLogin->email;
         $pinLogin->delete();
         session()->forget(PinLoginModel::SESSION_KEY);
+
+        // Again, as the PIN may come from before the refusal was turned on or the invitation revoked
+        if (User::refusesNewAccount($pinEmail, $user)) {
+            return redirect()->route('login')
+                ->withErrors(__('ig-user::messages.register.temporary'));
+        }
 
         // The identity is confirmed only now, so this is where the account is created
         if (! $user) {

@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The validation rule `PermanentEmail` refuses emails of services that give out temporary mailboxes.
+
+### Security
+
+- A temporary email can no longer open an account, by PIN or through a provider; existing accounts and invited people are not affected. Set `AUTH_REFUSE_TEMPORARY_EMAILS=false` to allow it.
+
 ## [11.11.1] - 2026-12-30
 
 ### Removed

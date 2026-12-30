@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Refreshes the domains whose emails may not register (see README, Temporary Emails); the list is in the public domain (CC0)
+set -euo pipefail
+
+source=https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf
+target=$(dirname "$(readlink -f "$0")")/../resources/temporary-email-domains.txt
+new=$(mktemp)
+trap 'rm -f "$new"' EXIT
+
+curl -fsSL -m 60 "$source" | tr -d '\r' | tr '[:upper:]' '[:lower:]' | { grep -E '^[a-z0-9-]+(\.[a-z0-9-]+)+$' || true; } | LC_ALL=C sort -u > "$new"
+
+count=$(wc -l < "$new")
+if [ "$count" -lt 5000 ]; then
+    echo "Only $count domains came from the source, the list was left as it is." >&2
+    exit 1
+fi
+for domain in gmail.com googlemail.com outlook.com hotmail.com yahoo.com icloud.com privaterelay.appleid.com proton.me seznam.cz email.cz centrum.cz post.cz volny.cz; do
+    if grep -qxF "$domain" "$new"; then
+        echo "The source lists $domain, which people use, so the list was left as it is." >&2
+        exit 1
+    fi
+done
+cat "$new" > "$target"
+echo "$count domains written to $(basename "$target")."

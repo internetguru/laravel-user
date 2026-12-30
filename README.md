@@ -94,6 +94,7 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 | `AUTH_DEMO` | `false` | Enable demo login — no password, user selected from list |
 | `AUTH_PIN_EMAIL_LIMIT` | `10` | PIN emails one visitor's IP address may have sent in an hour, to any addresses together; `0` for no limit |
 | `AUTH_PIN_LOOKUP_LIMIT` | `10` | Emails one visitor's IP address may try in the sign-in form in an hour, known or not (the `pin-login-lookup` budget of laravel-common); `0` for no limit |
+| `AUTH_REFUSE_TEMPORARY_EMAILS` | `true` | Refuse opening an account with a [temporary email](#temporary-emails); `false` allows it |
 | `AUTH_MERGE_ENABLED` | `false` | Set to `true` to allow merging user accounts |
 | `AUTH_MERGE_INLINE_LIMIT` | `100` | Up to this many merge candidates are embedded in the user detail and filtered in the browser; above it the picker searches the server |
 | `AUTH_SYSTEM_NOTICE_ROLE` | `operator` | Lowest role that sees the system notice install hint; unknown value hides it for everyone |
@@ -295,6 +296,12 @@ AUTH_MERGE_ENABLED=true
 ```
 
 A candidate list of at most `User::MERGE_CANDIDATES_SHOWN` accounts is listed straight away, each row with an **Add** button and no search box at all. A longer one is searched by typing: the search matches name and e-mail, accents ignored on both sides (it uses `whereLikeUnaccented` from laravel-model-browser), nothing is listed until something is typed, and a query still matching more accounts than the list holds asks for a narrower one instead of paginating. The candidate list never loads the whole table: while an installation holds at most `AUTH_MERGE_INLINE_LIMIT` candidates they travel with the page and are filtered in the browser, and above that every keystroke searches `users.merge-candidates` instead. An account already in the group keeps its row, greyed out and with its button disabled, so adding one does not pull the rows below it up. The `merge` ability authorizes the picked account again on the way in.
+
+### Temporary Emails
+
+An email of a service that gives out temporary mailboxes, such as Guerrilla Mail, cannot open an account: no PIN is sent to it, and signing in or registering through a provider that shares it is refused. That includes the first sign-in to an [automatic account](#automatic-accounts), such as one made by an order. Accounts somebody has signed in to before keep working, and so do people with a pending [invitation](#invitations-and-requests). Set `AUTH_REFUSE_TEMPORARY_EMAILS=false` to turn it off.
+
+The domains, subdomains included, are in `resources/temporary-email-domains.txt`, from [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains) (CC0). Run `bin/update-temporary-email-domains` before a release to refresh them. An application can check other forms with the rule `InternetGuru\LaravelUser\Rules\PermanentEmail`.
 
 ### Automatic Accounts
 
