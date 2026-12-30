@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [11.11.0] - 2026-12-30
+
+_Stable release based on [11.11.0-rc.1]._
+
 ## [11.11.0-rc.1] - 2026-12-30
 
 ### Security
@@ -2229,6 +2233,7 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
+[11.11.0]: https://github.com/internetguru/laravel-user/compare/v11.10.0...v11.11.0
 [11.11.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v11.10.0
 [11.10.0]: https://github.com/internetguru/laravel-user/compare/v11.9.0...v11.10.0
 [11.10.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v11.9.0
