@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- A sign-in PIN is canceled after 5 wrong tries for its email address, counted across all connections, so it can no longer be guessed from many IP addresses at once.
+- One email address gets at most 5 PIN emails an hour, resends included, on top of the limit per IP address.
+- Signing in with a PIN needs a cache store with atomic locks. An application with the `database` store must have the `cache_locks` table.
+
 ## [11.7.1] - 2026-12-29
 
 ### Security

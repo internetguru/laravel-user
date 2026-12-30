@@ -4,10 +4,14 @@ namespace Tests\Feature\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 use InternetGuru\LaravelUser\Models\PinLogin;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
@@ -576,6 +580,137 @@ class PinLoginControllerTest extends TestCase
         $this->assertSame('111111', $pinLogin->pin);
         $this->assertTrue($expiresAt->equalTo($pinLogin->expires_at));
         Notification::assertSentTo($user, PinLoginNotification::class);
+    }
+
+    public function test_wrong_tries_from_any_connection_cancel_the_pin()
+    {
+        Log::spy();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 0);
+
+        foreach (range(1, 4) as $connection) {
+            $this->verifyPin('999999', $connection);
+            $this->assertSame(__('ig-user::pin_login.invalid'), session('errors')?->first());
+        }
+        $this->verifyPin('999999', 5);
+        $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
+
+        $this->verifyPin('111111', 6);
+        $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
+        $this->assertGuest();
+        Log::shouldHaveReceived('warning')->with('PIN login canceled after too many tries', ['user_id' => $user->id])->once();
+    }
+
+    public function test_the_last_allowed_try_signs_in()
+    {
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 0);
+
+        foreach (range(1, 4) as $connection) {
+            $this->verifyPin('999999', $connection);
+        }
+        $this->verifyPin('111111', 5);
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_new_pin_works_after_the_old_one_is_canceled()
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 0);
+        foreach (range(1, 5) as $connection) {
+            $this->verifyPin('999999', $connection);
+        }
+
+        $this->travel(2)->minutes();
+        $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.form'), ['resend' => '1'])
+            ->assertSessionHas('success');
+        $this->verifyPin(PinLogin::firstOrFail()->pin, 6);
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_pin_emails_are_limited_per_address()
+    {
+        Notification::fake();
+        Log::spy();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $send = fn (int $connection) => $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.$connection"])
+            ->withSession([PinLogin::SESSION_KEY => 'test@example.com'])
+            ->post(route('pin-login.form'), ['resend' => '1']);
+
+        foreach (range(1, 5) as $connection) {
+            $send($connection)->assertSessionHas('success');
+            $this->travel(2)->minutes();
+        }
+        $send(6);
+        $this->assertSame(__('ig-user::pin_login.email_limit'), session('errors')?->first());
+        $send(7);
+        Notification::assertCount(5);
+        Log::shouldHaveReceived('warning')->with('PIN login email limit reached', ['user_id' => $user->id])->once();
+
+        $this->travel(1)->hours();
+        $send(8);
+        Notification::assertCount(6);
+    }
+
+    public function test_wrong_tries_without_a_valid_pin_log_no_cancel()
+    {
+        Log::spy();
+        User::factory()->create(['email' => 'test@example.com']);
+
+        foreach (range(1, 5) as $connection) {
+            $this->verifyPin('999999', $connection);
+        }
+
+        $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
+        Log::shouldNotHaveReceived('warning', fn (string $message) => str_contains($message, 'canceled'));
+    }
+
+    public function test_a_new_pin_starts_a_fresh_count()
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 9);
+        foreach (range(1, 4) as $connection) {
+            $this->verifyPin('999999', $connection);
+        }
+
+        $this->travel(2)->minutes();
+        $this->post(route('pin-login.form'), ['email' => 'test@example.com']);
+        foreach (range(5, 8) as $connection) {
+            $this->verifyPin('wrong!', $connection);
+        }
+        $this->verifyPin(PinLogin::firstOrFail()->pin, 9);
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_accent_variants_of_an_address_share_its_tries()
+    {
+        // MySQL compares this way by default
+        DB::connection()->getPdo()->sqliteCreateCollation('accentless', fn (string $a, string $b): int => Str::ascii($a) <=> Str::ascii($b));
+        foreach (['users', 'pin_logins'] as $table) {
+            Schema::table($table, fn (Blueprint $table) => $table->string('email')->collation('accentless')->change());
+        }
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 0);
+
+        foreach (['tést', 'tèst', 'têst', 'tešt', 'test'] as $connection => $name) {
+            $this->verifyPin('999999', $connection + 1, "$name@example.com");
+        }
+        $this->verifyPin('111111', 6);
+
+        $this->assertGuest();
+        $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
+    }
+
+    private function verifyPin(string $pin, int $connection, string $email = 'test@example.com'): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.$connection"])
+            ->withSession([PinLogin::SESSION_KEY => $email])
+            ->post(route('pin-login.verify.submit'), ['pin' => $pin]);
     }
 
     private function createPin(User $user, int $minutesAgo): void

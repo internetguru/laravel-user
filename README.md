@@ -234,8 +234,12 @@ PIN login allows users to authenticate with a 6-digit PIN sent to their email ad
 |---|---|
 | PIN lifetime | 10 minutes |
 | Resend throttle | 1 minute |
-| Verify throttle | 5 attempts per 10 minutes |
+| Verify throttle | 5 attempts per 10 minutes from one IP address |
+| Wrong tries | The PIN is canceled after 5 for its email address, from all IP addresses together |
+| PIN emails | 5 an hour to one email address, resends included, on top of `AUTH_PIN_EMAIL_LIMIT` per IP address |
 | PIN format | `IG-` prefix + 6-digit numeric code |
+
+The wrong tries and PIN emails of an address are counted in the cache under a lock, so the default cache store must support [atomic locks](https://laravel.com/docs/cache#atomic-locks). With the `database` store, that needs the `cache_locks` table.
 
 ### Send Form Options
 

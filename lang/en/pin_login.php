@@ -2,6 +2,8 @@
 
 return [
 
+    'canceled' => 'Too many wrong codes. This code no longer works. Request a new one.',
+    'email_limit' => 'Too many verification codes were requested for this email. Try again in an hour.',
     'expires' => 'The code can be used once and will expire in 10 minutes. If you did not request the code, ignore this email.',
     'intro' => 'Enter the code below on the sign-in page:',
     'invalid' => 'Invalid code.',
