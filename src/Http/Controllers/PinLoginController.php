@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 use InternetGuru\LaravelUser\Models\PinLogin as PinLoginModel;
 
@@ -42,6 +43,11 @@ class PinLoginController extends Controller
 
         $email = $request->input('email');
 
+        // Before the lookup, as its answer tells whether the email has an account
+        if (! $resend && $this->triedTooManyEmails($request)) {
+            return back()->withInput()->withErrors(__('ig-user::pin_login.limit'));
+        }
+
         try {
             $known = User::where('email', $email)->exists()
                 || PinLoginModel::where('email', $email)->exists();
@@ -57,6 +63,15 @@ class PinLoginController extends Controller
 
             return back()->withInput()->withErrors(__('ig-user::messages.unexpected'));
         }
+    }
+
+    private function triedTooManyEmails(Request $request): bool
+    {
+        [$budget, $limit] = $request->user() === null
+            ? ['pin-login-lookup', 'pin_lookup_limit']
+            : ['pin-login-lookup-user', 'pin_lookup_limit_user'];
+
+        return config("ig-user.$limit") > 0 && Throttle::exceeded($budget, $request);
     }
 
     public function showPinVerify(): View|RedirectResponse

@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 use InternetGuru\LaravelUser\Models\PinLogin;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PinLoginControllerTest extends TestCase
@@ -176,6 +177,39 @@ class PinLoginControllerTest extends TestCase
 
         Notification::assertCount(2);
         $this->assertDatabaseMissing('pin_logins', ['email' => 'c@example.com']);
+    }
+
+    #[DataProvider('visitors')]
+    public function test_tries_of_emails_are_limited_per_visitor(bool $isSignedIn, string $budget)
+    {
+        Notification::fake();
+        config(['ig-common.throttle.mode' => 'log', "ig-common.throttle.budgets.$budget.limit" => 2]);
+        User::factory()->create(['email' => 'known@example.com']);
+        $try = function (string $email): ?string {
+            session()->forget('errors');
+            $this->from(route('login'))->post(route('pin-login.form'), ['email' => $email]);
+
+            return session('errors')?->first();
+        };
+
+        if ($isSignedIn) {
+            $this->actingAs(User::factory()->create());
+        }
+        $this->assertSame(__('ig-user::messages.login.notfound'), $try('a@example.com'));
+        $this->assertSame(__('ig-user::messages.login.notfound'), $try('b@example.com'));
+
+        // The answer no longer tells one from the other
+        $this->assertSame(__('ig-user::pin_login.limit'), $try('c@example.com'));
+        $this->assertSame(__('ig-user::pin_login.limit'), $try('known@example.com'));
+        Notification::assertNothingSent();
+
+        $this->travel(61)->minutes();
+        $this->assertNull($try('known@example.com'));
+    }
+
+    public static function visitors(): array
+    {
+        return ['a guest' => [false, 'pin-login-lookup'], 'signed in' => [true, 'pin-login-lookup-user']];
     }
 
     public function test_send_pin_with_register_does_not_create_user_yet()

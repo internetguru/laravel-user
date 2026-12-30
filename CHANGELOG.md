@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- One visitor can try at most 10 emails an hour in the sign-in form (`AUTH_PIN_LOOKUP_LIMIT`), and 3 when signed in already (`AUTH_PIN_LOOKUP_LIMIT_USER`), so it can no longer be used to find out who has an account.
+
 ## [11.10.0] - 2026-12-30
 
 _Stable release based on [11.10.0-rc.1]._
