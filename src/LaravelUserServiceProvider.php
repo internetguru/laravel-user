@@ -67,7 +67,7 @@ class LaravelUserServiceProvider extends ServiceProvider
         // load views, routes, translations, config
         $this->mergeConfigFrom(__DIR__ . '/../config/services.php', 'services');
         $this->mergeConfigFrom(__DIR__ . '/../config/ig-user.php', 'ig-user');
-        $this->registerPinEmailBudget();
+        $this->registerPinBudgets();
         $this->registerPinVerifyLimiter();
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'ig-user');
         Route::middleware('web')->group(__DIR__ . '/../routes/web.php');
@@ -158,14 +158,16 @@ class LaravelUserServiceProvider extends ServiceProvider
         ]);
     }
 
-    // An application may declare the budget itself to change more than its limit
-    private function registerPinEmailBudget(): void
+    // An application may declare a budget itself to change more than its limit
+    private function registerPinBudgets(): void
     {
-        config(['ig-common.throttle.budgets.pin-login-email' => config('ig-common.throttle.budgets.pin-login-email') ?? [
-            'limit' => config('ig-user.pin_email_limit'),
-            'per' => 3600,
-            'mode' => 'enforce',
-        ]]);
+        foreach (['pin-login-email' => 'pin_email_limit', 'pin-login-lookup' => 'pin_lookup_limit', 'pin-login-lookup-user' => 'pin_lookup_limit_user'] as $budget => $limit) {
+            config(["ig-common.throttle.budgets.$budget" => config("ig-common.throttle.budgets.$budget") ?? [
+                'limit' => config("ig-user.$limit"),
+                'per' => 3600,
+                'mode' => 'enforce',
+            ]]);
+        }
     }
 
     // Laravel's own throttle:5,10 counts single addresses, which a guest on IPv6 can change at will
