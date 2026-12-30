@@ -72,7 +72,7 @@ Route::get('/roles', [RoleListController::class, 'index'])
 
 Route::controller(PinLoginController::class)
     ->prefix('pin-login')
-    ->middleware(['web', EnsureLoginEnabled::class])
+    ->middleware(['web', 'guest', EnsureLoginEnabled::class])
     ->group(function () {
 
         Route::post('/send', 'handleSendForm')

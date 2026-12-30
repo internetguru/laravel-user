@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [11.11.1] - 2026-12-30
+
+### Removed
+
+- `AUTH_PIN_LOOKUP_LIMIT_USER` with the limit for people signed in, who no longer reach the form.
+
+### Security
+
+- `/pin-login/send` and `/pin-login/verify` send who is signed in already to the homepage, as `/login` does, so reCAPTCHA can no longer be avoided there.
+
 ## [11.11.0] - 2026-12-30
 
 _Stable release based on [11.11.0-rc.1]._
@@ -2233,6 +2243,7 @@ _Stable release based on [0.1.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
+[11.11.1]: https://github.com/internetguru/laravel-user/compare/v11.11.0...v11.11.1
 [11.11.0]: https://github.com/internetguru/laravel-user/compare/v11.10.0...v11.11.0
 [11.11.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v11.10.0
 [11.10.0]: https://github.com/internetguru/laravel-user/compare/v11.9.0...v11.10.0

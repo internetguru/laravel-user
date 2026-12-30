@@ -44,7 +44,7 @@ class PinLoginController extends Controller
         $email = $request->input('email');
 
         // Before the lookup, as its answer tells whether the email has an account
-        if (! $resend && $this->triedTooManyEmails($request)) {
+        if (! $resend && config('ig-user.pin_lookup_limit') > 0 && Throttle::exceeded('pin-login-lookup', $request)) {
             return back()->withInput()->withErrors(__('ig-user::pin_login.limit'));
         }
 
@@ -63,15 +63,6 @@ class PinLoginController extends Controller
 
             return back()->withInput()->withErrors(__('ig-user::messages.unexpected'));
         }
-    }
-
-    private function triedTooManyEmails(Request $request): bool
-    {
-        [$budget, $limit] = $request->user() === null
-            ? ['pin-login-lookup', 'pin_lookup_limit']
-            : ['pin-login-lookup-user', 'pin_lookup_limit_user'];
-
-        return config("ig-user.$limit") > 0 && Throttle::exceeded($budget, $request);
     }
 
     public function showPinVerify(): View|RedirectResponse

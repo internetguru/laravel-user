@@ -94,7 +94,6 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 | `AUTH_DEMO` | `false` | Enable demo login — no password, user selected from list |
 | `AUTH_PIN_EMAIL_LIMIT` | `10` | PIN emails one visitor's IP address may have sent in an hour, to any addresses together; `0` for no limit |
 | `AUTH_PIN_LOOKUP_LIMIT` | `10` | Emails one visitor's IP address may try in the sign-in form in an hour, known or not (the `pin-login-lookup` budget of laravel-common); `0` for no limit |
-| `AUTH_PIN_LOOKUP_LIMIT_USER` | `3` | The same for one account signed in already (the `pin-login-lookup-user` budget) |
 | `AUTH_MERGE_ENABLED` | `false` | Set to `true` to allow merging user accounts |
 | `AUTH_MERGE_INLINE_LIMIT` | `100` | Up to this many merge candidates are embedded in the user detail and filtered in the browser; above it the picker searches the server |
 | `AUTH_SYSTEM_NOTICE_ROLE` | `operator` | Lowest role that sees the system notice install hint; unknown value hides it for everyone |
