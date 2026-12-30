@@ -5,8 +5,11 @@ namespace InternetGuru\LaravelUser\Traits;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Models\User as UserModel;
+use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
+use InternetGuru\LaravelUser\Rules\PermanentEmail;
 use InternetGuru\LaravelUser\Rules\PersonName;
 
 trait BaseAuth
@@ -104,6 +107,15 @@ trait BaseAuth
     public static function nameFromEmail(string $email): string
     {
         return PersonName::fromEmail($email);
+    }
+
+    /** An automatic account nobody has signed in to yet counts as new; whom a manager invited is let in. */
+    public static function refusesNewAccount(string $email, ?User $user): bool
+    {
+        return config('ig-user.refuse_temporary_emails')
+            && (! $user || $user->isAutomatic())
+            && PermanentEmail::isTemporary($email)
+            && ! UserInstanceInvitation::query()->pending()->where('email', Str::lower($email))->exists();
     }
 
     public static function registerUser(string $name, string $email): User

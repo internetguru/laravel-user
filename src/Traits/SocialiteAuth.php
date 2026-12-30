@@ -74,6 +74,10 @@ trait SocialiteAuth
             return redirect()->to($backUrl)->withErrors(__('ig-user::messages.identity.notfound', ['email' => e($providerUser->email)]));
         }
 
+        if (! $foundByProviderId && User::refusesNewAccount((string) $providerUser->email, $user)) {
+            return redirect()->to($backUrl)->withErrors(__('ig-user::messages.register.temporary'));
+        }
+
         auth()->login($user, remember: true);
         User::authenticated($user);
 
@@ -141,6 +145,10 @@ trait SocialiteAuth
 
         // Check by email including automatic accounts
         $userByEmail = User::getByEmail($providerUser->email);
+
+        if (User::refusesNewAccount($providerUser->email, $userByEmail)) {
+            return redirect()->to($backUrl)->withErrors(__('ig-user::messages.register.temporary'));
+        }
 
         if ($userByEmail) {
             if (! $userByEmail->isAutomatic()) {

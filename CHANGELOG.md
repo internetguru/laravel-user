@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The validation rule `PermanentEmail` refuses emails of services that give out temporary mailboxes, unless `AUTH_REFUSE_TEMPORARY_EMAILS` is `false`.
+
+### Security
+
+- A temporary email can no longer open an account, by PIN or through a provider; existing accounts and invited people are not affected. Set `AUTH_REFUSE_TEMPORARY_EMAILS=false` to allow it.
+- The sign-in form refuses an email with a comment in it, such as `jan@(x)example.com`, which could hide its domain.
+
 ## [11.11.1] - 2026-12-30
 
 ### Removed
@@ -2240,6 +2251,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
 [11.11.1]: https://github.com/internetguru/laravel-user/compare/v11.11.0...v11.11.1
 [11.11.0]: https://github.com/internetguru/laravel-user/compare/v11.10.0...v11.11.0
 [11.11.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v11.10.0

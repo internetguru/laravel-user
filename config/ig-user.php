@@ -12,6 +12,9 @@ return [
     // Emails one address of a visitor may try in the sign-in form in an hour, known or not; 0 for no limit
     'pin_lookup_limit' => (int) env('AUTH_PIN_LOOKUP_LIMIT', 10),
 
+    // Whether emails of services giving out temporary mailboxes are kept from opening an account
+    'refuse_temporary_emails' => env('AUTH_REFUSE_TEMPORARY_EMAILS', true),
+
     'merge' => env('AUTH_MERGE_ENABLED', false),
 
     // Up to this many merge candidates travel inside the user detail page and are filtered
