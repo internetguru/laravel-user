@@ -768,9 +768,32 @@ class PinLoginControllerTest extends TestCase
         $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
     }
 
+    public function test_pin_tries_from_one_ipv6_network_share_a_limit()
+    {
+        $this->freezeTime();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 0);
+
+        // Each try is for another email, so only the limit per connection can refuse
+        foreach (range(1, 5) as $host) {
+            $this->verifyPinFrom("2001:db8:0:1::$host", '999999', "other$host@example.com");
+        }
+
+        $this->verifyPinFrom('2001:db8:0:1:ffff::6', '111111');
+        $this->assertGuest();
+
+        $this->verifyPinFrom('2001:db8:0:2::1', '111111');
+        $this->assertAuthenticatedAs($user);
+    }
+
     private function verifyPin(string $pin, int $connection, string $email = 'test@example.com'): void
     {
-        $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.$connection"])
+        $this->verifyPinFrom("10.0.0.$connection", $pin, $email);
+    }
+
+    private function verifyPinFrom(string $address, string $pin, string $email = 'test@example.com'): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => $address])
             ->withSession([PinLogin::SESSION_KEY => $email])
             ->post(route('pin-login.verify.submit'), ['pin' => $pin]);
     }

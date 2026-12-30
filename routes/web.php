@@ -82,7 +82,7 @@ Route::controller(PinLoginController::class)
             ->name('pin-login.verify');
 
         Route::post('/verify', 'handlePinVerify')
-            ->middleware('throttle:5,10')
+            ->middleware('throttle:pin-login-verify')
             ->name('pin-login.verify.submit');
 
     });

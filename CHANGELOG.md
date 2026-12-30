@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- PIN tries from IPv6 are counted by the /64 network, so changing the address within it no longer resets the limit of 5 per 10 minutes. Needs `internetguru/laravel-common` 14.16 or newer.
+
 ## [11.8.0] - 2026-12-29
 
 _Stable release based on [11.8.0-rc.1]._
