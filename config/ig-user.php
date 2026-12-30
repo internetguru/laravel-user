@@ -9,10 +9,8 @@ return [
     // Sign-in codes one address of a visitor may have sent in an hour, to any emails together; 0 for no limit
     'pin_email_limit' => (int) env('AUTH_PIN_EMAIL_LIMIT', 10),
 
-    // Emails one visitor may try in the sign-in form in an hour, known or not, and who is signed in already, whom
-    // reCAPTCHA does not check; 0 for no limit
+    // Emails one address of a visitor may try in the sign-in form in an hour, known or not; 0 for no limit
     'pin_lookup_limit' => (int) env('AUTH_PIN_LOOKUP_LIMIT', 10),
-    'pin_lookup_limit_user' => (int) env('AUTH_PIN_LOOKUP_LIMIT_USER', 3),
 
     'merge' => env('AUTH_MERGE_ENABLED', false),
 

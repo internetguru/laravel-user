@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Removed
+
+- `AUTH_PIN_LOOKUP_LIMIT_USER` with the limit for people signed in, who no longer reach the form.
+
+### Security
+
+- `/pin-login/send` and `/pin-login/verify` send who is signed in already to the homepage, as `/login` does, so reCAPTCHA can no longer be avoided there.
+
 ## [11.11.0] - 2026-12-30
 
 _Stable release based on [11.11.0-rc.1]._
