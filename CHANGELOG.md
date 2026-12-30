@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [11.12.0] - 2026-12-30
+
+_Stable release based on [11.12.0-rc.1]._
+
 ## [11.12.0-rc.1] - 2026-12-30
 
 ### Added
@@ -2251,6 +2255,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[11.12.0]: https://github.com/internetguru/laravel-user/compare/v11.11.1...v11.12.0
 [11.12.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.11.1...staging
 [11.11.1]: https://github.com/internetguru/laravel-user/compare/v11.11.0...v11.11.1
 [11.11.0]: https://github.com/internetguru/laravel-user/compare/v11.10.0...v11.11.0
