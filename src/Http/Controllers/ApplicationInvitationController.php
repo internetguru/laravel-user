@@ -30,12 +30,12 @@ class ApplicationInvitationController extends Controller
                 $this->user($request),
             );
         } catch (InstanceMembershipException $e) {
-            return back()->withInput()->withErrors($e->getMessage());
+            return back()->withInput()->withErrors(e($e->getMessage()));
         }
 
         $message = $memberships->mailsInvitationTo($invitation->email)
-            ? __('ig-user::instances.invitations.sent', ['email' => $invitation->email])
-            : __('ig-user::instances.invitations.made', ['email' => $invitation->email]);
+            ? __('ig-user::instances.invitations.sent', ['email' => e($invitation->email)])
+            : __('ig-user::instances.invitations.made', ['email' => e($invitation->email)]);
 
         return back()
             ->with('success', $message)
@@ -52,7 +52,7 @@ class ApplicationInvitationController extends Controller
         $pending = UserInstanceInvitation::query()->forApplication()->findOrFail($invitation);
         $memberships->revoke($pending, $this->user($request));
 
-        return back()->with('success', __('ig-user::instances.invitations.revoked', ['email' => $pending->email]));
+        return back()->with('success', __('ig-user::instances.invitations.revoked', ['email' => e($pending->email)]));
     }
 
     private function user(Request $request): User

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Notification;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
+use InternetGuru\LaravelUser\Support\Instances;
 use Tests\InstanceTestCase;
 
 class InstanceInvitationTest extends InstanceTestCase
@@ -162,5 +163,33 @@ class InstanceInvitationTest extends InstanceTestCase
 
         $this->assertNull($this->membership($this->team, $other));
         $this->assertNull(UserInstanceInvitation::first()->accepted_at);
+    }
+
+    public function test_an_address_with_markup_is_shown_as_text_in_the_messages()
+    {
+        $manager = $this->member($this->team, Role::MANAGER);
+        $address = '"<svg/onload=alert(1)>"@evil.example';
+
+        $this->actingAs($manager)->from(route('login'))
+            ->post(Instances::route('invitations.store', $this->team), ['email' => $address, 'role' => Role::OPERATOR->value]);
+        $this->assertStringContainsString('&lt;svg', session('success'));
+        $this->assertStringNotContainsString('<svg', session('success'));
+
+        $invitation = UserInstanceInvitation::query()->where('email', 'like', '%evil.example')->sole();
+        $this->post(Instances::route('invitations.revoke', $this->team, ['invitation' => $invitation->id]));
+        $this->assertStringContainsString('&lt;svg', session('success'));
+        $this->assertStringNotContainsString('<svg', session('success'));
+    }
+
+    public function test_the_name_of_an_instance_with_markup_is_shown_as_text_in_an_error()
+    {
+        $this->team->update(['name' => '<svg/onload=alert(1)>']);
+        $manager = $this->member($this->team, Role::MANAGER);
+
+        $this->actingAs($manager)->withSession([InstanceInvitationController::SESSION_KEY => Crypt::encryptString($this->token)])
+            ->post(route('instances.invitation.accept'));
+
+        $this->assertStringContainsString('&lt;svg', session('errors')->first());
+        $this->assertStringNotContainsString('<svg', session('errors')->first());
     }
 }

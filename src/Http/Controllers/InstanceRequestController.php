@@ -24,12 +24,12 @@ class InstanceRequestController extends Controller
         try {
             $memberships->request($instance, $this->user($request));
         } catch (InstanceMembershipException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         }
 
         $message = $memberships->hasManager($instance) ? 'ig-user::instances.request.sent' : 'ig-user::instances.request.sent.administrators';
 
-        return back()->with('success', __($message, ['instance' => Instances::name($instance)]));
+        return back()->with('success', __($message, ['instance' => e(Instances::name($instance))]));
     }
 
     public function approve(Request $request, InstanceMemberships $memberships, string $instanceType, string $instanceKey, string $joinRequest): RedirectResponse
@@ -45,10 +45,10 @@ class InstanceRequestController extends Controller
         try {
             $membership = $memberships->approve($waiting, User::roles()::from($request->input('request_role')), $this->user($request));
         } catch (InstanceMembershipException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         }
 
-        return back()->with('success', __('ig-user::instances.requests.approved', ['name' => (string) $membership->user?->name]));
+        return back()->with('success', __('ig-user::instances.requests.approved', ['name' => e((string) $membership->user?->name)]));
     }
 
     public function decline(Request $request, InstanceMemberships $memberships, string $instanceType, string $instanceKey, string $joinRequest): RedirectResponse
@@ -61,10 +61,10 @@ class InstanceRequestController extends Controller
         try {
             $memberships->decline($waiting, $this->user($request));
         } catch (InstanceMembershipException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         }
 
-        return back()->with('success', __('ig-user::instances.requests.declined', ['name' => (string) $waiting->user?->name]));
+        return back()->with('success', __('ig-user::instances.requests.declined', ['name' => e((string) $waiting->user?->name)]));
     }
 
     private function user(Request $request): User

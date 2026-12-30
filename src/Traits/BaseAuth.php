@@ -28,16 +28,34 @@ trait BaseAuth
 
     public static function getPreviousUrl(): string
     {
-        $prev = session('prevPage') ?? url()->previous();
+        return static::ownUrl(session('prevPage')) ?? static::ownUrl(url()->previous()) ?? '/';
+    }
 
-        return $prev === url() ? url()->previous() : $prev;
+    /**
+     * The address when it leads to this site, else null: the previous page comes from the request (`prev_url`,
+     * `Referer`), so a link from elsewhere could otherwise send people away right after they sign in.
+     */
+    public static function ownUrl(mixed $url, ?Request $request = null): ?string
+    {
+        // Browsers drop control characters and read a backslash as a slash, which would hide another site
+        if (! is_string($url) || preg_match('/[\x00-\x20\x7F\\\\]/', $url) === 1) {
+            return null;
+        }
+        // Either scheme, as behind a proxy the application may not know that its visitors use https
+        $host = preg_quote(($request ?? request())->getHttpHost(), '~');
+        if (preg_match("~^(?:https?://$host(?:[/?#]|$)|/(?!/))~iD", $url) !== 1) {
+            return null;
+        }
+
+        // Never valid in an address, and what would make it a script or markup in a view of the application's own
+        return strtr($url, ['`' => '%60', '{' => '%7B', '}' => '%7D', '"' => '%22', "'" => '%27', '<' => '%3C', '>' => '%3E']);
     }
 
     public static function setAuthSessions(Request $request): void
     {
         session([
-            'auth_prev' => $request->input('prev_url', null),
-            'auth_back' => url()->previous(),
+            'auth_prev' => static::ownUrl($request->input('prev_url'), $request),
+            'auth_back' => static::ownUrl(url()->previous(), $request) ?? '/',
         ]);
     }
 
@@ -47,8 +65,8 @@ trait BaseAuth
     public static function getAuthSessions(): array
     {
         return [
-            session('auth_prev', null),
-            session('auth_back', '/'),
+            static::ownUrl(session('auth_prev')),
+            static::ownUrl(session('auth_back')) ?? '/',
         ];
     }
 
@@ -69,7 +87,7 @@ trait BaseAuth
         // Avoid redirecting to login-related URLs (guest middleware would redirect again, losing flash data)
         $authUrls = [route('login'), route('register'), url('/pin-login'), url('/socialite')];
         foreach ($authUrls as $authUrl) {
-            if (str_starts_with($to, $authUrl)) {
+            if (str_starts_with(strtolower(url()->to($to)), strtolower($authUrl))) {
                 $to = $intended ?? '/';
 
                 break;
@@ -80,7 +98,7 @@ trait BaseAuth
             $to .= (str_contains($to, '?') ? '&' : '?') . "lang=$lang";
         }
 
-        return redirect()->to($to)->with('success', __('ig-user::messages.login.success', ['name' => $user->name], $lang));
+        return redirect()->to($to)->with('success', __('ig-user::messages.login.success', ['name' => e($user->name)], $lang));
     }
 
     public static function nameFromEmail(string $email): string
