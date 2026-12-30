@@ -45,12 +45,12 @@ class InstanceInvitationController extends Controller
                 $this->user($request),
             );
         } catch (InstanceMembershipException $e) {
-            return back()->withInput()->withErrors($e->getMessage());
+            return back()->withInput()->withErrors(e($e->getMessage()));
         }
 
         $message = $memberships->mailsInvitationTo($invitation->email)
-            ? __('ig-user::instances.invitations.sent', ['email' => $invitation->email])
-            : __('ig-user::instances.invitations.made', ['email' => $invitation->email]);
+            ? __('ig-user::instances.invitations.sent', ['email' => e($invitation->email)])
+            : __('ig-user::instances.invitations.made', ['email' => e($invitation->email)]);
 
         return back()
             ->with('success', $message)
@@ -70,7 +70,7 @@ class InstanceInvitationController extends Controller
         $pending = UserInstanceInvitation::query()->forInstance($instance)->findOrFail($invitation);
         $memberships->revoke($pending, $this->user($request));
 
-        return back()->with('success', __('ig-user::instances.invitations.revoked', ['email' => $pending->email]));
+        return back()->with('success', __('ig-user::instances.invitations.revoked', ['email' => e($pending->email)]));
     }
 
     public function show(Request $request, InstanceMemberships $memberships, ApplicationMemberships $application): Response
@@ -134,7 +134,7 @@ class InstanceInvitationController extends Controller
             }
             $membership = $memberships->accept($token, $this->user($request));
         } catch (InstanceMembershipException $e) {
-            return redirect()->route('instances.invitation.show')->withErrors($e->getMessage());
+            return redirect()->route('instances.invitation.show')->withErrors(e($e->getMessage()));
         }
 
         $request->session()->forget(self::SESSION_KEY);
@@ -144,7 +144,7 @@ class InstanceInvitationController extends Controller
             ->to($instance === null ? url('/') : Instances::url($instance))
             ->with('success', __('ig-user::instances.invitation.accepted', [
                 'role' => Instances::roleLabel($membership->role),
-                'instance' => $instance === null ? '' : Instances::name($instance),
+                'instance' => $instance === null ? '' : e(Instances::name($instance)),
             ]));
     }
 

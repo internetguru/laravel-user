@@ -19,8 +19,8 @@
                             "btn-socialite-{$provider->value}",
                         ])
                         x-bind:href="register
-                            ? `{{ route('socialite.action', ['provider' => $provider, 'action' => 'register']) }}?prev_url={{ $prev_url }}`
-                            : `{{ route('socialite.action', ['provider' => $provider, 'action' => 'login']) }}?prev_url={{ $prev_url }}`"
+                            ? @js(route('socialite.action', ['provider' => $provider, 'action' => 'register', 'prev_url' => $prev_url]))
+                            : @js(route('socialite.action', ['provider' => $provider, 'action' => 'login', 'prev_url' => $prev_url]))"
                     >
                         <x-ig-user::provider-icon :provider="$provider->value" />
                         {{ ucfirst($provider->value) }}

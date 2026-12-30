@@ -125,7 +125,7 @@ class SocialiteAuthController extends Controller
 
             return $driver->with(['state' => $encodedBaseUrl])->redirect();
         } catch (AuthCheckException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         } catch (Exception $e) {
             report($e);
 
@@ -187,7 +187,7 @@ class SocialiteAuthController extends Controller
         } catch (AuthCheckException $e) {
             [, $backUrl] = User::getAuthSessions();
 
-            return redirect()->to($backUrl)->withErrors($e->getMessage());
+            return redirect()->to($backUrl)->withErrors(e($e->getMessage()));
         } catch (Exception $e) {
             report($e);
             [, $backUrl] = User::getAuthSessions();

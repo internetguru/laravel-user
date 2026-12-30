@@ -15,7 +15,7 @@
                     'disabled' => $disabled,
                 ])
                 @if(! $disabled)
-                    href="{{ route('socialite.action', ['provider' => $provider, 'action' => $action]) }}?prev_url={{ $prev_url }}"
+                    href="{{ route('socialite.action', ['provider' => $provider, 'action' => $action, 'prev_url' => $prev_url]) }}"
                 @endif
             >
                 <x-ig-user::provider-icon :provider="$provider->value" />

@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [11.10.0] - 2026-12-30
+
+_Stable release based on [11.10.0-rc.1]._
+
+## [11.10.0-rc.1] - 2026-12-30
+
+### Security
+
+- The sign-in page no longer runs code hidden in the address a visitor came from. Every application with a sign-in by Google, Facebook or Seznam should update; one with its own copy of `login.blade.php` or `components/buttons.blade.php` should take over the new way they build their links.
+- Signing in returns people only to a page of the application itself, never to another site given in `prev_url` or by the page with the link.
+- Email addresses and names in messages and errors such as "Invitation revoked" are shown as text, so an invitation to a crafted address can no longer run code for the manager who revokes it.
+
 ## [11.9.0] - 2026-12-29
 
 _Stable release based on [11.9.0-rc.1]._
@@ -2208,6 +2220,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[11.10.0]: https://github.com/internetguru/laravel-user/compare/v11.9.0...v11.10.0
+[11.10.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v11.9.0
 [11.9.0]: https://github.com/internetguru/laravel-user/compare/v11.8.0...v11.9.0
 [11.9.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.8.0...staging
 [11.8.0]: https://github.com/internetguru/laravel-user/compare/v11.7.1...v11.8.0

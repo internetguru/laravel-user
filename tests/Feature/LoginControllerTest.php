@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use InternetGuru\LaravelUser\Enums\Role;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class LoginControllerTest extends TestCase
@@ -137,6 +138,92 @@ class LoginControllerTest extends TestCase
 
         $this->assertEquals(auth()->user()->id, $user->id);
         $response->assertRedirect(route('machines.index') . '?lang=en');
+    }
+
+    public function test_the_sign_in_page_never_runs_nor_links_the_address_it_was_opened_from()
+    {
+        config(['services.google.enabled' => true]);
+        User::factory()->withRole(Role::MANAGER)->create();
+
+        $this->get(route('login'), ['Referer' => 'https://evil.example/p?a=${window.injected=1}'])
+            ->assertOk()
+            ->assertSee('btn-socialite-google', false)
+            ->assertDontSee('evil.example')
+            ->assertDontSee('${', false);
+    }
+
+    public function test_an_own_address_opened_before_the_sign_in_is_kept_as_text()
+    {
+        config(['services.google.enabled' => true]);
+
+        $this->get(route('login'), ['Referer' => url('/machines?a=${window.injected=1}`')])
+            ->assertOk()
+            ->assertSee('btn-socialite-google', false)
+            ->assertSee('prev_url=' . urlencode(url('/machines')), false)
+            ->assertDontSee('`', false);
+    }
+
+    #[DataProvider('foreignAddresses')]
+    public function test_nobody_is_sent_to_another_site_after_signing_in(string $address)
+    {
+        config(['app.demo' => true]);
+        User::factory()->create(['email' => 'test@example.com']);
+
+        $response = $this->post(route('login.authenticate'), ['email' => 'test@example.com', 'prev_url' => $address], ['Referer' => $address]);
+
+        $this->assertAuthenticated();
+        $this->assertSame('localhost', parse_url($response->headers->get('Location'), PHP_URL_HOST));
+    }
+
+    public static function foreignAddresses(): array
+    {
+        return [
+            'another site' => ['https://evil.example/x'],
+            'without a scheme' => ['//evil.example/x'],
+            'a backslash' => ['/\\evil.example/x'],
+            'a tab' => ["/\t/evil.example/x"],
+            'this site as a prefix' => ['http://localhost.evil.example/x'],
+            'this site as a user' => ['http://localhost@evil.example/x'],
+            'another site as a user' => ['https://evil.example\\@localhost/x'],
+            'another port' => ['http://localhost:8080/x'],
+            'this site and a port as a user' => ['http://localhost:80@evil.example/x'],
+            'in capitals' => ['HTTPS://EVIL.example/x'],
+            'a script' => ['javascript:alert(1)'],
+        ];
+    }
+
+    public function test_a_foreign_address_already_in_the_session_is_not_followed()
+    {
+        session(['auth_prev' => 'https://evil.example/x', 'auth_back' => 'https://evil.example/y']);
+
+        $this->assertSame([null, '/'], User::getAuthSessions());
+    }
+
+    #[DataProvider('signInAddresses')]
+    public function test_nobody_returns_to_the_sign_in(string $address)
+    {
+        config(['app.demo' => true]);
+        User::factory()->create(['email' => 'test@example.com']);
+
+        $response = $this->post(route('login.authenticate'), ['email' => 'test@example.com', 'prev_url' => $address]);
+
+        $this->assertSame('/', parse_url($response->headers->get('Location'), PHP_URL_PATH) ?? '/');
+    }
+
+    public static function signInAddresses(): array
+    {
+        return [['/login'], ['/socialite/google/disconnect'], ['HTTP://LOCALHOST/login']];
+    }
+
+    public function test_own_addresses_are_kept()
+    {
+        foreach (['/', '/machines?a=1', 'http://localhost', 'http://localhost/machines', 'http://localhost?a=1'] as $address) {
+            $this->assertSame($address, User::ownUrl($address));
+        }
+        $this->assertSame('https://localhost/machines', User::ownUrl('https://localhost/machines'));
+        $this->assertSame('/a?x=$%7Balert(1)%7D%60%27', User::ownUrl("/a?x=\${alert(1)}`'"));
+        $this->assertNull(User::ownUrl(null));
+        $this->assertNull(User::ownUrl(['/machines']));
     }
 
     public function test_authenticate_aborts_when_not_demo()
