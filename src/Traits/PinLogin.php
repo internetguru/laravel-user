@@ -35,6 +35,7 @@ trait PinLogin
      */
     public static function sendPinLogin(string $email, bool $register = false, bool $resend = false): RedirectResponse
     {
+        $email = Str::lower($email);
         session()->put(PinLoginModel::SESSION_KEY, $email);
         $pinLogin = PinLoginModel::where('email', $email)->first();
         $validPin = $pinLogin && $pinLogin->expires_at->isFuture();
@@ -82,9 +83,11 @@ trait PinLogin
             $attributes['register'] = $register || ! $userId;
         }
 
+        $pinLogin = PinLoginModel::updateOrCreate(['email' => $email], $attributes);
+        // Only once the old PIN is replaced, so it never gets fresh tries
         RateLimiter::clear(self::pinLoginKey('tries', $email));
 
-        return self::notifyPinSent(PinLoginModel::updateOrCreate(['email' => $email], $attributes));
+        return self::notifyPinSent($pinLogin);
     }
 
     private static function notifyPinSent(PinLoginModel $pinLogin): RedirectResponse
@@ -171,6 +174,7 @@ trait PinLogin
     {
         $canceled = PinLoginModel::where('email', Str::lower($email))
             ->where('expires_at', '>', now())
+            ->toBase() // Keeps updated_at, so a new PIN can be requested right away
             ->update(['expires_at' => now()]);
 
         if ($canceled) {

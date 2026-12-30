@@ -239,7 +239,9 @@ PIN login allows users to authenticate with a 6-digit PIN sent to their email ad
 | PIN emails | 5 an hour to one email address, resends included, on top of `AUTH_PIN_EMAIL_LIMIT` per IP address |
 | PIN format | `IG-` prefix + 6-digit numeric code |
 
-The wrong tries and PIN emails of an address are counted in the cache under a lock, so the default cache store must support [atomic locks](https://laravel.com/docs/cache#atomic-locks). With the `database` store, that needs the `cache_locks` table.
+The wrong tries and PIN emails of an address are counted in the cache under a lock, so the default cache store must support [atomic locks](https://laravel.com/docs/cache#atomic-locks). With the `database` store, that needs the `cache_locks` table. The `array` store keeps no counts between requests, so it limits nothing.
+
+The limits belong to the address, so someone who knows it can use them up and keep its owner from signing in with a PIN for a while. Offer another sign-in method to people who must not be locked out.
 
 ### Send Form Options
 

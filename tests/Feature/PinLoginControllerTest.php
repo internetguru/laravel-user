@@ -631,6 +631,68 @@ class PinLoginControllerTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_a_new_pin_can_be_requested_right_after_a_cancel()
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 2);
+        foreach (range(1, 5) as $connection) {
+            $this->verifyPin('999999', $connection);
+        }
+
+        $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.form'), ['resend' => '1'])
+            ->assertSessionHas('success');
+
+        Notification::assertSentTo($user, PinLoginNotification::class);
+    }
+
+    public function test_resending_a_valid_pin_keeps_its_wrong_tries()
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 2);
+        foreach (range(1, 4) as $connection) {
+            $this->verifyPin('999999', $connection);
+        }
+
+        $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.form'), ['resend' => '1'])
+            ->assertSessionHas('success');
+        $this->verifyPin('999999', 5);
+        $this->verifyPin('111111', 6);
+
+        $this->assertGuest();
+        $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
+    }
+
+    public function test_a_mixed_case_address_does_not_reset_the_tries_of_a_valid_pin()
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 2);
+        foreach (range(1, 4) as $connection) {
+            $this->verifyPin('999999', $connection);
+        }
+
+        User::sendPinLogin('Test@Example.com', resend: true);
+        $this->verifyPin('999999', 5);
+        $this->verifyPin('111111', 6);
+
+        $this->assertGuest();
+    }
+
+    public function test_pin_emails_of_a_pending_registration_are_limited()
+    {
+        Notification::fake();
+        foreach (range(1, 6) as $connection) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.$connection"])
+                ->post(route('pin-login.form'), ['email' => 'new@example.com', 'register' => '1']);
+            $this->travel(11)->minutes();
+        }
+
+        $this->assertSame(__('ig-user::pin_login.email_limit'), session('errors')?->first());
+        Notification::assertCount(5);
+    }
+
     public function test_pin_emails_are_limited_per_address()
     {
         Notification::fake();
