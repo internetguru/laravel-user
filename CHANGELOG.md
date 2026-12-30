@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Security
 
 - A temporary email can no longer open an account, by PIN or through a provider; existing accounts and invited people are not affected. Set `AUTH_REFUSE_TEMPORARY_EMAILS=false` to allow it.
+- The sign-in form refuses an email with a comment in it, such as `jan@(x)example.com`, which could hide its domain.
 
 ## [11.11.1] - 2026-12-30
 

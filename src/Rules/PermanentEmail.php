@@ -13,7 +13,11 @@ class PermanentEmail implements ValidationRule
     /** Whether the domain of the email, or one above it, gives out temporary mailboxes. */
     public static function isTemporary(string $email): bool
     {
-        $domain = rtrim(Str::lower(Str::afterLast($email, '@')), '.');
+        $domain = rtrim(Str::lower(Str::afterLast(self::withoutComments($email), '@')), '.');
+        if ($domain === '') {
+            return false;
+        }
+
         $labels = explode('.', idn_to_ascii($domain) ?: $domain);
         $domains = "\n" . file_get_contents(self::DOMAINS_FILE);
 
@@ -24,6 +28,16 @@ class PermanentEmail implements ValidationRule
         }
 
         return false;
+    }
+
+    /** A valid address may hold comments in parentheses, also nested and with an at sign, which would hide its domain. */
+    private static function withoutComments(string $email): string
+    {
+        do {
+            $email = (string) preg_replace('/\((?:[^()\\\\]|\\\\.)*\)/s', '', $email, count: $removed);
+        } while ($removed > 0);
+
+        return (string) preg_replace('/\s+/', '', $email);
     }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void

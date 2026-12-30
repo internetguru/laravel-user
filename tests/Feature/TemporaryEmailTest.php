@@ -42,6 +42,16 @@ class TemporaryEmailTest extends TestCase
             'subdomain' => ['bot@a.b.mailnesia.com', true],
             'trailing dot' => ['bot@mailnesia.com.', true],
             'full-width letters' => ['bot@ｍailnesia.com', true],
+            'comment before the domain' => ['bot@(x)mailnesia.com', true],
+            'comment after the domain' => ['bot@mailnesia.com(x)', true],
+            'comment with an at sign' => ['bot@mailnesia.com(@gmail.com)', true],
+            'nested comments' => ['bot@(a(b)c)mailnesia.com', true],
+            'comment with an escaped parenthesis' => ['bot@(a\\)b)mailnesia.com', true],
+            'spaces around' => [" bot@mailnesia.com \n", true],
+            'no domain' => ['jan@', false],
+            'only a dot for a domain' => ['jan@.', false],
+            'only a comment for a domain' => ['jan@(x)', false],
+            'empty domain after another one' => ['a@b@', false],
             'longer name of another owner' => ['jan@notmailnesia.com', false],
             'temporary domain before the at sign' => ['mailnesia.com@example.com', false],
             'seznam' => ['jan@seznam.cz', false],
@@ -59,6 +69,44 @@ class TemporaryEmailTest extends TestCase
 
         $this->assertDatabaseCount('pin_logins', 0);
         Notification::assertNothingSent();
+    }
+
+    #[DataProvider('disguisedEmails')]
+    public function test_the_form_refuses_an_email_with_a_comment(string $email): void
+    {
+        $this->post(route('pin-login.form'), ['email' => $email, 'register' => '1'])->assertSessionHasErrors('email');
+
+        $this->assertDatabaseCount('pin_logins', 0);
+        Notification::assertNothingSent();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function disguisedEmails(): array
+    {
+        return [
+            'temporary' => ['bot@(x)mailnesia.com'],
+            'with an at sign' => ['bot@mailnesia.com(@gmail.com)'],
+            'permanent' => ['jan@(x)example.com'],
+        ];
+    }
+
+    #[DataProvider('usualEmails')]
+    public function test_the_form_accepts_usual_emails(string $email): void
+    {
+        $this->post(route('pin-login.form'), ['email' => $email, 'register' => '1'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('pin-login.verify'));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function usualEmails(): array
+    {
+        return [
+            'tag' => ['jan.novak+shop@example.com'],
+            'apostrophe and digits' => ["o'neil_85@example.com"],
+            'accented domain' => ['jan@háčkyčárky.cz'],
+            'subdomain' => ['jan@mail.example.co.uk'],
+        ];
     }
 
     public function test_a_pin_sent_before_does_not_open_an_account(): void
@@ -111,16 +159,31 @@ class TemporaryEmailTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_a_used_account_still_signs_in_through_a_provider(): void
+    {
+        $user = User::factory()->create(['email' => self::TEMPORARY, 'logged_at' => now()->subMonth()]);
+
+        User::socialiteLoginAndConnect(Provider::GOOGLE, $this->providerUser());
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseCount('socialites', 1);
+    }
+
+    public function test_an_invited_person_registers_by_pin(): void
+    {
+        $this->createInvitation();
+        $this->post(route('pin-login.form'), ['email' => self::TEMPORARY, 'register' => '1'])
+            ->assertRedirect(route('pin-login.verify'));
+        PinLogin::query()->update(['pin' => '123456']);
+
+        $this->submitPin()->assertSessionHasNoErrors();
+
+        $this->assertAuthenticatedAs(User::where('email', self::TEMPORARY)->firstOrFail());
+    }
+
     public function test_only_a_pending_invitation_lets_a_temporary_email_in(): void
     {
-        $invitation = UserInstanceInvitation::create([
-            'instance_type' => 'app',
-            'instance_id' => '0',
-            'email' => self::TEMPORARY,
-            'role' => 'operator',
-            'token_hash' => UserInstanceInvitation::hashToken('secret'),
-            'expires_at' => now()->addDay(),
-        ]);
+        $invitation = $this->createInvitation();
         $this->assertFalse(User::refusesNewAccount('BOT@guerrillamailblock.com', null));
 
         $invitation->update(['revoked_at' => now()]);
@@ -135,6 +198,21 @@ class TemporaryEmailTest extends TestCase
             ->assertRedirect(route('pin-login.verify'));
 
         $this->assertDatabaseHas('pin_logins', ['email' => self::TEMPORARY, 'register' => true]);
+
+        User::socialiteRegister(Provider::GOOGLE, $this->providerUser());
+        $this->assertAuthenticated();
+    }
+
+    private function createInvitation(): UserInstanceInvitation
+    {
+        return UserInstanceInvitation::create([
+            'instance_type' => 'app',
+            'instance_id' => '0',
+            'email' => self::TEMPORARY,
+            'role' => 'operator',
+            'token_hash' => UserInstanceInvitation::hashToken('secret'),
+            'expires_at' => now()->addDay(),
+        ]);
     }
 
     private function createPin(?User $user = null): void
