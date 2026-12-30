@@ -43,13 +43,13 @@ class InstanceMemberController extends Controller
         try {
             $memberships->changeRole($member, User::roles()::from($request->input('member_role')), $user);
         } catch (InstanceMembershipException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         }
 
         // Someone who gave up their own role would be sent back to a screen they may no longer see
         $target = $user->can('manageMembers', [UserInstanceRole::class, $instance]) ? back() : redirect()->to(Instances::url($instance));
 
-        return $target->with('success', __('ig-user::instances.members.updated', ['name' => (string) $member->user?->name]));
+        return $target->with('success', __('ig-user::instances.members.updated', ['name' => e((string) $member->user?->name)]));
     }
 
     public function remove(Request $request, InstanceMemberships $memberships, string $instanceType, string $instanceKey, string $membership): RedirectResponse
@@ -67,15 +67,15 @@ class InstanceMemberController extends Controller
         try {
             $memberships->remove($member, $user);
         } catch (InstanceMembershipException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         }
 
         if ($own !== null) {
             return redirect()->route('users.show', $user)
-                ->with('success', __('ig-user::instances.members.left', ['instance' => Instances::name($instance)]));
+                ->with('success', __('ig-user::instances.members.left', ['instance' => e(Instances::name($instance))]));
         }
 
-        return back()->with('success', __('ig-user::instances.members.removed', ['name' => (string) $member->user?->name]));
+        return back()->with('success', __('ig-user::instances.members.removed', ['name' => e((string) $member->user?->name)]));
     }
 
     private function user(Request $request): User

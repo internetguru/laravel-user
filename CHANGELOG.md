@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- The sign-in page no longer runs code hidden in the address a visitor came from. Every application with a sign-in by Google, Facebook or Seznam should update; one with its own copy of `login.blade.php` or `components/buttons.blade.php` should take over the new way they build their links.
+- Signing in returns people only to a page of the application itself, never to another site given in `prev_url` or by the page with the link.
+- Email addresses and names in messages and errors such as "Invitation revoked" are shown as text, so an invitation to a crafted address can no longer run code for the manager who revokes it.
+
 ## [11.9.0] - 2026-12-29
 
 _Stable release based on [11.9.0-rc.1]._

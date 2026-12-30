@@ -20,7 +20,7 @@ class ApplicationRequestController extends Controller
         try {
             $memberships->request($this->user($request));
         } catch (InstanceMembershipException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         }
 
         return back()->with('success', __('ig-user::instances.request.app.sent', ['app' => Application::name()]));
@@ -36,12 +36,12 @@ class ApplicationRequestController extends Controller
         try {
             $user = $memberships->approve($waiting, User::roles()::from($request->input('request_role')), $this->user($request));
         } catch (InstanceMembershipException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         }
 
         $message = $user->wasChanged('role')
-            ? __('ig-user::instances.requests.app.approved', ['name' => (string) $user->name])
-            : __('ig-user::instances.requests.app.unchanged', ['name' => (string) $user->name]);
+            ? __('ig-user::instances.requests.app.approved', ['name' => e((string) $user->name)])
+            : __('ig-user::instances.requests.app.unchanged', ['name' => e((string) $user->name)]);
 
         return back()->with('success', $message);
     }
@@ -53,10 +53,10 @@ class ApplicationRequestController extends Controller
         try {
             $memberships->decline($waiting, $this->user($request));
         } catch (InstanceMembershipException $e) {
-            return back()->withErrors($e->getMessage());
+            return back()->withErrors(e($e->getMessage()));
         }
 
-        return back()->with('success', __('ig-user::instances.requests.declined', ['name' => (string) $waiting->user?->name]));
+        return back()->with('success', __('ig-user::instances.requests.declined', ['name' => e((string) $waiting->user?->name)]));
     }
 
     private function user(Request $request): User

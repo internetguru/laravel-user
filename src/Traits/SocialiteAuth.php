@@ -71,7 +71,7 @@ trait SocialiteAuth
         if (! $user) {
             Log::notice('User not found', ['provider' => $provider->value, 'provider_id' => $providerUser->id]);
 
-            return redirect()->to($backUrl)->withErrors(__('ig-user::messages.identity.notfound', ['email' => $providerUser->email]));
+            return redirect()->to($backUrl)->withErrors(__('ig-user::messages.identity.notfound', ['email' => e($providerUser->email)]));
         }
 
         auth()->login($user, remember: true);

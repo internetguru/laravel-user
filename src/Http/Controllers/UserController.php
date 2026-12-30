@@ -147,7 +147,7 @@ class UserController extends Controller
 
         $user->mergeWith($mergeUser);
 
-        return back()->with('success', __('ig-user::user.merge.added', ['name' => $mergeUser->name]));
+        return back()->with('success', __('ig-user::user.merge.added', ['name' => e($mergeUser->name)]));
     }
 
     /**
@@ -165,7 +165,7 @@ class UserController extends Controller
 
         $user->unmergeFrom($mergeUser);
 
-        return back()->with('success', __('ig-user::user.merge.removed', ['name' => $mergeUser->name]));
+        return back()->with('success', __('ig-user::user.merge.removed', ['name' => e($mergeUser->name)]));
     }
 
     /**

@@ -338,7 +338,7 @@ Renders socialite provider buttons for a given action.
 |---|---|---|
 | `providers` | `User::providers()::enabledCases()` | List of enabled providers |
 | `action` | `ProviderAction::LOGIN` | Action: login, register, connect |
-| `prev_url` | `User::getPreviousUrl()` | URL to redirect to after auth |
+| `prev_url` | `User::getPreviousUrl()` | URL to redirect to after auth; one outside the application is ignored |
 | `disabled` | `false` | Disable all buttons |
 
 ### `<x-ig-user::user-menu>`
