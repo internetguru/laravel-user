@@ -161,7 +161,7 @@ class LaravelUserServiceProvider extends ServiceProvider
     // An application may declare a budget itself to change more than its limit
     private function registerPinBudgets(): void
     {
-        foreach (['pin-login-email' => 'pin_email_limit', 'pin-login-lookup' => 'pin_lookup_limit', 'pin-login-lookup-user' => 'pin_lookup_limit_user'] as $budget => $limit) {
+        foreach (['pin-login-email' => 'pin_email_limit', 'pin-login-lookup' => 'pin_lookup_limit'] as $budget => $limit) {
             config(["ig-common.throttle.budgets.$budget" => config("ig-common.throttle.budgets.$budget") ?? [
                 'limit' => config("ig-user.$limit"),
                 'per' => 3600,

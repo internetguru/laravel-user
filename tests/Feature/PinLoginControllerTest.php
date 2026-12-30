@@ -15,7 +15,6 @@ use Illuminate\Support\Str;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 use InternetGuru\LaravelUser\Models\PinLogin;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PinLoginControllerTest extends TestCase
@@ -179,11 +178,10 @@ class PinLoginControllerTest extends TestCase
         $this->assertDatabaseMissing('pin_logins', ['email' => 'c@example.com']);
     }
 
-    #[DataProvider('visitors')]
-    public function test_tries_of_emails_are_limited_per_visitor(bool $isSignedIn, string $budget)
+    public function test_tries_of_emails_are_limited_per_visitor()
     {
         Notification::fake();
-        config(['ig-common.throttle.mode' => 'log', "ig-common.throttle.budgets.$budget.limit" => 2]);
+        config(['ig-common.throttle.mode' => 'log', 'ig-common.throttle.budgets.pin-login-lookup.limit' => 2]);
         User::factory()->create(['email' => 'known@example.com']);
         $try = function (string $email): ?string {
             session()->forget('errors');
@@ -192,9 +190,6 @@ class PinLoginControllerTest extends TestCase
             return session('errors')?->first();
         };
 
-        if ($isSignedIn) {
-            $this->actingAs(User::factory()->create());
-        }
         $this->assertSame(__('ig-user::messages.login.notfound'), $try('a@example.com'));
         $this->assertSame(__('ig-user::messages.login.notfound'), $try('b@example.com'));
 
@@ -207,9 +202,23 @@ class PinLoginControllerTest extends TestCase
         $this->assertNull($try('known@example.com'));
     }
 
-    public static function visitors(): array
+    public function test_who_is_signed_in_cannot_ask_for_a_pin_nor_verify_one()
     {
-        return ['a guest' => [false, 'pin-login-lookup'], 'signed in' => [true, 'pin-login-lookup-user']];
+        Notification::fake();
+        $known = User::factory()->create(['email' => 'known@example.com']);
+        $user = User::factory()->create();
+        PinLogin::create(['user_id' => $known->id, 'email' => $known->email, 'pin' => '123456', 'expires_at' => now()->addMinutes(5)]);
+        $this->actingAs($user)->withSession([PinLogin::SESSION_KEY => $known->email]);
+
+        // The same answer for an email with an account and without one
+        foreach (['known@example.com', 'unknown@example.com'] as $email) {
+            $this->post(route('pin-login.form'), ['email' => $email])->assertRedirect('/')->assertSessionHasNoErrors();
+        }
+        $this->get(route('pin-login.verify'))->assertRedirect('/');
+        $this->post(route('pin-login.verify.submit'), ['pin' => 'IG-123456'])->assertRedirect('/');
+
+        Notification::assertNothingSent();
+        $this->assertTrue($user->is(auth()->user()));
     }
 
     public function test_send_pin_with_register_does_not_create_user_yet()
