@@ -94,6 +94,7 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 | `AUTH_DEMO` | `false` | Enable demo login — no password, user selected from list |
 | `AUTH_PIN_EMAIL_LIMIT` | `10` | PIN emails one visitor's IP address may have sent in an hour, to any addresses together; `0` for no limit |
 | `AUTH_PIN_LOOKUP_LIMIT` | `10` | Emails one visitor's IP address may try in the sign-in form in an hour, known or not (the `pin-login-lookup` budget of laravel-common); `0` for no limit |
+| `AUTH_PIN_FAILED_LIMIT` | `30` | Wrong PINs from all visitors together in an hour before the [shared limit](#shared-limit-on-wrong-pins) is reached; `0` for no limit |
 | `AUTH_REFUSE_TEMPORARY_EMAILS` | `true` | Refuse opening an account with a [temporary email](#temporary-emails); `false` allows it |
 | `AUTH_MERGE_ENABLED` | `false` | Set to `true` to allow merging user accounts |
 | `AUTH_MERGE_INLINE_LIMIT` | `100` | Up to this many merge candidates are embedded in the user detail and filtered in the browser; above it the picker searches the server |
@@ -245,13 +246,34 @@ The wrong tries and PIN emails of an address are counted in the cache under a lo
 
 The limits belong to the address, so someone who knows it can use them up and keep its owner from signing in with a PIN for a while. Offer another sign-in method to people who must not be locked out.
 
+### Shared limit on wrong PINs
+
+Guesses spread over many accounts and IP addresses, for example through proxies, pass the limits above. The `pin-login-failed` budget of laravel-common therefore counts the wrong PINs of all visitors together. Once `AUTH_PIN_FAILED_LIMIT` is reached, verifying a PIN also needs reCAPTCHA until the hour is over; nobody is locked out.
+
+The budget only logs `Request throttled` by default. Watch the log for about two weeks, set the limit to about three times the busiest normal hour, at most 100, and then enforce it in the application's `config/ig-common.php`:
+
+```php
+'throttle' => [
+    'budgets' => [
+        'pin-login-failed' => [
+            'limit' => (int) env('AUTH_PIN_FAILED_LIMIT', 30),
+            'per' => 3600,
+            'scope' => 'shared',
+            'mode' => 'enforce',
+        ],
+    ],
+],
+```
+
+An application that overrides the `pin-verify` view must keep the reCAPTCHA field, which `<x-ig::form>` adds by itself.
+
 ### Send Form Options
 
 - **Create a new account if not exists** – when checked, a new account is created for unknown emails.
 
 ### reCAPTCHA
 
-The PIN send form is protected by reCAPTCHA v3. Ensure `laravel-common` reCAPTCHA is configured.
+The PIN send form is protected by reCAPTCHA v3, and the PIN entry form once the [shared limit](#shared-limit-on-wrong-pins) is reached and enforced. Ensure `laravel-common` reCAPTCHA is configured.
 
 ## Language and Locale
 
@@ -926,6 +948,7 @@ Changes worth considering that were not carried out yet: what to do and why.
 - **Apps overriding `ig-common::layouts.base` must skip an empty subtitle.** The user-list page now leaves its subtitle empty, and laravel-common `14.14.1`'s base layout omits an empty `<p class="lead">`. An application that overrides `layouts.base` in `resources/views/vendor/ig-common` renders its own heading block, so it needs the same `@if (filled($description))` guard, or the blanked subtitle leaves a gap under "Users and roles" (giftcarder done). Remove this note once the IG apps that override the layout carry the guard.
 - **Run the package tests under the strict translator.** The test harness does not register laravel-common's strict `TranslationServiceProvider`, so an empty or missing translation that 500s a real application (as `11.6.1`'s empty `users.index.description` did) passes here and is caught only by a consuming app's shared tests. Register the strict translator in the test bootstrap so the package catches these itself. Remove once done.
 - **Add-to-homescreen guide on `<x-ig::modal>`.** Replace the `pwa-add-to-homescreen` library with a component on `<x-ig::modal>`: one block of steps per platform, a native Install button where the browser offers one, and text in `lang/`. The library needs a layer of patches and looks unlike the other modals, while the modal now handles focus itself (laravel-common). Needs a major version and Pavel's review first. Once done, remove the npm package, the `addToHomescreenAssets` Vite plugin, `resources/js/add-to-homescreen.js`, `add-to-homescreen.scss` and their README setup.
+- **PIN sign-in: enforce the shared limit on wrong PINs.** The `pin-login-failed` budget only logs. After about two weeks of real traffic in the applications, check how often `Request throttled` names it, adjust the default of `AUTH_PIN_FAILED_LIMIT`, and change the budget's default mode to `enforce` in `LaravelUserServiceProvider`. Then remove the budget from any application that enforces it itself.
 - **PIN sign-in: configurable and tighter limits.** The 5 tries and 5 emails an hour per address are constants in `Models\PinLogin`. Add config keys next to `pin_email_limit`, so an application with shared or test accounts can raise them, and consider a daily cap: each new PIN brings 5 fresh tries, so an address can still be guessed at 25 times an hour. In the same change, store the new PIN and clear its tries under one lock, as a try landing between the two is not counted. Update the table under PIN Login once done.
 - **Refuse changing to a temporary email.** A signed-in user can still switch to one on the user detail, as only opening an account is checked. Add the rule `PermanentEmail` to `UserController::updateEmail()` and mention it under Temporary Emails.
 

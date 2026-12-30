@@ -84,6 +84,9 @@ class PinLoginController extends Controller
     {
         $request->validate([
             'pin' => 'required|string|size:6',
+            ...$this->pinVerifyRecaptchaRules($request),
+        ], [
+            'g-recaptcha-response.required' => __('recaptchav3::messages.not-loaded'),
         ]);
 
         $email = session(PinLoginModel::SESSION_KEY);
@@ -98,5 +101,20 @@ class PinLoginController extends Controller
 
             return back()->withErrors(__('ig-user::messages.unexpected'));
         }
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    private function pinVerifyRecaptchaRules(Request $request): array
+    {
+        if (config('ig-user.pin_failed_limit') <= 0 || ! Throttle::isSpent('pin-login-failed', $request)) {
+            return [];
+        }
+
+        return ['g-recaptcha-response' => [
+            Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()),
+            'recaptchav3:pin_login_verify_submit',
+        ]];
     }
 }

@@ -138,6 +138,9 @@ trait PinLogin
             ->first();
 
         if (! $pinLogin) {
+            if (config('ig-user.pin_failed_limit') > 0) {
+                Throttle::hit('pin-login-failed');
+            }
             logger()->warning('Invalid PIN login attempt', ['user_id' => User::getByEmail($email)?->id]);
 
             if ($email !== null && $tries >= PinLoginModel::MAX_TRIES) {

@@ -12,6 +12,9 @@ return [
     // Emails one address of a visitor may try in the sign-in form in an hour, known or not; 0 for no limit
     'pin_lookup_limit' => (int) env('AUTH_PIN_LOOKUP_LIMIT', 10),
 
+    // Wrong sign-in codes from all visitors together in an hour, after which verifying one needs reCAPTCHA; 0 for no limit
+    'pin_failed_limit' => (int) env('AUTH_PIN_FAILED_LIMIT', 30),
+
     // Whether emails of services giving out temporary mailboxes are kept from opening an account
     'refuse_temporary_emails' => env('AUTH_REFUSE_TEMPORARY_EMAILS', true),
 

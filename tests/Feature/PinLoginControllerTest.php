@@ -829,6 +829,66 @@ class PinLoginControllerTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_wrong_pins_of_all_visitors_together_make_recaptcha_required()
+    {
+        $this->setFailedPinBudget('enforce');
+        $recaptcha = $this->mock(RecaptchaV3::class);
+        $recaptcha->shouldReceive('isEnabled')->andReturn(true);
+        $recaptcha->shouldReceive('verify')->once()->with('token', null, 'pin_login_verify_submit')->andReturn(true);
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 0);
+
+        $this->verifyPin('999999', 1, 'other1@example.com');
+        $this->assertSame(__('ig-user::pin_login.invalid'), session('errors')?->first());
+        $this->verifyPin('999999', 2, 'other2@example.com');
+
+        $this->verifyPin('111111', 3);
+        $this->assertSame(__('recaptchav3::messages.not-loaded'), session('errors')?->first('g-recaptcha-response'));
+        $this->assertGuest();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.3'])
+            ->withSession([PinLogin::SESSION_KEY => 'test@example.com'])
+            ->post(route('pin-login.verify.submit'), ['pin' => '111111', 'g-recaptcha-response' => 'token']);
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_the_verify_form_fetches_its_token_for_the_action_the_controller_checks()
+    {
+        $recaptcha = $this->mock(RecaptchaV3::class);
+        $recaptcha->shouldReceive('isEnabled')->andReturn(true);
+        $recaptcha->shouldReceive('initJs', 'livewire', 'field', 'notice')->andReturn('');
+        $recaptcha->shouldReceive('script')->andReturnUsing(fn (string $action) => "[action:$action]");
+
+        $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])
+            ->get(route('pin-login.verify'))
+            ->assertSee('[action:pin_login_verify_submit]', false);
+    }
+
+    public function test_the_shared_limit_on_wrong_pins_only_logs_by_default()
+    {
+        $this->assertSame('log', config('ig-common.throttle.budgets.pin-login-failed.mode'));
+        $this->setFailedPinBudget('log');
+        $this->mock(RecaptchaV3::class)->shouldReceive('isEnabled')->andReturn(true);
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        $this->createPin($user, minutesAgo: 0);
+
+        foreach (range(1, 3) as $connection) {
+            $this->verifyPin('999999', $connection, "other$connection@example.com");
+        }
+
+        $this->verifyPin('111111', 4);
+        $this->assertAuthenticatedAs($user);
+    }
+
+    private function setFailedPinBudget(string $mode): void
+    {
+        config([
+            'ig-common.throttle.mode' => 'log',
+            'ig-common.throttle.budgets.pin-login-failed.limit' => 2,
+            'ig-common.throttle.budgets.pin-login-failed.mode' => $mode,
+        ]);
+    }
+
     private function verifyPin(string $pin, int $connection, string $email = 'test@example.com'): void
     {
         $this->verifyPinFrom("10.0.0.$connection", $pin, $email);

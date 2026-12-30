@@ -168,6 +168,14 @@ class LaravelUserServiceProvider extends ServiceProvider
                 'mode' => 'enforce',
             ]]);
         }
+
+        // Only logs until real traffic confirms the limit; shared, as guesses spread over many accounts and addresses pass the other limits
+        config(['ig-common.throttle.budgets.pin-login-failed' => config('ig-common.throttle.budgets.pin-login-failed') ?? [
+            'limit' => config('ig-user.pin_failed_limit'),
+            'per' => 3600,
+            'scope' => 'shared',
+            'mode' => 'log',
+        ]]);
     }
 
     // Laravel's own throttle:5,10 counts single addresses, which a guest on IPv6 can change at will
