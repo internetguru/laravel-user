@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
-- The validation rule `PermanentEmail` refuses emails of services that give out temporary mailboxes.
+- The validation rule `PermanentEmail` refuses emails of services that give out temporary mailboxes, unless `AUTH_REFUSE_TEMPORARY_EMAILS` is `false`.
 
 ### Security
 

@@ -193,6 +193,7 @@ class TemporaryEmailTest extends TestCase
     public function test_the_refusal_can_be_turned_off(): void
     {
         config(['ig-user.refuse_temporary_emails' => false]);
+        $this->assertTrue(validator(['email' => self::TEMPORARY], ['email' => new PermanentEmail])->passes());
 
         $this->post(route('pin-login.form'), ['email' => self::TEMPORARY, 'register' => '1'])
             ->assertRedirect(route('pin-login.verify'));

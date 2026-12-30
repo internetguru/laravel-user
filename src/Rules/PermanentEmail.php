@@ -42,7 +42,7 @@ class PermanentEmail implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (is_string($value) && self::isTemporary($value)) {
+        if (config('ig-user.refuse_temporary_emails') && is_string($value) && self::isTemporary($value)) {
             $fail(__('ig-user::messages.register.temporary'));
         }
     }
