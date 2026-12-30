@@ -5,15 +5,19 @@ namespace InternetGuru\LaravelUser;
 use Exception;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use InternetGuru\LaravelCommon\Support\PrivacyPolicy;
+use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelUser\Auth\LegacyIdUserProvider;
 use InternetGuru\LaravelUser\Http\Middleware\KeepRememberedSignIn;
 use InternetGuru\LaravelUser\Models\User;
@@ -64,6 +68,7 @@ class LaravelUserServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/../config/services.php', 'services');
         $this->mergeConfigFrom(__DIR__ . '/../config/ig-user.php', 'ig-user');
         $this->registerPinEmailBudget();
+        $this->registerPinVerifyLimiter();
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'ig-user');
         Route::middleware('web')->group(__DIR__ . '/../routes/web.php');
         $this->loadTranslationsFrom(__DIR__ . '/../lang', 'ig-user');
@@ -161,6 +166,12 @@ class LaravelUserServiceProvider extends ServiceProvider
             'per' => 3600,
             'mode' => 'enforce',
         ]]);
+    }
+
+    // Laravel's own throttle:5,10 counts single addresses, which a guest on IPv6 can change at will
+    private function registerPinVerifyLimiter(): void
+    {
+        RateLimiter::for('pin-login-verify', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by(Throttle::guestAddress($request)));
     }
 
     private function registerMiddleware(): void
