@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- One visitor can try at most 10 emails an hour in the sign-in form (`AUTH_PIN_LOOKUP_LIMIT`), and 3 when signed in already (`AUTH_PIN_LOOKUP_LIMIT_USER`), so it can no longer be used to find out who has an account.
+
 ## [11.10.0] - 2026-12-30
 
 _Stable release based on [11.10.0-rc.1]._
@@ -2220,6 +2226,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
 [11.10.0]: https://github.com/internetguru/laravel-user/compare/v11.9.0...v11.10.0
 [11.10.0-rc.1]: https://github.com/internetguru/laravel-user/releases/tag/v11.9.0
 [11.9.0]: https://github.com/internetguru/laravel-user/compare/v11.8.0...v11.9.0
