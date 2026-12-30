@@ -19,6 +19,12 @@ class PinLogin extends Model
     /** Carries the address from the sign-in form to the PIN check, so it never appears in a URL. */
     public const SESSION_KEY = 'pin_login.email';
 
+    public const MAX_TRIES = 5;
+
+    public const MAX_EMAILS_PER_HOUR = 5;
+
+    public const LIFETIME_MINUTES = 10;
+
     protected $fillable = [
         'user_id',
         'email',

@@ -2,6 +2,8 @@
 
 return [
 
+    'canceled' => 'For mange forkerte forsøg. Koden virker ikke længere. Anmod om en ny.',
+    'email_limit' => 'Der er anmodet om for mange bekræftelseskoder til denne e-mail. Prøv igen om en time.',
     'expires' => 'Koden kan bruges én gang og udløber om 10 minutter. Hvis du ikke har anmodet om koden, skal du ignorere denne e-mail.',
     'intro' => 'Indtast bekræftelseskoden nedenfor på login-siden:',
     'invalid' => 'Ugyldig kode.',

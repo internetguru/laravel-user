@@ -14,8 +14,7 @@ enum Provider: string
     public static function enabledCases(): array
     {
         return array_values(
-            array_filter(self::cases(), fn(self $provider): bool =>
-                config('services.' . $provider->value . '.enabled', false)
+            array_filter(self::cases(), fn (self $provider): bool => config('services.' . $provider->value . '.enabled', false)
             )
         );
     }

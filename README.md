@@ -164,7 +164,7 @@ User::roleOptions();           // [['id' => 'manager', 'name' => 'Manager'], ...
 
 Built-in providers: **Google** and **Seznam**. Any other Socialite-compatible provider can be added by the application.
 
-The `socialite.action` route accepts a `provider` and an `action`: `login`, `loginAndConnect`, `register`, `connect`, or `disconnect`. Use `socialite.callback` for the OAuth return URL.
+The `socialite.action` route accepts a `provider` and an `action`: `login`, `loginAndConnect`, `register`, `connect`, or `disconnect`. Use `socialite.callback` for the OAuth return URL. A sign-in finishes only in the browser session that started it, so the session cookie must be `SameSite=Lax` (Laravel's default); when returning through `oauth.internetguru.io`, update the gateway before the application.
 
 ### Routes
 
@@ -234,8 +234,14 @@ PIN login allows users to authenticate with a 6-digit PIN sent to their email ad
 |---|---|
 | PIN lifetime | 10 minutes |
 | Resend throttle | 1 minute |
-| Verify throttle | 5 attempts per 10 minutes |
+| Verify throttle | 5 attempts per 10 minutes from one IP address |
+| Wrong tries | The PIN is canceled after 5 for its email address, from all IP addresses together |
+| PIN emails | 5 an hour to one email address, resends included, on top of `AUTH_PIN_EMAIL_LIMIT` per IP address |
 | PIN format | `IG-` prefix + 6-digit numeric code |
+
+The wrong tries and PIN emails of an address are counted in the cache under a lock, so the default cache store must support [atomic locks](https://laravel.com/docs/cache#atomic-locks). With the `database` store, that needs the `cache_locks` table. The `array` store keeps no counts between requests, so it limits nothing.
+
+The limits belong to the address, so someone who knows it can use them up and keep its owner from signing in with a PIN for a while. Offer another sign-in method to people who must not be locked out.
 
 ### Send Form Options
 
