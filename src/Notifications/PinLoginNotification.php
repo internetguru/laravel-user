@@ -4,11 +4,12 @@ namespace InternetGuru\LaravelUser\Notifications;
 
 use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
+use InternetGuru\LaravelCommon\Contracts\EssentialNotification;
 use InternetGuru\LaravelCommon\Mail\MailMessage as IgMailMessage;
 use InternetGuru\LaravelCommon\Notifications\BaseNotification;
 use InternetGuru\LaravelUser\Models\PinLogin;
 
-class PinLoginNotification extends BaseNotification
+class PinLoginNotification extends BaseNotification implements EssentialNotification
 {
     public function __construct(
         public PinLogin $pinLogin

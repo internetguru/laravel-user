@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- In laravel-common's safe mode no new accounts are opened, and account edits, invitations, role requests, merging and provider links are paused. Existing users still sign in, with reCAPTCHA at both steps and without being remembered.
+- `User::newAccountRefusal()` tells why an email may not open an account.
+- `PauseInSafeMode` middleware pauses a route in safe mode.
+
+### Changed
+
+- `<x-ig-user::system-notice>` shows read-only mode in laravel-common's `<x-ig::mode-info>`, next to the system message instead of in its place.
+- The package asks `newAccountRefusal()` instead of `refusesNewAccount()`. An application that overrides `refusesNewAccount()` must override `newAccountRefusal()` instead.
+- Require laravel-common `^15.1`, laravel-recaptchav3 `^1.11` and laravel-model-browser `^10.10`.
+
 ## [12.0.1] - 2026-12-30
 
 ### Changed
@@ -2283,6 +2297,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
 [12.0.1]: https://github.com/internetguru/laravel-user/compare/v12.0.0...v12.0.1
 [12.0.0]: https://github.com/internetguru/laravel-user/compare/v11.12.0...v12.0.0
 [12.0.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.12.0...staging

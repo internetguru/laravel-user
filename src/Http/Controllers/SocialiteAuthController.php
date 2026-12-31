@@ -11,6 +11,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use InternetGuru\LaravelCommon\Support\SafeMode;
 use InternetGuru\LaravelUser\Enums\ProviderAction;
 use InternetGuru\LaravelUser\Exceptions\AuthCheckException;
 use Laravel\Socialite\Facades\Socialite;
@@ -72,6 +73,14 @@ class SocialiteAuthController extends Controller
         }
     }
 
+    // Signing in with a provider stays possible, only the links of an account do not change
+    private function linkingAllowed(): void
+    {
+        if (SafeMode::active()) {
+            throw new AuthCheckException(__('ig-user::messages.safe-mode.paused'));
+        }
+    }
+
     private function loginForbidden(): void
     {
         if (auth()->check()) {
@@ -95,6 +104,7 @@ class SocialiteAuthController extends Controller
             switch ($action) {
                 case ProviderAction::DISCONNECT:
                     $this->loginRequired();
+                    $this->linkingAllowed();
 
                     /** @var User $user */
                     $user = auth()->user();
@@ -107,6 +117,7 @@ class SocialiteAuthController extends Controller
                     break;
                 case ProviderAction::CONNECT:
                     $this->loginRequired();
+                    $this->linkingAllowed();
 
                     break;
                 default:
@@ -174,6 +185,7 @@ class SocialiteAuthController extends Controller
                     return User::socialiteLoginAndConnect($provider, $providerUser);
                 case ProviderAction::CONNECT:
                     $this->loginRequired();
+                    $this->linkingAllowed();
 
                     return User::socialiteConnect($provider, $providerUser);
                 case ProviderAction::REGISTER:

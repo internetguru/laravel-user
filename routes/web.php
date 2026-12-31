@@ -7,6 +7,7 @@ use InternetGuru\LaravelUser\Http\Controllers\RoleListController;
 use InternetGuru\LaravelUser\Http\Controllers\SocialiteAuthController;
 use InternetGuru\LaravelUser\Http\Controllers\UserController;
 use InternetGuru\LaravelUser\Http\Middleware\EnsureLoginEnabled;
+use InternetGuru\LaravelUser\Http\Middleware\PauseInSafeMode;
 
 Route::controller(LoginController::class)
     ->middleware('web')
@@ -44,6 +45,7 @@ Route::controller(UserController::class)
             ->name('users.show');
 
         Route::post('/{user}', 'update') // check on controller level based on attribute sent
+            ->middleware(PauseInSafeMode::class)
             ->name('users.update');
 
         // check on controller level: the merge ability takes two subjects, which the
@@ -52,9 +54,11 @@ Route::controller(UserController::class)
             ->name('users.merge-candidates');
 
         Route::post('/{user}/merge', 'merge')
+            ->middleware(PauseInSafeMode::class)
             ->name('users.merge');
 
         Route::post('/{user}/unmerge', 'unmerge')
+            ->middleware(PauseInSafeMode::class)
             ->name('users.unmerge');
 
         Route::post('/{user}/disable', 'disable')

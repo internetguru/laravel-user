@@ -15,7 +15,9 @@ return [
     'register.noemail' => 'Sign-up failed. The provider did not share an email address.',
     'register.success' => 'Signed up as :name.',
     'register.pin-login.success' => 'Account created. Verification code sent to your email.',
+    'register.safe-mode' => 'New registrations are disabled in safe mode. Try again later.',
     'register.temporary' => 'Temporary email addresses are not accepted. Use your permanent email.',
+    'safe-mode.paused' => 'This is paused in safe mode. Try again later.',
     'unexpected' => 'An unexpected error occurred. Please try again later.',
 
 ];

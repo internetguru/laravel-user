@@ -15,6 +15,7 @@ Internet Guru Laravel User is a library that provides seamless integration with 
 - [Roles](#roles)
 - [Socialite Providers](#socialite-providers)
 - [Demo Mode](#demo-mode)
+- [Safe Mode](#safe-mode)
 - [PIN Login](#pin-login)
 - [Language and Locale](#language-and-locale)
 - [User Management](#user-management)
@@ -222,6 +223,21 @@ AUTH_DEMO=true
 
 The list is provided by `User::getDemoUsers()`, which returns all non-automatic users sorted by role level descending.
 
+## Safe Mode
+
+While laravel-common's safe mode is on, whatever the role:
+
+- **No new accounts**, by PIN, provider or invitation. The sign-in form disables the checkbox and says why. An automatic account, such as one made by a guest order, is still created but cannot be signed in to for the first time.
+- **Existing users sign in as usual**, but are not remembered beyond their session. Entering the PIN always needs reCAPTCHA. Both steps ask for a score of 0.7, or `RECAPTCHAV3_SCORE` when it is higher, not for the stricter one of other forms. Signing in with a provider that is not linked yet works, but does not link it.
+- **Paused:** editing an account (name, email, phone, role), merging and splitting, linking and unlinking providers, sending and accepting invitations, asking for a role and approving it, changing a member's role. An invitation still expires on its day.
+- **Still possible, for recovery:** revoking an invitation, declining a request, removing a member, disabling an account.
+
+The pause covers this package's routes. An application changing accounts on a route of its own adds `PauseInSafeMode` to it:
+
+```php
+Route::post('/profile', ...)->middleware(\InternetGuru\LaravelUser\Http\Middleware\PauseInSafeMode::class);
+```
+
 ## PIN Login
 
 PIN login allows users to authenticate with an 8-digit PIN sent to their email address. The PIN is prefixed with `IG-` in the UI, for example `IG-1234-5678`.
@@ -387,7 +403,7 @@ Dropdown menu for authenticated users showing name, role icon, link to user deta
 
 ### `<x-ig-user::system-notice>`
 
-The full-width notice above the page header: the application's system message when it passes one, otherwise the hints to link an identity or install the app.
+The full-width notices above the page header: laravel-common's `<x-ig::mode-info />`, then the application's system message when it passes one, otherwise the hints to link an identity or install the app.
 
 | Prop | Default | Description |
 |---|---|---|
@@ -948,6 +964,9 @@ The tests use the application's `UserFactory` with `withRole()` and fake notific
 
 Changes worth considering that were not carried out yet: what to do and why.
 
+- **Safe mode: do not offer what is paused.** The user detail, the member lists and the invitation page still show their edit, invite, link and accept controls, and tell why only after submitting. Disable them with the reason, like the checkbox of the sign-in form.
+- **Safe mode: ask for a fresh PIN before a manager's sensitive actions.** The PIN pages are open only to guests, so this needs a confirmation step of its own, like Laravel's `password.confirm`.
+- **Safe mode: mask emails and phones below a manager.** User pages are manager-only already; the instance member lists are not. Build the masking helper in laravel-common, and mind that sorting or filtering a masked column reveals it.
 - **OAuth: show every configured provider.** `Provider::enabledCases()` hides providers by `{X}_OAUTH_ENABLED`. Instead, show every provider whose `client_id` and `client_secret` are set (detected, no flag), so a missing client never renders a failing button. Show the highlighted ones as full buttons and the rest behind a "More providers" button, hidden when empty. Keep a stable order: highlighted ones in the order of their default set, the rest in enum order, so buttons do not jump between visits.
 - **OAuth: highlight by language, with an override.** Pick the highlighted providers from hard-coded default sets in the package, keyed by app locale or `Accept-Language` rather than IP (e.g. `cs`/`sk` → Seznam, Google; otherwise Google, Facebook), since language predicts which accounts a user has better than location does. Resolve it per request, not in config, so `config:cache` does not freeze it. Replace `{X}_OAUTH_ENABLED` with `{X}_OAUTH_HIGHLIGHT`: unset follows the default set, `true`/`false` overrides it.
 - **OAuth: last-used provider first.** Remember the provider the user last signed in with in a cookie and always show it first as a full button, ahead of the default set.
@@ -962,7 +981,6 @@ Changes worth considering that were not carried out yet: what to do and why.
 - **PIN sign-in: check the shared limits on PIN emails against real traffic.** The defaults of `AUTH_PIN_SENT_LIMIT` and `AUTH_PIN_SENT_NEW_LIMIT` (three times `AUTH_PIN_EMAIL_LIMIT`, at least 30 an hour each) come from a few days of logs of small shops, which sent 1 to 3 in their busiest hours. After about two weeks in the applications, count the `Mail sent` lines of `PinLoginNotification` per hour and adjust them. Nothing in the applications to remove.
 - **PIN sign-in: configurable and tighter limits.** The 5 tries and 5 emails an hour per address are constants in `Models\PinLogin`. Add config keys next to `pin_email_limit`, so an application with shared or test accounts can raise them, and consider a daily cap: each new PIN brings 5 fresh tries, so an address can still be guessed at 25 times an hour. With 8 digits that is about a 0.2% chance in a year, while a cap lets anyone lock an address out for the day, so it may not be worth it. In the same change, store the new PIN and clear its tries under one lock, as a try landing between the two is not counted. Update the table under PIN Login once done.
 - **PIN sign-in: a second factor for staff.** Offer passkeys, or require Google sign-in with 2-step verification, for the higher roles. A longer PIN does not help against a stolen mailbox or phishing. Nothing in the applications to remove.
-- **PIN sign-in: giftcarder expects a 6-digit PIN.** Its `tests/Feature/SendWelcomeEmailTest.php` matches `/^\d{6}$/`; change it to 8 digits when giftcarder updates to the release with 8-digit PINs, then remove this note.
 - **Refuse changing to a temporary email.** A signed-in user can still switch to one on the user detail, as only opening an account is checked. Add the rule `PermanentEmail` to `UserController::updateEmail()` and mention it under Temporary Emails.
 
 ## License & Commercial Terms

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use InternetGuru\LaravelCommon\Support\Helpers;
+use InternetGuru\LaravelCommon\Support\SafeMode;
 use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelUser\Models\PinLogin as PinLoginModel;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
@@ -37,8 +38,9 @@ trait PinLogin
     {
         $email = Str::lower($email);
 
-        if (User::refusesNewAccount($email, User::getByEmail($email))) {
-            return back()->withInput()->withErrors(['email' => __('ig-user::messages.register.temporary')]);
+        $refusal = User::newAccountRefusal($email, User::getByEmail($email));
+        if ($refusal !== null) {
+            return back()->withInput()->withErrors(['email' => $refusal]);
         }
 
         session()->put(PinLoginModel::SESSION_KEY, $email);
@@ -170,9 +172,9 @@ trait PinLogin
         session()->forget(PinLoginModel::SESSION_KEY);
 
         // Again, as the PIN may come from before the refusal was turned on or the invitation revoked
-        if (User::refusesNewAccount($pinEmail, $user)) {
-            return redirect()->route('login')
-                ->withErrors(__('ig-user::messages.register.temporary'));
+        $refusal = User::newAccountRefusal($pinEmail, $user);
+        if ($refusal !== null) {
+            return redirect()->route('login')->withErrors($refusal);
         }
 
         // The identity is confirmed only now, so this is where the account is created
@@ -186,7 +188,7 @@ trait PinLogin
             event(new Registered($user));
         }
 
-        auth()->login($user, remember: true);
+        auth()->login($user, remember: ! SafeMode::active());
         User::authenticated($user);
 
         return User::successLoginRedirect($user);
