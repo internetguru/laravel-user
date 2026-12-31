@@ -29,7 +29,7 @@
         "socialiteproviders/manager": "^4.6",
         "internetguru/laravel-common": "^15.0",
         "internetguru/laravel-recaptchav3": "^1.10",
-        "internetguru/laravel-model-browser": "^8 || ^9 || ^10"
+        "internetguru/laravel-model-browser": "^10.9"
     },
     "require-dev": {
         "laravel/pint": "^1.17",
