@@ -22,8 +22,6 @@ class PinLoginController extends Controller
     // Google rarely gives a person more
     private const STRICTEST_SCORE = 0.9;
 
-    private const SAFE_SCORE = 0.7;
-
     /**
      * Send PIN to the user based on the form email input
      */
@@ -123,18 +121,12 @@ class PinLoginController extends Controller
     private function pinSendRecaptchaRule(bool $strict): string
     {
         if (! $strict) {
-            return $this->recaptchaRule('pin_login_form');
+            return 'recaptchav3:pin_login_form';
         }
 
         $score = min(self::STRICTEST_SCORE, round((float) config('recaptchav3.score') + self::STRICTER_SCORE_STEP, 2));
 
         return "recaptchav3:pin_login_form,$score";
-    }
-
-    // Asks for a score of its own in safe mode, as the higher one of other forms could lock people out
-    private function recaptchaRule(string $action): string
-    {
-        return "recaptchav3:$action" . (SafeMode::active() ? ',' . self::SAFE_SCORE : '');
     }
 
     // People with an account are not refused by this budget, or one visitor could lock everyone out
@@ -171,7 +163,7 @@ class PinLoginController extends Controller
 
         return ['g-recaptcha-response' => [
             Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()),
-            $this->recaptchaRule('pin_login_verify_submit'),
+            'recaptchav3:pin_login_verify_submit',
         ]];
     }
 }

@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - In safe mode paused controls (registration, account edits, provider links, merging, invitations, requests and roles) stay in place, grayed out, and tell the reason in a tooltip.
 - Signing in is remembered in safe mode too.
 - The provider buttons no longer change on hover.
-- Require laravel-common `^15.2`.
+- In safe mode sign-in follows the score laravel-recaptchav3 asks of every form, at least 0.7.
+- Require laravel-common `^15.2` and laravel-recaptchav3 `^1.12`.
 
 ### Fixed
 
