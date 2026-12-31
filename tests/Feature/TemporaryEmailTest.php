@@ -152,7 +152,7 @@ class TemporaryEmailTest extends TestCase
     {
         $user = User::factory()->create(['email' => self::TEMPORARY, 'logged_at' => now()->subMonth()]);
         $this->post(route('pin-login.form'), ['email' => self::TEMPORARY])->assertRedirect(route('pin-login.verify'));
-        PinLogin::query()->update(['pin' => '123456']);
+        PinLogin::query()->update(['pin' => '12345678']);
 
         $this->submitPin()->assertSessionHasNoErrors();
 
@@ -174,7 +174,7 @@ class TemporaryEmailTest extends TestCase
         $this->createInvitation();
         $this->post(route('pin-login.form'), ['email' => self::TEMPORARY, 'register' => '1'])
             ->assertRedirect(route('pin-login.verify'));
-        PinLogin::query()->update(['pin' => '123456']);
+        PinLogin::query()->update(['pin' => '12345678']);
 
         $this->submitPin()->assertSessionHasNoErrors();
 
@@ -221,7 +221,7 @@ class TemporaryEmailTest extends TestCase
         PinLogin::create([
             'user_id' => $user?->id,
             'email' => self::TEMPORARY,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => true,
         ]);
@@ -230,7 +230,7 @@ class TemporaryEmailTest extends TestCase
     private function submitPin(): TestResponse
     {
         return $this->withSession([PinLogin::SESSION_KEY => self::TEMPORARY])
-            ->post(route('pin-login.verify.submit'), ['pin' => '123456']);
+            ->post(route('pin-login.verify.submit'), ['pin' => '12345678']);
     }
 
     private function providerUser(): SocialiteUser

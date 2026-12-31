@@ -5,6 +5,7 @@ namespace Tests\Feature\Controllers;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use InternetGuru\LaravelUser\Enums\Role;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -226,13 +227,16 @@ class LoginControllerTest extends TestCase
         $this->assertNull(User::ownUrl(['/machines']));
     }
 
-    public function test_authenticate_aborts_when_not_demo()
+    public function test_authenticate_is_not_found_when_not_demo()
     {
+        Log::spy();
+
         $response = $this->post(route('login.authenticate'), [
             'email' => 'test@example.com',
         ]);
 
-        $response->assertStatus(400);
+        $response->assertNotFound();
+        Log::shouldNotHaveReceived('info');
     }
 
     public function test_logout()

@@ -10,6 +10,8 @@ return [
     'limit' => 'Der er anmodet om for mange bekræftelseskoder fra din forbindelse. Prøv igen om en time.',
     'pin_digit' => 'Kodeciffer :pos af :total',
     'sent' => 'Bekræftelseskoden er sendt til din e-mail.',
+    'sent_limit' => 'Der anmodes om for mange bekræftelseskoder lige nu. Prøv igen om en time.',
+    'sent_limit_providers' => 'Der anmodes om for mange bekræftelseskoder lige nu. Prøv igen om en time, eller log ind på en anden måde: :providers.',
     'subject' => 'Din bekræftelseskode',
     'wait' => 'Vent venligst, før du anmoder om en ny bekræftelseskode.',
 

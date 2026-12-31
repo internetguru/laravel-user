@@ -1,5 +1,8 @@
 <?php
 
+// Three visitors at their own limit, so that one alone cannot spend a limit shared by everyone
+$sharedPinLimit = max(30, 3 * (int) env('AUTH_PIN_EMAIL_LIMIT', 10));
+
 return [
 
     'login' => env('AUTH_LOGIN_ENABLED', true),
@@ -11,6 +14,15 @@ return [
 
     // Emails one address of a visitor may try in the sign-in form in an hour, known or not; 0 for no limit
     'pin_lookup_limit' => (int) env('AUTH_PIN_LOOKUP_LIMIT', 10),
+
+    // Wrong sign-in codes from all visitors together in an hour, after which verifying one needs reCAPTCHA; 0 for no limit
+    'pin_failed_limit' => (int) env('AUTH_PIN_FAILED_LIMIT', 30),
+
+    // Sign-in codes sent to all visitors together in an hour, after which asking for one needs a higher reCAPTCHA score; 0 for no limit
+    'pin_sent_limit' => (int) env('AUTH_PIN_SENT_LIMIT', $sharedPinLimit),
+
+    // Those sent to emails without an account, after which no account can be opened by code until the hour is over; 0 for no limit
+    'pin_sent_new_limit' => (int) env('AUTH_PIN_SENT_NEW_LIMIT', $sharedPinLimit),
 
     // Whether emails of services giving out temporary mailboxes are kept from opening an account
     'refuse_temporary_emails' => env('AUTH_REFUSE_TEMPORARY_EMAILS', true),

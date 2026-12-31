@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** Requires laravel-model-browser 10.9 and laravel-common 15, which refuses requests over the throttle limits by default; follow its changelog when updating.
+- Outside demo mode, the demo sign-in (`POST /login`) answers 404 instead of 400 and no longer logs "Invalid login.".
+
+### Fixed
+
+- An application that declares only some keys of a PIN throttle budget, such as its `mode`, keeps the defaults of the rest instead of getting an error.
+- A `limit` of `0` in a declared PIN throttle budget turns the limit off, as `0` in its `AUTH_PIN_…_LIMIT` does, instead of refusing visitors.
+
+### Security
+
+- A sign-in PIN has 8 digits instead of 6, so it is 100 times harder to guess, and the email shows it as `IG-1234 5678`. Run the migration before serving traffic, or PIN emails fail on MySQL and PostgreSQL; it also expires PINs already sent. Also remove a `length` of your own from an overridden `pin-verify` view.
+- Wrong PINs of all visitors are counted together, against guessing spread over many accounts and addresses. After `AUTH_PIN_FAILED_LIMIT` (30) in an hour, verifying a PIN also needs reCAPTCHA until the hour is over.
+- PIN emails to all visitors are counted together too. After `AUTH_PIN_SENT_LIMIT` in an hour, the send form needs a higher reCAPTCHA score, and after `AUTH_PIN_SENT_NEW_LIMIT` to emails without an account, none can be opened by PIN until the hour is over; signing in to an existing account stays possible. Both default to three times `AUTH_PIN_EMAIL_LIMIT`, at least 30. Requires laravel-recaptchav3 1.10.
+
 ## [11.12.0] - 2026-12-30
 
 _Stable release based on [11.12.0-rc.1]._
@@ -2255,6 +2273,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
 [11.12.0]: https://github.com/internetguru/laravel-user/compare/v11.11.1...v11.12.0
 [11.12.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.11.1...staging
 [11.11.1]: https://github.com/internetguru/laravel-user/compare/v11.11.0...v11.11.1
