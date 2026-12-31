@@ -31,7 +31,7 @@
             width: auto;
         }
     }
-    a[class*="btn-socialite"] {
+    :is(a, button)[class*="btn-socialite"] {
         padding: $spacer * 0.5 $spacer;
         font-size: 1em;
     }

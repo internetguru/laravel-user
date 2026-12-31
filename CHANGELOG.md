@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [12.2.0] - 2026-12-31
+
+_Stable release based on [12.2.0-rc.1]._
+
+## [12.2.0-rc.1] - 2026-12-31
+
+### Changed
+
+- In safe mode paused controls (registration, account edits, provider links, merging, invitations, requests and roles) stay in place, grayed out, and tell the reason in a tooltip.
+- Signing in is remembered in safe mode too.
+- The provider buttons no longer change on hover.
+- In safe mode sign-in follows the score laravel-recaptchav3 asks of every form, at least 0.7.
+- Require laravel-common `^15.2` and laravel-recaptchav3 `^1.12`.
+
+### Fixed
+
+- The line to invite above the user list is as wide as its card again; its email field was squeezed to a few letters.
+
 ## [12.1.0] - 2026-12-30
 
 _Stable release based on [12.1.0-rc.1]._
@@ -2301,6 +2319,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[12.2.0]: https://github.com/internetguru/laravel-user/compare/v12.1.0...v12.2.0
+[12.2.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v12.1.0...staging
 [12.1.0]: https://github.com/internetguru/laravel-user/compare/v12.0.1...v12.1.0
 [12.1.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v12.0.1...staging
 [12.0.1]: https://github.com/internetguru/laravel-user/compare/v12.0.0...v12.0.1

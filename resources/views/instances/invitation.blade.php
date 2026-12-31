@@ -16,7 +16,7 @@
                     </div>
                     @if ($mayRedeem)
                         <x-ig::form class="editable-skip" :recaptcha="false" :action="route('instances.invitation.accept')">
-                            <x-ig::submit>{{ __($instance === null ? 'ig-user::instances.invitation.app.accept' : 'ig-user::instances.invitation.accept', ['instance' => $targetName]) }}</x-ig::submit>
+                            <x-ig::submit :inactive="InternetGuru\LaravelCommon\Support\SafeMode::active() ? __('ig-user::messages.safe-mode.paused') : null">{{ __($instance === null ? 'ig-user::instances.invitation.app.accept' : 'ig-user::instances.invitation.accept', ['instance' => $targetName]) }}</x-ig::submit>
                         </x-ig::form>
                     @else
                         <div class="mt-3">@lang('ig-user::instances.invitation.demo')</div>

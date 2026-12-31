@@ -227,9 +227,9 @@ The list is provided by `User::getDemoUsers()`, which returns all non-automatic 
 
 While laravel-common's safe mode is on, whatever the role:
 
-- **No new accounts**, by PIN, provider or invitation. The sign-in form disables the checkbox and says why. An automatic account, such as one made by a guest order, is still created but cannot be signed in to for the first time.
-- **Existing users sign in as usual**, but are not remembered beyond their session. Entering the PIN always needs reCAPTCHA. Both steps ask for a score of 0.7, or `RECAPTCHAV3_SCORE` when it is higher, not for the stricter one of other forms. Signing in with a provider that is not linked yet works, but does not link it.
-- **Paused:** editing an account (name, email, phone, role), merging and splitting, linking and unlinking providers, sending and accepting invitations, asking for a role and approving it, changing a member's role. An invitation still expires on its day.
+- **No new accounts**, by PIN, provider or invitation. The sign-in form grays out the checkbox and says why in a tooltip. An automatic account, such as one made by a guest order, is still created but cannot be signed in to for the first time.
+- **Existing users sign in as usual** and stay remembered. Entering the PIN always needs reCAPTCHA. Signing in with a provider that is not linked yet works, but does not link it.
+- **Paused**, with the controls grayed out and the reason in a tooltip: editing an account (name, email, phone, role), merging and splitting, linking and unlinking providers, sending and accepting invitations, asking for a role and approving it, changing a member's role. An invitation still expires on its day.
 - **Still possible, for recovery:** revoking an invitation, declining a request, removing a member, disabling an account.
 
 The pause covers this package's routes. An application changing accounts on a route of its own adds `PauseInSafeMode` to it:
@@ -396,6 +396,7 @@ Renders socialite provider buttons for a given action.
 | `action` | `ProviderAction::LOGIN` | Action: login, register, connect |
 | `prev_url` | `User::getPreviousUrl()` | URL to redirect to after auth; one outside the application is ignored |
 | `disabled` | `false` | Disable all buttons |
+| `inactive` | `null` | Why the buttons cannot be used now: grays them out with this reason in a tooltip |
 
 ### `<x-ig-user::user-menu>`
 
@@ -964,7 +965,6 @@ The tests use the application's `UserFactory` with `withRole()` and fake notific
 
 Changes worth considering that were not carried out yet: what to do and why.
 
-- **Safe mode: do not offer what is paused.** The user detail, the member lists and the invitation page still show their edit, invite, link and accept controls, and tell why only after submitting. Disable them with the reason, like the checkbox of the sign-in form.
 - **Safe mode: ask for a fresh PIN before a manager's sensitive actions.** The PIN pages are open only to guests, so this needs a confirmation step of its own, like Laravel's `password.confirm`.
 - **Safe mode: mask emails and phones below a manager.** User pages are manager-only already; the instance member lists are not. Build the masking helper in laravel-common, and mind that sorting or filtering a masked column reveals it.
 - **OAuth: show every configured provider.** `Provider::enabledCases()` hides providers by `{X}_OAUTH_ENABLED`. Instead, show every provider whose `client_id` and `client_secret` are set (detected, no flag), so a missing client never renders a failing button. Show the highlighted ones as full buttons and the rest behind a "More providers" button, hidden when empty. Keep a stable order: highlighted ones in the order of their default set, the rest in enum order, so buttons do not jump between visits.

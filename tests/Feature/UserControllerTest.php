@@ -515,7 +515,7 @@ class UserControllerTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $response->assertSessionHas('success', __('ig-user::user.merge.added', ['name' => $other->name]));
+        $response->assertSessionHas('success', __('ig-user::user.merge.added', ['name' => e($other->name)]));
         $this->assertTrue($user->fresh()->isMergedWith($other));
         $this->assertDatabaseHas('user_merges', [
             'user_id' => min($user->id, $other->id),
@@ -527,7 +527,7 @@ class UserControllerTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $response->assertSessionHas('success', __('ig-user::user.merge.removed', ['name' => $other->name]));
+        $response->assertSessionHas('success', __('ig-user::user.merge.removed', ['name' => e($other->name)]));
         $this->assertFalse($user->fresh()->isMergedWith($other));
         $this->assertDatabaseCount('user_merges', 0);
     }

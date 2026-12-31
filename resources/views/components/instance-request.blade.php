@@ -15,7 +15,7 @@
     @else
         <x-ig::form class="editable-skip" :recaptcha="false" :action="$formAction">
             {{ $slot }}
-            <x-ig::submit>
+            <x-ig::submit :inactive="InternetGuru\LaravelCommon\Support\SafeMode::active() ? __('ig-user::messages.safe-mode.paused') : null">
                 @if ($appName !== null)
                     {{ __('ig-user::instances.request.app.ask', ['app' => $appName]) }}
                 @elseif ($instanceName === null)
