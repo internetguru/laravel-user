@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Signing in is remembered in safe mode too.
 - Require laravel-common `^15.2`.
 
+### Fixed
+
+- The line to invite above the user list is as wide as its card again; its email field was squeezed to a few letters.
+
 ## [12.1.0] - 2026-12-30
 
 _Stable release based on [12.1.0-rc.1]._

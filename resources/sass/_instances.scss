@@ -208,16 +208,6 @@
     align-items: center;
 }
 
-// Who waits for a role in the application, over the list of users and as wide: the heading beside what it names
-.section-application-members .card {
-    max-width: none;
-
-    @include media-3 {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
-        column-gap: $spacer * 2;
-    }
-}
 .application-invitations-waiting {
     margin-top: $spacer * 1.5;
 
