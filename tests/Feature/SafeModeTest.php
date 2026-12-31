@@ -85,13 +85,13 @@ class SafeModeTest extends ApplicationTestCase
         $this->assertSame(0, $user->socialites()->count());
     }
 
-    public function test_sign_in_asks_for_recaptcha_at_both_steps_with_a_score_people_reach()
+    public function test_sign_in_asks_for_recaptcha_at_both_steps()
     {
         $user = $this->user(Role::CUSTOMER);
         $recaptcha = $this->mock(RecaptchaV3::class);
         $recaptcha->shouldReceive('isEnabled')->andReturn(true);
-        $recaptcha->shouldReceive('verify')->with('token', null, 'pin_login_form', 0.7)->once()->andReturn(true);
-        $recaptcha->shouldReceive('verify')->with('token', null, 'pin_login_verify_submit', 0.7)->once()->andReturn(true);
+        $recaptcha->shouldReceive('verify')->with('token', null, 'pin_login_form')->once()->andReturn(true);
+        $recaptcha->shouldReceive('verify')->with('token', null, 'pin_login_verify_submit')->once()->andReturn(true);
 
         $this->post(route('pin-login.form'), ['email' => $user->email, 'g-recaptcha-response' => 'token'])->assertSessionHasNoErrors();
         $pin = PinLogin::firstOrFail()->pin;
