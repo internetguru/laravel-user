@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Notification;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 use InternetGuru\LaravelUser\Enums\Provider;
@@ -28,6 +30,7 @@ class SafeModeTest extends ApplicationTestCase
         $this->get(route('login', ['register' => 'true']))
             ->assertOk()
             ->assertSee('data-testid="registration-paused"', false)
+            ->assertSee('aria-describedby="registration-paused"', false)
             ->assertSee('register: false', false);
 
         config(['ig-common.safe.enabled' => false]);
@@ -131,6 +134,15 @@ class SafeModeTest extends ApplicationTestCase
             'invitation' => ['users.invitations.store', ['email' => 'new@example.com', 'role' => Role::OPERATOR->value]],
             'role request' => ['users.requests.store', ['request_role' => Role::OPERATOR->value]],
         ];
+    }
+
+    public function test_the_pin_is_mailed_when_only_essential_notifications_are()
+    {
+        config(['ig-common.safe.essential_notifications' => []]);
+        $pin = new PinLogin(['pin' => '11111111', 'email' => 'jane@example.com', 'expires_at' => now()->addMinutes(10)]);
+
+        $event = new NotificationSending(new AnonymousNotifiable, new PinLoginNotification($pin), 'mail');
+        $this->assertNotFalse(event($event, halt: true));
     }
 
     public function test_an_invitation_waits_unchanged_and_can_still_be_revoked()

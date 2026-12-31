@@ -40,11 +40,12 @@
             <x-ig::input type="checkbox" name="register_check" id="register_check"
                 :checked="$registers"
                 :disabled="! $managerExists || $isRegistrationPaused"
+                :aria-describedby="$isRegistrationPaused ? 'registration-paused' : null"
                 x-bind:checked="register"
                 x-on:change="register = !register"
             >@lang('ig-user::auth.login.register_if_not_found')</x-ig::input>
             @if ($isRegistrationPaused)
-                <p class="mb-0" data-testid="registration-paused">@lang('ig-user::messages.register.safe-mode')</p>
+                <p class="mb-0" id="registration-paused" data-testid="registration-paused">@lang('ig-user::messages.register.safe-mode')</p>
             @endif
         </div>
     </div>
