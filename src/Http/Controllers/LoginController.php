@@ -7,7 +7,6 @@ use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class LoginController extends Controller
@@ -35,12 +34,9 @@ class LoginController extends Controller
      */
     public function authenticate(Request $request)
     {
-        User::setAuthSessions($request);
+        abort_unless(config('app.demo'), 404);
 
-        if (! config('app.demo')) {
-            Log::info(sprintf('Invalid login.'));
-            abort(400);
-        }
+        User::setAuthSessions($request);
 
         return $this->demoAuthenticate($request);
     }

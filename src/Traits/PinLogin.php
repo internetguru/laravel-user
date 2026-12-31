@@ -55,7 +55,7 @@ trait PinLogin
                 ->withErrors(__('ig-user::pin_login.wait'));
         }
 
-        if (config('ig-user.pin_email_limit') > 0 && Throttle::exceeded('pin-login-email')) {
+        if (PinLoginModel::hasBudget('pin-login-email') && Throttle::exceeded('pin-login-email')) {
             return back()->withInput()->withErrors(__('ig-user::pin_login.limit'));
         }
 
@@ -79,7 +79,7 @@ trait PinLogin
 
         $attributes = [
             'user_id' => $userId,
-            'pin' => str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
+            'pin' => self::generatePin(),
             'expires_at' => now()->addMinutes(PinLoginModel::LIFETIME_MINUTES),
         ];
 
@@ -98,6 +98,8 @@ trait PinLogin
     private static function notifyPinSent(PinLoginModel $pinLogin): RedirectResponse
     {
         User::sendPinLoginNotification($pinLogin);
+        // Only once sent, so a broken mailer spends nothing and a broken cache leaves no PIN unsent
+        self::countSentPin($pinLogin->email);
 
         return redirect()->route('pin-login.verify')
             ->with('success', __('ig-user::pin_login.sent') . Helpers::getEmailClientLink());
@@ -118,9 +120,16 @@ trait PinLogin
         Notification::route('mail', $pinLogin->email)->notify($notification);
     }
 
+    private static function generatePin(): string
+    {
+        $length = PinLoginModel::PIN_LENGTH;
+
+        return str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
+    }
+
     public static function formatPin(string $pin): string
     {
-        return self::PIN_PREFIX . $pin;
+        return self::PIN_PREFIX . implode(' ', str_split($pin, 4));
     }
 
     public static function pinLogin(string $pin, ?string $email = null): RedirectResponse
@@ -138,6 +147,9 @@ trait PinLogin
             ->first();
 
         if (! $pinLogin) {
+            if ($email !== null && $tries <= PinLoginModel::MAX_TRIES) {
+                self::countFailedPin($email);
+            }
             logger()->warning('Invalid PIN login attempt', ['user_id' => User::getByEmail($email)?->id]);
 
             if ($email !== null && $tries >= PinLoginModel::MAX_TRIES) {
@@ -178,6 +190,26 @@ trait PinLogin
         User::authenticated($user);
 
         return User::successLoginRedirect($user);
+    }
+
+    // Only counts: PinLoginController answers a spent budget, so an email the application sends itself always goes out
+    private static function countSentPin(string $email): void
+    {
+        if (PinLoginModel::hasBudget('pin-login-sent')) {
+            Throttle::hit('pin-login-sent');
+        }
+        if (PinLoginModel::hasBudget('pin-login-sent-new') && User::getByEmail($email) === null) {
+            Throttle::hit('pin-login-sent-new');
+        }
+    }
+
+    // Only a try that could have hit a valid PIN is a guess; otherwise one visitor could spend the shared budget alone
+    private static function countFailedPin(string $email): void
+    {
+        if (PinLoginModel::hasBudget('pin-login-failed')
+            && PinLoginModel::where('email', Str::lower($email))->where('expires_at', '>', now())->exists()) {
+            Throttle::hit('pin-login-failed');
+        }
     }
 
     // Expired rather than deleted, so a pending registration can still ask for a new PIN

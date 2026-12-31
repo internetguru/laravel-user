@@ -1,6 +1,6 @@
 @props([
     'name' => 'pin',
-    'length' => 6,
+    'length' => \InternetGuru\LaravelUser\Models\PinLogin::PIN_LENGTH,
     'prefix' => 'IG-',
 ])
 
@@ -97,7 +97,7 @@
             },
             handlePaste(event) {
                 const pasted = (event.clipboardData || window.clipboardData).getData('text');
-                // Strip non-digits (handles "IG-1 2 3 4 5 6", "IG-123456", "123456", etc.)
+                // Strip non-digits (handles "IG-1234 5678", "IG-12345678", "12345678", etc.)
                 const digits = pasted.replace(/\D/g, '').slice(0, this.length);
                 for (let i = 0; i < this.length; i++) {
                     this.digits[i] = digits[i] || '';

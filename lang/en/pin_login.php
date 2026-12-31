@@ -10,6 +10,8 @@ return [
     'limit' => 'Too many verification codes were requested from your connection. Try again in an hour.',
     'pin_digit' => 'Code digit :pos of :total',
     'sent' => 'Verification code sent to your email.',
+    'sent_limit' => 'Too many verification codes are being requested right now. Try again in an hour.',
+    'sent_limit_providers' => 'Too many verification codes are being requested right now. Try again in an hour, or use another way to sign in: :providers.',
     'subject' => 'Your verification code',
     'wait' => 'Please wait before requesting a new verification code.',
 
