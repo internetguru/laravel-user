@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- An application that declares only some keys of a PIN throttle budget, such as its `mode`, keeps the defaults of the rest instead of getting an error.
+
 ### Security
 
 - Wrong PINs of all visitors are counted together, against guessing spread over many accounts and addresses. Reaching `AUTH_PIN_FAILED_LIMIT` (30 an hour) is only logged for now; with the `pin-login-failed` budget set to `enforce`, verifying a PIN then needs reCAPTCHA. Requires laravel-common 14.20.

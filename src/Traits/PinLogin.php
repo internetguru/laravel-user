@@ -138,8 +138,8 @@ trait PinLogin
             ->first();
 
         if (! $pinLogin) {
-            if (config('ig-user.pin_failed_limit') > 0) {
-                Throttle::hit('pin-login-failed');
+            if ($email !== null && $tries <= PinLoginModel::MAX_TRIES) {
+                self::countFailedPin($email);
             }
             logger()->warning('Invalid PIN login attempt', ['user_id' => User::getByEmail($email)?->id]);
 
@@ -181,6 +181,15 @@ trait PinLogin
         User::authenticated($user);
 
         return User::successLoginRedirect($user);
+    }
+
+    // Only a try that could have hit a valid PIN is a guess; otherwise one visitor could spend the shared budget alone
+    private static function countFailedPin(string $email): void
+    {
+        if (config('ig-user.pin_failed_limit') > 0
+            && PinLoginModel::where('email', Str::lower($email))->where('expires_at', '>', now())->exists()) {
+            Throttle::hit('pin-login-failed');
+        }
     }
 
     // Expired rather than deleted, so a pending registration can still ask for a new PIN

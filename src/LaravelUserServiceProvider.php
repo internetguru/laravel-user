@@ -158,24 +158,19 @@ class LaravelUserServiceProvider extends ServiceProvider
         ]);
     }
 
-    // An application may declare a budget itself to change more than its limit
+    // An application may declare a budget itself to change more than its limit; what it leaves out keeps these defaults
     private function registerPinBudgets(): void
     {
-        foreach (['pin-login-email' => 'pin_email_limit', 'pin-login-lookup' => 'pin_lookup_limit'] as $budget => $limit) {
-            config(["ig-common.throttle.budgets.$budget" => config("ig-common.throttle.budgets.$budget") ?? [
-                'limit' => config("ig-user.$limit"),
-                'per' => 3600,
-                'mode' => 'enforce',
-            ]]);
-        }
+        $budgets = [
+            'pin-login-email' => ['limit' => config('ig-user.pin_email_limit'), 'per' => 3600, 'mode' => 'enforce'],
+            'pin-login-lookup' => ['limit' => config('ig-user.pin_lookup_limit'), 'per' => 3600, 'mode' => 'enforce'],
+            // Only logs until real traffic confirms the limit; shared, as guesses spread over many accounts and addresses pass the other limits
+            'pin-login-failed' => ['limit' => config('ig-user.pin_failed_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'log'],
+        ];
 
-        // Only logs until real traffic confirms the limit; shared, as guesses spread over many accounts and addresses pass the other limits
-        config(['ig-common.throttle.budgets.pin-login-failed' => config('ig-common.throttle.budgets.pin-login-failed') ?? [
-            'limit' => config('ig-user.pin_failed_limit'),
-            'per' => 3600,
-            'scope' => 'shared',
-            'mode' => 'log',
-        ]]);
+        foreach ($budgets as $budget => $defaults) {
+            config(["ig-common.throttle.budgets.$budget" => [...$defaults, ...(array) config("ig-common.throttle.budgets.$budget", [])]]);
+        }
     }
 
     // Laravel's own throttle:5,10 counts single addresses, which a guest on IPv6 can change at will

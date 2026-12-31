@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Models\User;
+use Closure;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,9 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
+use InternetGuru\LaravelUser\LaravelUserServiceProvider;
 use InternetGuru\LaravelUser\Models\PinLogin;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
 use Tests\TestCase;
@@ -838,6 +841,8 @@ class PinLoginControllerTest extends TestCase
         $user = User::factory()->create(['email' => 'test@example.com']);
         $this->createPin($user, minutesAgo: 0);
 
+        $this->createOtherPins(2);
+
         $this->verifyPin('999999', 1, 'other1@example.com');
         $this->assertSame(__('ig-user::pin_login.invalid'), session('errors')?->first());
         $this->verifyPin('999999', 2, 'other2@example.com');
@@ -868,9 +873,64 @@ class PinLoginControllerTest extends TestCase
     {
         $this->assertSame('log', config('ig-common.throttle.budgets.pin-login-failed.mode'));
         $this->setFailedPinBudget('log');
+
+        $this->assertPinWorksWithoutRecaptchaAfterWrongOnes();
+    }
+
+    public function test_no_limit_on_wrong_pins_never_requires_recaptcha()
+    {
+        $this->setFailedPinBudget('enforce');
+        config(['ig-user.pin_failed_limit' => 0, 'ig-common.throttle.budgets.pin-login-failed.limit' => 0]);
+
+        $this->assertPinWorksWithoutRecaptchaAfterWrongOnes();
+    }
+
+    public function test_throttling_switched_off_never_requires_recaptcha()
+    {
+        $this->setFailedPinBudget('enforce');
+        config(['ig-common.throttle.mode' => 'off']);
+
+        $this->assertPinWorksWithoutRecaptchaAfterWrongOnes();
+    }
+
+    public function test_only_wrong_tries_of_a_valid_pin_count_toward_the_shared_limit()
+    {
+        $this->setFailedPinBudget('enforce');
+        config(['ig-common.throttle.budgets.pin-login-failed.limit' => 1]);
+        $expired = User::factory()->create(['email' => 'expired@example.com']);
+        $this->createPin($expired, minutesAgo: 11);
+        $this->createPin(User::factory()->create(['email' => 'test@example.com']), minutesAgo: 0);
+
+        $this->verifyPin('999999', 1, 'unknown@example.com');
+        $this->verifyPin('111111', 2, 'expired@example.com');
+        $this->verifyPin('111111', 3);
+        $this->assertAuthenticated();
+        $this->assertFalse(Throttle::isSpent('pin-login-failed'));
+
+        auth()->logout();
+        $this->createOtherPins(1);
+        $this->verifyPin('999999', 4, 'other1@example.com');
+        $this->assertTrue(Throttle::isSpent('pin-login-failed'));
+    }
+
+    public function test_a_partly_declared_pin_budget_keeps_the_other_defaults()
+    {
+        config(['ig-common.throttle.budgets.pin-login-failed' => ['mode' => 'enforce']]);
+
+        Closure::bind(fn () => $this->registerPinBudgets(), new LaravelUserServiceProvider($this->app), LaravelUserServiceProvider::class)();
+
+        $this->assertSame(
+            ['limit' => 30, 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
+            config('ig-common.throttle.budgets.pin-login-failed'),
+        );
+    }
+
+    private function assertPinWorksWithoutRecaptchaAfterWrongOnes(): void
+    {
         $this->mock(RecaptchaV3::class)->shouldReceive('isEnabled')->andReturn(true);
         $user = User::factory()->create(['email' => 'test@example.com']);
         $this->createPin($user, minutesAgo: 0);
+        $this->createOtherPins(3);
 
         foreach (range(1, 3) as $connection) {
             $this->verifyPin('999999', $connection, "other$connection@example.com");
@@ -878,6 +938,13 @@ class PinLoginControllerTest extends TestCase
 
         $this->verifyPin('111111', 4);
         $this->assertAuthenticatedAs($user);
+    }
+
+    private function createOtherPins(int $count): void
+    {
+        foreach (range(1, $count) as $number) {
+            $this->createPin(User::factory()->create(['email' => "other$number@example.com"]), minutesAgo: 0);
+        }
     }
 
     private function setFailedPinBudget(string $mode): void
