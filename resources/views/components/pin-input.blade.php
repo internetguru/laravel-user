@@ -8,6 +8,9 @@
     <span class="pin-input-prefix">{{ $prefix }}</span>
     <div class="pin-input-boxes">
         @for ($i = 0; $i < $length; $i++)
+            @if ($i > 0 && $i % 4 === 0)
+                <span class="pin-input-prefix" aria-hidden="true">-</span>
+            @endif
             <input
                 type="text"
                 inputmode="numeric"
@@ -97,7 +100,7 @@
             },
             handlePaste(event) {
                 const pasted = (event.clipboardData || window.clipboardData).getData('text');
-                // Strip non-digits (handles "IG-1234 5678", "IG-12345678", "12345678", etc.)
+                // Strip non-digits (handles "IG-1234-5678", "IG-12345678", "12345678", etc.)
                 const digits = pasted.replace(/\D/g, '').slice(0, this.length);
                 for (let i = 0; i < this.length; i++) {
                     this.digits[i] = digits[i] || '';

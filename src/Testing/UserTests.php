@@ -95,7 +95,7 @@ class UserTests
                     Notification::assertSentOnDemand(PinLoginNotification::class, function (PinLoginNotification $notification, array $channels, object $notifiable) {
                         $mail = (string) $notification->toMail($notifiable)->render();
 
-                        return preg_match('/' . preg_quote(User::PIN_PREFIX, '/') . '\d{4} \d{4}/', $mail)
+                        return preg_match('/' . preg_quote(User::PIN_PREFIX, '/') . '\d{4}-\d{4}/', $mail)
                             && ! str_contains($mail, '/pin-login');
                     });
                 });

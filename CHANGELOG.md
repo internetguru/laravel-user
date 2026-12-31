@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [12.0.1] - 2026-12-30
+
+### Changed
+
+- A sign-in PIN is written as `IG-1234-5678` in the email and in the sign-in form.
+
 ## [12.0.0] - 2026-12-30
 
 _Stable release based on [12.0.0-rc.1]._
@@ -2277,6 +2283,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[12.0.1]: https://github.com/internetguru/laravel-user/compare/v12.0.0...v12.0.1
 [12.0.0]: https://github.com/internetguru/laravel-user/compare/v11.12.0...v12.0.0
 [12.0.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v11.12.0...staging
 [11.12.0]: https://github.com/internetguru/laravel-user/compare/v11.11.1...v11.12.0
