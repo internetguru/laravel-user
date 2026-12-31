@@ -965,6 +965,7 @@ The tests use the application's `UserFactory` with `withRole()` and fake notific
 
 Changes worth considering that were not carried out yet: what to do and why.
 
+- **Tests: compare messages with the escaped name.** `UserControllerTest::test_manager_can_merge_and_unmerge_accounts` and `ApplicationInvitationTest::test_an_approval_that_changes_nothing_does_not_say_the_role_was_given` fail now and then, when the factory makes a name with an apostrophe. The message escapes it with `e()`, so the tests have to as well, or use a fixed name.
 - **Safe mode: ask for a fresh PIN before a manager's sensitive actions.** The PIN pages are open only to guests, so this needs a confirmation step of its own, like Laravel's `password.confirm`.
 - **Safe mode: mask emails and phones below a manager.** User pages are manager-only already; the instance member lists are not. Build the masking helper in laravel-common, and mind that sorting or filtering a masked column reveals it.
 - **OAuth: show every configured provider.** `Provider::enabledCases()` hides providers by `{X}_OAUTH_ENABLED`. Instead, show every provider whose `client_id` and `client_secret` are set (detected, no flag), so a missing client never renders a failing button. Show the highlighted ones as full buttons and the rest behind a "More providers" button, hidden when empty. Keep a stable order: highlighted ones in the order of their default set, the rest in enum order, so buttons do not jump between visits.
