@@ -16,7 +16,7 @@ return [
     'pin_failed_limit' => (int) env('AUTH_PIN_FAILED_LIMIT', 30),
 
     // Sign-in codes sent to all visitors together in an hour, after which asking for one needs a higher reCAPTCHA score; 0 for no limit
-    'pin_sent_limit' => (int) env('AUTH_PIN_SENT_LIMIT', 10),
+    'pin_sent_limit' => (int) env('AUTH_PIN_SENT_LIMIT', 30),
 
     // Those sent to emails without an account, after which no account can be opened by code until the hour is over; 0 for no limit
     'pin_sent_new_limit' => (int) env('AUTH_PIN_SENT_NEW_LIMIT', 30),

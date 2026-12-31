@@ -33,6 +33,12 @@ class PinLogin extends Model
         'register',
     ];
 
+    // By the budget, which an application may declare itself; a spent budget of 0 would otherwise answer everyone
+    public static function hasBudget(string $budget): bool
+    {
+        return config("ig-common.throttle.budgets.$budget.limit") > 0;
+    }
+
     protected function casts(): array
     {
         return [

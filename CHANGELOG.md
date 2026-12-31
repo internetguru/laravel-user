@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Security
 
 - Wrong PINs of all visitors are counted together, against guessing spread over many accounts and addresses. After `AUTH_PIN_FAILED_LIMIT` (30) in an hour, verifying a PIN also needs reCAPTCHA until the hour is over. Requires laravel-common 14.20.
-- PIN emails to all visitors are counted together too. After `AUTH_PIN_SENT_LIMIT` (10) in an hour, the send form needs a higher reCAPTCHA score, and after `AUTH_PIN_SENT_NEW_LIMIT` (30) to emails without an account, none can be opened by PIN until the hour is over; existing accounts still get theirs. Requires laravel-recaptchav3 1.10.
+- PIN emails to all visitors are counted together too. After `AUTH_PIN_SENT_LIMIT` (30) in an hour, the send form needs a higher reCAPTCHA score, and after `AUTH_PIN_SENT_NEW_LIMIT` (30) to emails without an account, none can be opened by PIN until the hour is over; signing in to an existing account stays possible. Requires laravel-recaptchav3 1.10.
 
 ## [11.12.0] - 2026-12-30
 

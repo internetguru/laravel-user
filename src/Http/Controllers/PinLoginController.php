@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InternetGuru\LaravelCommon\Support\Throttle;
@@ -34,12 +35,14 @@ class PinLoginController extends Controller
             $request->merge(['email' => session(PinLoginModel::SESSION_KEY)]);
         }
 
+        $strict = PinLoginModel::hasBudget('pin-login-sent') && Throttle::isSpent('pin-login-sent', $request);
+
         $request->validate([
-            'g-recaptcha-response' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), $this->pinSendRecaptchaRule($request)],
+            'g-recaptcha-response' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), $this->pinSendRecaptchaRule($strict)],
             'email' => 'required|email:rfc,strict|max:255',
         ], [
             'g-recaptcha-response.required' => __('recaptchav3::messages.not-loaded'),
-            ...($this->needsStricterScore($request) ? ['g-recaptcha-response.recaptchav3' => $this->sentLimitMessage()] : []),
+            ...($strict ? ['g-recaptcha-response.recaptchav3' => $this->sentLimitMessage()] : []),
         ]);
 
         $register = filter_var($request->input('register'), FILTER_VALIDATE_BOOLEAN);
@@ -114,14 +117,9 @@ class PinLoginController extends Controller
         }
     }
 
-    private function needsStricterScore(Request $request): bool
+    private function pinSendRecaptchaRule(bool $strict): string
     {
-        return config('ig-user.pin_sent_limit') > 0 && Throttle::isSpent('pin-login-sent', $request);
-    }
-
-    private function pinSendRecaptchaRule(Request $request): string
-    {
-        if (! $this->needsStricterScore($request)) {
+        if (! $strict) {
             return 'recaptchav3:pin_login_form';
         }
 
@@ -130,17 +128,17 @@ class PinLoginController extends Controller
         return "recaptchav3:pin_login_form,$score";
     }
 
-    // People with an account are never refused, or one visitor could lock everyone out
+    // People with an account are not refused by this budget, or one visitor could lock everyone out
     private function refusesPinForNewAccount(Request $request, string $email, bool $resend): bool
     {
-        if (config('ig-user.pin_sent_new_limit') <= 0
+        if (! PinLoginModel::hasBudget('pin-login-sent-new')
             || ! Throttle::isSpent('pin-login-sent-new', $request)
             || User::getByEmail($email) !== null) {
             return false;
         }
 
         // A PIN that is still valid is not sent again, only asked for
-        return $resend || ! PinLoginModel::where('email', $email)->where('expires_at', '>', now())->exists();
+        return $resend || ! PinLoginModel::where('email', Str::lower($email))->where('expires_at', '>', now())->exists();
     }
 
     private function sentLimitMessage(): string
@@ -157,7 +155,7 @@ class PinLoginController extends Controller
      */
     private function pinVerifyRecaptchaRules(Request $request): array
     {
-        if (config('ig-user.pin_failed_limit') <= 0 || ! Throttle::isSpent('pin-login-failed', $request)) {
+        if (! PinLoginModel::hasBudget('pin-login-failed') || ! Throttle::isSpent('pin-login-failed', $request)) {
             return [];
         }
 

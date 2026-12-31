@@ -20,6 +20,7 @@ use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\LaravelUserServiceProvider;
 use InternetGuru\LaravelUser\Models\PinLogin;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
+use RuntimeException;
 use Tests\TestCase;
 
 class PinLoginControllerTest extends TestCase
@@ -1025,12 +1026,56 @@ class PinLoginControllerTest extends TestCase
     public function test_no_limits_on_pin_emails_refuse_no_one()
     {
         Notification::fake();
-        config(['ig-common.throttle.mode' => 'log', 'ig-user.pin_sent_limit' => 0, 'ig-user.pin_sent_new_limit' => 0]);
-        config(['ig-common.throttle.budgets.pin-login-sent.limit' => 0, 'ig-common.throttle.budgets.pin-login-sent-new.limit' => 0]);
+        $this->setSentPinBudget('pin-login-sent', 0);
+        $this->setSentPinBudget('pin-login-sent-new', 0);
+        $recaptcha = $this->mock(RecaptchaV3::class);
+        $recaptcha->shouldReceive('isEnabled')->andReturn(true);
+        $recaptcha->shouldReceive('verify')->times(3)->with('token', null, 'pin_login_form')->andReturn(true);
+
+        foreach (range(1, 3) as $number) {
+            $this->sendPin("new$number@example.com", $number);
+        }
+
+        Notification::assertCount(3);
+    }
+
+    public function test_a_resend_counts_and_is_refused_to_a_new_account_once_the_limit_is_reached()
+    {
+        Notification::fake();
+        $this->setSentPinBudget('pin-login-sent-new', 2);
+        $resend = fn (int $connection) => $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.$connection"])
+            ->withSession([PinLogin::SESSION_KEY => 'new@example.com'])
+            ->post(route('pin-login.form'), ['resend' => '1', 'g-recaptcha-response' => 'token']);
+
+        $this->sendPin('new@example.com', 1);
+        $this->travel(2)->minutes();
+        $resend(2)->assertSessionHas('success');
+        $this->assertTrue(Throttle::isSpent('pin-login-sent-new'));
+
+        $this->travel(2)->minutes();
+        $resend(3);
+        $this->assertSame(__('ig-user::pin_login.sent_limit'), session('errors')?->first());
+        Notification::assertCount(2);
+    }
+
+    public function test_a_pin_email_that_fails_to_send_does_not_count()
+    {
+        $this->setSentPinBudget('pin-login-sent', 1);
+        Notification::shouldReceive('route')->andThrow(new RuntimeException('Mailer down'));
 
         $this->sendPin('new@example.com', 1);
 
-        Notification::assertCount(1);
+        $this->assertSame(__('ig-user::messages.unexpected'), session('errors')?->first());
+        $this->assertFalse(Throttle::isSpent('pin-login-sent'));
+    }
+
+    public function test_a_valid_pin_is_found_in_any_case_of_its_email()
+    {
+        Notification::fake();
+        $this->setSentPinBudget('pin-login-sent-new', 1);
+        $this->sendPin('new@example.com', 1);
+
+        $this->sendPin('New@Example.com', 2)->assertRedirect(route('pin-login.verify'));
     }
 
     private function setSentPinBudget(string $budget, int $limit): void

@@ -97,8 +97,9 @@ trait PinLogin
 
     private static function notifyPinSent(PinLoginModel $pinLogin): RedirectResponse
     {
-        self::countSentPin($pinLogin->email);
         User::sendPinLoginNotification($pinLogin);
+        // Only once sent, so a broken mailer spends nothing and a broken cache leaves no PIN unsent
+        self::countSentPin($pinLogin->email);
 
         return redirect()->route('pin-login.verify')
             ->with('success', __('ig-user::pin_login.sent') . Helpers::getEmailClientLink());
@@ -187,10 +188,10 @@ trait PinLogin
     // Only counts: PinLoginController answers a spent budget, so an email the application sends itself always goes out
     private static function countSentPin(string $email): void
     {
-        if (config('ig-user.pin_sent_limit') > 0) {
+        if (PinLoginModel::hasBudget('pin-login-sent')) {
             Throttle::hit('pin-login-sent');
         }
-        if (config('ig-user.pin_sent_new_limit') > 0 && User::getByEmail($email) === null) {
+        if (PinLoginModel::hasBudget('pin-login-sent-new') && User::getByEmail($email) === null) {
             Throttle::hit('pin-login-sent-new');
         }
     }
@@ -198,7 +199,7 @@ trait PinLogin
     // Only a try that could have hit a valid PIN is a guess; otherwise one visitor could spend the shared budget alone
     private static function countFailedPin(string $email): void
     {
-        if (config('ig-user.pin_failed_limit') > 0
+        if (PinLoginModel::hasBudget('pin-login-failed')
             && PinLoginModel::where('email', Str::lower($email))->where('expires_at', '>', now())->exists()) {
             Throttle::hit('pin-login-failed');
         }
