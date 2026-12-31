@@ -20,6 +20,7 @@ use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\LaravelUserServiceProvider;
 use InternetGuru\LaravelUser\Models\PinLogin;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -938,6 +939,24 @@ class PinLoginControllerTest extends TestCase
         $this->createOtherPins(1);
         $this->verifyPin('99999999', 4, 'other1@example.com');
         $this->assertTrue(Throttle::isSpent('pin-login-failed'));
+    }
+
+    #[TestWith([null, 30])]
+    #[TestWith(['0', 30])]
+    #[TestWith(['30', 90])]
+    public function test_the_shared_limits_on_pin_emails_stay_above_the_one_per_visitor(?string $perVisitor, int $shared)
+    {
+        if ($perVisitor !== null) {
+            $_SERVER['AUTH_PIN_EMAIL_LIMIT'] = $perVisitor;
+        }
+
+        try {
+            $config = require __DIR__ . '/../../config/ig-user.php';
+        } finally {
+            unset($_SERVER['AUTH_PIN_EMAIL_LIMIT']);
+        }
+
+        $this->assertSame([$shared, $shared], [$config['pin_sent_limit'], $config['pin_sent_new_limit']]);
     }
 
     public function test_a_partly_declared_pin_budget_keeps_the_other_defaults()
