@@ -97,6 +97,7 @@ trait PinLogin
 
     private static function notifyPinSent(PinLoginModel $pinLogin): RedirectResponse
     {
+        self::countSentPin($pinLogin->email);
         User::sendPinLoginNotification($pinLogin);
 
         return redirect()->route('pin-login.verify')
@@ -181,6 +182,17 @@ trait PinLogin
         User::authenticated($user);
 
         return User::successLoginRedirect($user);
+    }
+
+    // Only counts: PinLoginController answers a spent budget, so an email the application sends itself always goes out
+    private static function countSentPin(string $email): void
+    {
+        if (config('ig-user.pin_sent_limit') > 0) {
+            Throttle::hit('pin-login-sent');
+        }
+        if (config('ig-user.pin_sent_new_limit') > 0 && User::getByEmail($email) === null) {
+            Throttle::hit('pin-login-sent-new');
+        }
     }
 
     // Only a try that could have hit a valid PIN is a guess; otherwise one visitor could spend the shared budget alone

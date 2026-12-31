@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
+use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\LaravelUserServiceProvider;
 use InternetGuru\LaravelUser\Models\PinLogin;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
@@ -922,6 +924,127 @@ class PinLoginControllerTest extends TestCase
             ['limit' => 50, 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
             config('ig-common.throttle.budgets.pin-login-failed'),
         );
+    }
+
+    public function test_pin_emails_of_all_visitors_together_raise_the_recaptcha_score()
+    {
+        Notification::fake();
+        config(['recaptchav3.score' => 0.5]);
+        $this->setSentPinBudget('pin-login-sent', 2);
+        $recaptcha = $this->mock(RecaptchaV3::class);
+        $recaptcha->shouldReceive('isEnabled')->andReturn(true);
+        $recaptcha->shouldReceive('verify')->with('token', null, 'pin_login_form')->twice()->andReturn(true);
+        $recaptcha->shouldReceive('verify')->with('token', null, 'pin_login_form', 0.7)->twice()->andReturn(false, true);
+        $users = User::factory()->count(3)->create();
+
+        $this->sendPin($users[0]->email, 1);
+        $this->sendPin($users[1]->email, 2);
+        Notification::assertCount(2);
+
+        $this->sendPin($users[2]->email, 3);
+        $this->assertSame(__('ig-user::pin_login.sent_limit'), session('errors')?->first('g-recaptcha-response'));
+        Notification::assertCount(2);
+
+        $this->sendPin($users[2]->email, 4);
+        Notification::assertCount(3);
+    }
+
+    public function test_the_raised_recaptcha_score_stays_within_reach()
+    {
+        config(['recaptchav3.score' => 0.8]);
+        $this->setSentPinBudget('pin-login-sent', 1);
+        Throttle::hit('pin-login-sent');
+        $recaptcha = $this->mock(RecaptchaV3::class);
+        $recaptcha->shouldReceive('isEnabled')->andReturn(true);
+        $recaptcha->shouldReceive('verify')->once()->with('token', null, 'pin_login_form', 0.9)->andReturn(false);
+
+        $this->sendPin('test@example.com', 1);
+    }
+
+    public function test_pin_emails_of_all_visitors_together_stop_new_accounts_but_not_existing_ones()
+    {
+        Notification::fake();
+        $this->setSentPinBudget('pin-login-sent-new', 2);
+        $user = User::factory()->create();
+
+        $this->sendPin($user->email, 1);
+        $this->sendPin('new1@example.com', 2);
+        $this->sendPin('new2@example.com', 3);
+        Notification::assertCount(3);
+
+        $this->sendPin('new3@example.com', 4);
+        $this->assertSame(__('ig-user::pin_login.sent_limit'), session('errors')?->first());
+        $this->assertDatabaseMissing('pin_logins', ['email' => 'new3@example.com']);
+
+        config(['services.google.enabled' => true]);
+        $this->sendPin('new3@example.com', 5);
+        $this->assertStringContainsString('Google', (string) session('errors')?->first());
+
+        // Its code is still valid, so nothing is sent
+        $this->sendPin('new1@example.com', 6)->assertRedirect(route('pin-login.verify'));
+        Notification::assertCount(3);
+
+        $this->sendPin(User::factory()->create()->email, 7);
+        Notification::assertCount(4);
+
+        $this->travel(61)->minutes();
+        $this->sendPin('new3@example.com', 8);
+        Notification::assertCount(5);
+    }
+
+    public function test_only_sent_pin_emails_count_toward_the_shared_limits()
+    {
+        Notification::fake();
+        $this->setSentPinBudget('pin-login-sent', 2);
+        $this->setSentPinBudget('pin-login-sent-new', 2);
+
+        $this->sendPin('unknown@example.com', 1, register: false);
+        foreach (range(2, 4) as $connection) {
+            $this->sendPin('new@example.com', $connection);
+        }
+
+        Notification::assertCount(1);
+        $this->assertFalse(Throttle::isSpent('pin-login-sent'));
+        $this->assertFalse(Throttle::isSpent('pin-login-sent-new'));
+    }
+
+    public function test_a_pin_email_the_application_sends_itself_ignores_the_shared_limits()
+    {
+        Notification::fake();
+        foreach (['pin-login-sent', 'pin-login-sent-new'] as $budget) {
+            $this->setSentPinBudget($budget, 1);
+            Throttle::hit($budget);
+        }
+
+        User::sendPinLogin(User::factory()->create()->email);
+        User::sendPinLogin('new@example.com', register: true);
+
+        Notification::assertCount(2);
+    }
+
+    public function test_no_limits_on_pin_emails_refuse_no_one()
+    {
+        Notification::fake();
+        config(['ig-common.throttle.mode' => 'log', 'ig-user.pin_sent_limit' => 0, 'ig-user.pin_sent_new_limit' => 0]);
+        config(['ig-common.throttle.budgets.pin-login-sent.limit' => 0, 'ig-common.throttle.budgets.pin-login-sent-new.limit' => 0]);
+
+        $this->sendPin('new@example.com', 1);
+
+        Notification::assertCount(1);
+    }
+
+    private function setSentPinBudget(string $budget, int $limit): void
+    {
+        config(['ig-common.throttle.mode' => 'log', "ig-common.throttle.budgets.$budget.limit" => $limit]);
+        foreach (Provider::cases() as $provider) {
+            config(["services.$provider->value.enabled" => false]);
+        }
+    }
+
+    private function sendPin(string $email, int $connection, bool $register = true): TestResponse
+    {
+        return $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.$connection"])
+            ->post(route('pin-login.form'), ['email' => $email, 'register' => $register ? 'true' : 'false', 'g-recaptcha-response' => 'token']);
     }
 
     private function assertPinWorksWithoutRecaptchaAfterWrongOnes(): void

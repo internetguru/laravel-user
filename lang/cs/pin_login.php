@@ -10,6 +10,8 @@ return [
     'limit' => 'Z vašeho připojení bylo vyžádáno příliš mnoho ověřovacích kódů. Zkuste to znovu za hodinu.',
     'pin_digit' => 'Číslice kódu :pos z :total',
     'sent' => 'Ověřovací kód odeslán na váš e-mail.',
+    'sent_limit' => 'Právě je vyžadováno příliš mnoho ověřovacích kódů. Zkuste to znovu za hodinu.',
+    'sent_limit_providers' => 'Právě je vyžadováno příliš mnoho ověřovacích kódů. Zkuste to znovu za hodinu, nebo se přihlaste jinak: :providers.',
     'subject' => 'Váš ověřovací kód',
     'wait' => 'Vyčkejte před požádáním o nový ověřovací kód.',
 

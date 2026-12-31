@@ -28,7 +28,7 @@
         "laravel/socialite": "^5.16",
         "socialiteproviders/manager": "^4.6",
         "internetguru/laravel-common": "^14.20",
-        "internetguru/laravel-recaptchav3": "^1.7",
+        "internetguru/laravel-recaptchav3": "^1.10",
         "internetguru/laravel-model-browser": "^8 || ^9 || ^10"
     },
     "require-dev": {

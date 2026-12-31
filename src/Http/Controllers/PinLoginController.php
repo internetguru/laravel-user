@@ -10,10 +10,16 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
+use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\Models\PinLogin as PinLoginModel;
 
 class PinLoginController extends Controller
 {
+    private const STRICTER_SCORE_STEP = 0.2;
+
+    // Google rarely gives a person more
+    private const STRICTEST_SCORE = 0.9;
+
     /**
      * Send PIN to the user based on the form email input
      */
@@ -29,10 +35,11 @@ class PinLoginController extends Controller
         }
 
         $request->validate([
-            'g-recaptcha-response' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), 'recaptchav3:pin_login_form'],
+            'g-recaptcha-response' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), $this->pinSendRecaptchaRule($request)],
             'email' => 'required|email:rfc,strict|max:255',
         ], [
             'g-recaptcha-response.required' => __('recaptchav3::messages.not-loaded'),
+            ...($this->needsStricterScore($request) ? ['g-recaptcha-response.recaptchav3' => $this->sentLimitMessage()] : []),
         ]);
 
         $register = filter_var($request->input('register'), FILTER_VALIDATE_BOOLEAN);
@@ -54,6 +61,10 @@ class PinLoginController extends Controller
 
             if (! $known && ! $register) {
                 return back()->withInput()->withErrors(['email' => __('ig-user::messages.login.notfound')]);
+            }
+
+            if ($this->refusesPinForNewAccount($request, $email, $resend)) {
+                return back()->withInput()->withErrors($this->sentLimitMessage());
             }
 
             // The account itself is created only once the PIN is verified
@@ -101,6 +112,44 @@ class PinLoginController extends Controller
 
             return back()->withErrors(__('ig-user::messages.unexpected'));
         }
+    }
+
+    private function needsStricterScore(Request $request): bool
+    {
+        return config('ig-user.pin_sent_limit') > 0 && Throttle::isSpent('pin-login-sent', $request);
+    }
+
+    private function pinSendRecaptchaRule(Request $request): string
+    {
+        if (! $this->needsStricterScore($request)) {
+            return 'recaptchav3:pin_login_form';
+        }
+
+        $score = min(self::STRICTEST_SCORE, round((float) config('recaptchav3.score') + self::STRICTER_SCORE_STEP, 2));
+
+        return "recaptchav3:pin_login_form,$score";
+    }
+
+    // People with an account are never refused, or one visitor could lock everyone out
+    private function refusesPinForNewAccount(Request $request, string $email, bool $resend): bool
+    {
+        if (config('ig-user.pin_sent_new_limit') <= 0
+            || ! Throttle::isSpent('pin-login-sent-new', $request)
+            || User::getByEmail($email) !== null) {
+            return false;
+        }
+
+        // A PIN that is still valid is not sent again, only asked for
+        return $resend || ! PinLoginModel::where('email', $email)->where('expires_at', '>', now())->exists();
+    }
+
+    private function sentLimitMessage(): string
+    {
+        $providers = array_map(fn (Provider $provider): string => ucfirst($provider->value), User::providers()::enabledCases());
+
+        return $providers === []
+            ? __('ig-user::pin_login.sent_limit')
+            : __('ig-user::pin_login.sent_limit_providers', ['providers' => implode(', ', $providers)]);
     }
 
     /**

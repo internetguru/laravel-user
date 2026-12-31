@@ -95,6 +95,8 @@ Every sign-in keeps the person signed in on that device; there is no "remember m
 | `AUTH_PIN_EMAIL_LIMIT` | `10` | PIN emails one visitor's IP address may have sent in an hour, to any addresses together; `0` for no limit |
 | `AUTH_PIN_LOOKUP_LIMIT` | `10` | Emails one visitor's IP address may try in the sign-in form in an hour, known or not (the `pin-login-lookup` budget of laravel-common); `0` for no limit |
 | `AUTH_PIN_FAILED_LIMIT` | `30` | Wrong PINs from all visitors together in an hour before the [shared limit](#shared-limit-on-wrong-pins) is reached; `0` for no limit |
+| `AUTH_PIN_SENT_LIMIT` | `10` | PIN emails to all visitors together in an hour before the send form asks for a [higher reCAPTCHA score](#shared-limits-on-pin-emails); `0` for no limit |
+| `AUTH_PIN_SENT_NEW_LIMIT` | `30` | PIN emails to addresses without an account in an hour before [no account can be opened by PIN](#shared-limits-on-pin-emails); `0` for no limit |
 | `AUTH_REFUSE_TEMPORARY_EMAILS` | `true` | Refuse opening an account with a [temporary email](#temporary-emails); `false` allows it |
 | `AUTH_MERGE_ENABLED` | `false` | Set to `true` to allow merging user accounts |
 | `AUTH_MERGE_INLINE_LIMIT` | `100` | Up to this many merge candidates are embedded in the user detail and filtered in the browser; above it the picker searches the server |
@@ -264,13 +266,24 @@ Reaching the limit logs `Request throttled` once an hour, without a count. To fi
 
 An application that overrides the `pin-verify` view must keep the reCAPTCHA field, which `<x-ig::form>` adds by itself.
 
+### Shared limits on PIN emails
+
+A wave of requests from many IP addresses to many mailboxes also passes the limits per address. Two more budgets count the PIN emails of all visitors together, resends included:
+
+- **`pin-login-sent`:** after `AUTH_PIN_SENT_LIMIT` in an hour, the send form needs a reCAPTCHA score 0.2 above `RECAPTCHAV3_SCORE`, at most 0.9. It has no effect where reCAPTCHA is off.
+- **`pin-login-sent-new`:** after `AUTH_PIN_SENT_NEW_LIMIT` emails to addresses without an account, no account can be opened by PIN until the hour is over.
+
+The count itself never refuses people with an account. Whoever is refused is told to try later or to use an enabled provider. An email the application sends itself with `sendPinLogin()` counts, but always goes out.
+
+Reaching a limit logs `Request throttled` once an hour. The budgets can be adjusted or set to only log in the same way as `pin-login-failed`.
+
 ### Send Form Options
 
 - **Create a new account if not exists** – when checked, a new account is created for unknown emails.
 
 ### reCAPTCHA
 
-The PIN send form is protected by reCAPTCHA v3, and the PIN entry form once the [shared limit](#shared-limit-on-wrong-pins) is reached. Ensure `laravel-common` reCAPTCHA is configured.
+The PIN send form is protected by reCAPTCHA v3, more strictly once a [shared limit](#shared-limits-on-pin-emails) is reached, and the PIN entry form once the [shared limit](#shared-limit-on-wrong-pins) is reached. Ensure `laravel-common` reCAPTCHA is configured.
 
 ## Language and Locale
 
@@ -946,6 +959,7 @@ Changes worth considering that were not carried out yet: what to do and why.
 - **Run the package tests under the strict translator.** The test harness does not register laravel-common's strict `TranslationServiceProvider`, so an empty or missing translation that 500s a real application (as `11.6.1`'s empty `users.index.description` did) passes here and is caught only by a consuming app's shared tests. Register the strict translator in the test bootstrap so the package catches these itself. Remove once done.
 - **Add-to-homescreen guide on `<x-ig::modal>`.** Replace the `pwa-add-to-homescreen` library with a component on `<x-ig::modal>`: one block of steps per platform, a native Install button where the browser offers one, and text in `lang/`. The library needs a layer of patches and looks unlike the other modals, while the modal now handles focus itself (laravel-common). Needs a major version and Pavel's review first. Once done, remove the npm package, the `addToHomescreenAssets` Vite plugin, `resources/js/add-to-homescreen.js`, `add-to-homescreen.scss` and their README setup.
 - **PIN sign-in: check the shared limit on wrong PINs against real traffic.** The default of `AUTH_PIN_FAILED_LIMIT` (30 an hour) is an estimate. After about two weeks in the applications, count the `Invalid PIN login attempt` lines per hour and adjust the default. Nothing in the applications to remove.
+- **PIN sign-in: check the shared limits on PIN emails against real traffic.** The defaults of `AUTH_PIN_SENT_LIMIT` (10 an hour) and `AUTH_PIN_SENT_NEW_LIMIT` (30) come from a few days of logs of small shops, which sent 1 to 3 in their busiest hours. After about two weeks in the applications, count the `Mail sent` lines of `PinLoginNotification` per hour and adjust them. Nothing in the applications to remove.
 - **PIN sign-in: configurable and tighter limits.** The 5 tries and 5 emails an hour per address are constants in `Models\PinLogin`. Add config keys next to `pin_email_limit`, so an application with shared or test accounts can raise them, and consider a daily cap: each new PIN brings 5 fresh tries, so an address can still be guessed at 25 times an hour. In the same change, store the new PIN and clear its tries under one lock, as a try landing between the two is not counted. Update the table under PIN Login once done.
 - **Refuse changing to a temporary email.** A signed-in user can still switch to one on the user detail, as only opening an account is checked. Add the rule `PermanentEmail` to `UserController::updateEmail()` and mention it under Temporary Emails.
 

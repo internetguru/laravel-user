@@ -166,6 +166,9 @@ class LaravelUserServiceProvider extends ServiceProvider
             'pin-login-lookup' => ['limit' => config('ig-user.pin_lookup_limit'), 'per' => 3600, 'mode' => 'enforce'],
             // Shared, as guesses spread over many accounts and addresses pass the other limits
             'pin-login-failed' => ['limit' => config('ig-user.pin_failed_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
+            // Shared, as a wave of emails from many addresses to many mailboxes passes the other limits
+            'pin-login-sent' => ['limit' => config('ig-user.pin_sent_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
+            'pin-login-sent-new' => ['limit' => config('ig-user.pin_sent_new_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
         ];
 
         foreach ($budgets as $budget => $defaults) {
