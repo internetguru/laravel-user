@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - An application that declares only some keys of a PIN throttle budget, such as its `mode`, keeps the defaults of the rest instead of getting an error.
+- A `limit` of `0` in a declared PIN throttle budget turns the limit off, as `0` in its `AUTH_PIN_…_LIMIT` does, instead of refusing visitors.
 
 ### Security
 

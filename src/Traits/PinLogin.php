@@ -55,7 +55,7 @@ trait PinLogin
                 ->withErrors(__('ig-user::pin_login.wait'));
         }
 
-        if (config('ig-user.pin_email_limit') > 0 && Throttle::exceeded('pin-login-email')) {
+        if (PinLoginModel::hasBudget('pin-login-email') && Throttle::exceeded('pin-login-email')) {
             return back()->withInput()->withErrors(__('ig-user::pin_login.limit'));
         }
 

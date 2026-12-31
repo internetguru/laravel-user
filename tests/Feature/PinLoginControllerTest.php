@@ -1039,6 +1039,20 @@ class PinLoginControllerTest extends TestCase
         Notification::assertCount(3);
     }
 
+    public function test_a_zero_limit_of_a_declared_budget_turns_the_limit_per_visitor_off()
+    {
+        Notification::fake();
+        config(['ig-user.pin_email_limit' => 1, 'ig-user.pin_lookup_limit' => 1]);
+        $this->setSentPinBudget('pin-login-email', 0);
+        $this->setSentPinBudget('pin-login-lookup', 0);
+
+        foreach (range(1, 3) as $number) {
+            $this->sendPin("new$number@example.com", connection: 1);
+        }
+
+        Notification::assertCount(3);
+    }
+
     public function test_a_resend_counts_and_is_refused_to_a_new_account_once_the_limit_is_reached()
     {
         Notification::fake();

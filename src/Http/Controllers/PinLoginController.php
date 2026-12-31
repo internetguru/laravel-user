@@ -54,7 +54,7 @@ class PinLoginController extends Controller
         $email = $request->input('email');
 
         // Before the lookup, as its answer tells whether the email has an account
-        if (! $resend && config('ig-user.pin_lookup_limit') > 0 && Throttle::exceeded('pin-login-lookup', $request)) {
+        if (! $resend && PinLoginModel::hasBudget('pin-login-lookup') && Throttle::exceeded('pin-login-lookup', $request)) {
             return back()->withInput()->withErrors(__('ig-user::pin_login.limit'));
         }
 
