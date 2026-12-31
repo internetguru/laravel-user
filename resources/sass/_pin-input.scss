@@ -16,6 +16,7 @@
 
 .pin-input-boxes {
     display: flex;
+    align-items: center;
     min-width: 0;
     gap: $spacer * 0.25;
     justify-content: center;

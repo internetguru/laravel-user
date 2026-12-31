@@ -224,7 +224,7 @@ The list is provided by `User::getDemoUsers()`, which returns all non-automatic 
 
 ## PIN Login
 
-PIN login allows users to authenticate with an 8-digit PIN sent to their email address. The PIN is prefixed with `IG-` in the UI, for example `IG-1234 5678`.
+PIN login allows users to authenticate with an 8-digit PIN sent to their email address. The PIN is prefixed with `IG-` in the UI, for example `IG-1234-5678`.
 
 ### Flow
 

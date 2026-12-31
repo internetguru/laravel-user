@@ -577,7 +577,7 @@ class PinLoginControllerTest extends TestCase
 
         $pin = PinLogin::firstOrFail()->pin;
         $this->assertMatchesRegularExpression('/^\d{8}$/', $pin);
-        $this->assertSame('IG-0123 4567', User::formatPin('01234567'));
+        $this->assertSame('IG-0123-4567', User::formatPin('01234567'));
 
         $this->post(route('pin-login.verify.submit'), ['pin' => substr($pin, 0, 6)])->assertSessionHasErrors('pin');
         $this->assertGuest();
