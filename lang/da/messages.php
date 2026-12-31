@@ -15,7 +15,9 @@ return [
     'register.noemail' => 'Registrering mislykkedes. Udbyderen oplyste ikke en e-mailadresse.',
     'register.success' => 'Registreret som :name.',
     'register.pin-login.success' => 'Konto oprettet. Bekræftelseskoden er sendt til din e-mail.',
+    'register.safe-mode' => 'Nye registreringer er slået fra i sikker tilstand. Prøv igen senere.',
     'register.temporary' => 'Midlertidige e-mailadresser accepteres ikke. Brug din faste e-mail.',
+    'safe-mode.paused' => 'Dette er sat på pause i sikker tilstand. Prøv igen senere.',
     'unexpected' => 'Der opstod en uventet fejl. Prøv igen senere.',
 
 ];

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use InternetGuru\LaravelCommon\Support\SafeMode;
 use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\Models\Socialite;
 use InternetGuru\LaravelUser\Rules\PersonName;
@@ -74,15 +75,16 @@ trait SocialiteAuth
             return redirect()->to($backUrl)->withErrors(__('ig-user::messages.identity.notfound', ['email' => e($providerUser->email)]));
         }
 
-        if (! $foundByProviderId && User::refusesNewAccount((string) $providerUser->email, $user)) {
-            return redirect()->to($backUrl)->withErrors(__('ig-user::messages.register.temporary'));
+        $refusal = $foundByProviderId ? null : User::newAccountRefusal((string) $providerUser->email, $user);
+        if ($refusal !== null) {
+            return redirect()->to($backUrl)->withErrors($refusal);
         }
 
-        auth()->login($user, remember: true);
+        auth()->login($user, remember: ! SafeMode::active());
         User::authenticated($user);
 
-        // Connect socialite if not connected yet
-        if (! $foundByProviderId) {
+        // Connect socialite if not connected yet; in safe mode the next sign-in does
+        if (! $foundByProviderId && ! SafeMode::active()) {
             User::socialiteConnect($provider, $providerUser);
         }
 
@@ -146,8 +148,9 @@ trait SocialiteAuth
         // Check by email including automatic accounts
         $userByEmail = User::getByEmail($providerUser->email);
 
-        if (User::refusesNewAccount($providerUser->email, $userByEmail)) {
-            return redirect()->to($backUrl)->withErrors(__('ig-user::messages.register.temporary'));
+        $refusal = User::newAccountRefusal($providerUser->email, $userByEmail);
+        if ($refusal !== null) {
+            return redirect()->to($backUrl)->withErrors($refusal);
         }
 
         if ($userByEmail) {
@@ -174,7 +177,7 @@ trait SocialiteAuth
         ]);
         $user->socialites()->save($socialite);
 
-        auth()->login($user, remember: true);
+        auth()->login($user, remember: ! SafeMode::active());
         User::authenticated($user);
 
         $user->associationHistories()->create([

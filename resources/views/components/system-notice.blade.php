@@ -5,21 +5,20 @@
     $useAppRole = $user
         ? ($user::roles())::tryFrom(config('ig-user.system_notice_role', 'operator'))
         : null;
+    $canLinkIdentity = ! config('app.readonly') && ! InternetGuru\LaravelCommon\Support\SafeMode::active();
     $sysMessageType = in_array($sysMessageType, ['info', 'success', 'warning', 'danger'], true) ? $sysMessageType : 'info';
 @endphp
 
-{{-- Self-guards on demo, localhost and captured mail, so it renders above the chain, not inside it. --}}
-<x-ig::demo-info />
+{{-- Decides itself what to show, so it renders above the chain, not inside it. --}}
+<x-ig::mode-info />
 
-@if (config('app.readonly', false))
-    <x-ig::read-only-mode-info />
-@elseif ($sysMessage)
+@if ($sysMessage)
     <div class="container-fluid alert alert-{{ $sysMessageType }} mb-0 rounded-0" data-testid="sys-message">
         <p class="my-0">
             {!! $sysMessage !!}
         </p>
     </div>
-@elseif ($user && $user->socialites()->count() === 0)
+@elseif ($user && $canLinkIdentity && $user->socialites()->count() === 0)
     <div class="container-fluid alert alert-info mb-0 rounded-0" data-testid="identity-link">
         <p class="my-0">
             {!! __('ig-user::layouts.identity-link', ['url' => route('users.show', $user)]) !!}

@@ -161,13 +161,14 @@ class LaravelUserServiceProvider extends ServiceProvider
     // An application may declare a budget itself to change more than its limit; what it leaves out keeps these defaults
     private function registerPinBudgets(): void
     {
+        // The floors keep safe mode from locking out a shared office, or everyone once the shared budget is spent
         $budgets = [
-            'pin-login-email' => ['limit' => config('ig-user.pin_email_limit'), 'per' => 3600, 'mode' => 'enforce'],
-            'pin-login-lookup' => ['limit' => config('ig-user.pin_lookup_limit'), 'per' => 3600, 'mode' => 'enforce'],
+            'pin-login-email' => ['limit' => config('ig-user.pin_email_limit'), 'floor' => 10, 'per' => 3600, 'mode' => 'enforce'],
+            'pin-login-lookup' => ['limit' => config('ig-user.pin_lookup_limit'), 'floor' => 10, 'per' => 3600, 'mode' => 'enforce'],
             // Shared, as guesses spread over many accounts and addresses pass the other limits
             'pin-login-failed' => ['limit' => config('ig-user.pin_failed_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
             // Shared, as a wave of emails from many addresses to many mailboxes passes the other limits
-            'pin-login-sent' => ['limit' => config('ig-user.pin_sent_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
+            'pin-login-sent' => ['limit' => config('ig-user.pin_sent_limit'), 'floor' => 30, 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
             'pin-login-sent-new' => ['limit' => config('ig-user.pin_sent_new_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
         ];
 

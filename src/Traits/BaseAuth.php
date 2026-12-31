@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use InternetGuru\LaravelCommon\Support\SafeMode;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Models\User as UserModel;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
@@ -112,10 +113,25 @@ trait BaseAuth
     /** An automatic account nobody has signed in to yet counts as new; whom a manager invited is let in. */
     public static function refusesNewAccount(string $email, ?User $user): bool
     {
-        return config('ig-user.refuse_temporary_emails')
-            && (! $user || $user->isAutomatic())
+        return static::newAccountRefusal($email, $user) !== null;
+    }
+
+    /** Why the email may not open an account, or null when it may. */
+    public static function newAccountRefusal(string $email, ?User $user): ?string
+    {
+        if ($user && ! $user->isAutomatic()) {
+            return null;
+        }
+        // Invitations are paused too, so they open no account either
+        if (SafeMode::active()) {
+            return (string) __('ig-user::messages.register.safe-mode');
+        }
+
+        $isRefused = config('ig-user.refuse_temporary_emails')
             && PermanentEmail::isTemporary($email)
             && ! UserInstanceInvitation::query()->pending()->where('email', Str::lower($email))->exists();
+
+        return $isRefused ? (string) __('ig-user::messages.register.temporary') : null;
     }
 
     public static function registerUser(string $name, string $email): User
