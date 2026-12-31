@@ -19,8 +19,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        // The longer PINs would not fit
-        DB::table('pin_logins')->delete();
+        // The longer PINs would not fit; the rows stay, so a pending registration can ask for a new one
+        DB::table('pin_logins')->update(['pin' => '000000', 'expires_at' => now()]);
 
         Schema::table('pin_logins', function (Blueprint $table) {
             $table->string('pin', 6)->change();

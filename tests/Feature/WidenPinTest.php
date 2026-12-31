@@ -33,4 +33,21 @@ class WidenPinTest extends TestCase
         $this->assertSame(8, strlen($pinLogin->pin));
         $this->assertTrue($pinLogin->register);
     }
+
+    public function test_rolling_back_expires_the_pin_and_keeps_the_pending_registration()
+    {
+        PinLogin::create([
+            'email' => 'new@example.com',
+            'pin' => '12345678',
+            'expires_at' => now()->addMinutes(10),
+            'register' => true,
+        ]);
+
+        (require __DIR__ . '/../../database/migrations/2026_12_30_000000_widen_pin_in_pin_logins_table.php')->down();
+
+        $pinLogin = PinLogin::sole();
+        $this->assertSame(6, strlen($pinLogin->pin));
+        $this->assertFalse($pinLogin->expires_at->isFuture());
+        $this->assertTrue($pinLogin->register);
+    }
 }
