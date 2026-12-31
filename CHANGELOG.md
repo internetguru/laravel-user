@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 
 - `<x-ig-user::system-notice>` shows read-only mode in laravel-common's `<x-ig::mode-info>`, next to the system message instead of in its place.
-- The package asks `newAccountRefusal()` instead of `refusesNewAccount()`; an application overriding the latter overrides the former.
+- The package asks `newAccountRefusal()` instead of `refusesNewAccount()`. An application that overrides `refusesNewAccount()` must override `newAccountRefusal()` instead.
 - Require laravel-common `^15.1`, laravel-recaptchav3 `^1.11` and laravel-model-browser `^10.10`.
 
 ## [12.0.1] - 2026-12-30
