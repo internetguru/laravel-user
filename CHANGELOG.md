@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- A sign-in PIN is written as `IG-1234-5678` in the email and in the sign-in form.
+
 ## [12.0.0] - 2026-12-30
 
 _Stable release based on [12.0.0-rc.1]._

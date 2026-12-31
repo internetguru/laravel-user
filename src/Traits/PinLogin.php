@@ -129,7 +129,7 @@ trait PinLogin
 
     public static function formatPin(string $pin): string
     {
-        return self::PIN_PREFIX . implode(' ', str_split($pin, 4));
+        return self::PIN_PREFIX . implode('-', str_split($pin, 4));
     }
 
     public static function pinLogin(string $pin, ?string $email = null): RedirectResponse
