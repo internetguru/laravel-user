@@ -79,7 +79,7 @@ trait PinLogin
 
         $attributes = [
             'user_id' => $userId,
-            'pin' => str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
+            'pin' => self::generatePin(),
             'expires_at' => now()->addMinutes(PinLoginModel::LIFETIME_MINUTES),
         ];
 
@@ -120,9 +120,16 @@ trait PinLogin
         Notification::route('mail', $pinLogin->email)->notify($notification);
     }
 
+    private static function generatePin(): string
+    {
+        $length = PinLoginModel::PIN_LENGTH;
+
+        return str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
+    }
+
     public static function formatPin(string $pin): string
     {
-        return self::PIN_PREFIX . $pin;
+        return self::PIN_PREFIX . implode(' ', str_split($pin, 4));
     }
 
     public static function pinLogin(string $pin, ?string $email = null): RedirectResponse

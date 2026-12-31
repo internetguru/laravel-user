@@ -18,9 +18,9 @@ class LowercaseEmailsTest extends TestCase
         $taken = User::factory()->create(['email' => 'taken@example.com']);
         $conflicting = User::factory()->create();
         $socialite = $mixed->socialites()->create(['provider' => 'google', 'provider_id' => '1', 'name' => 'Mixed']);
-        $pin = PinLogin::create(['email' => 'pin@example.com', 'pin' => '123456', 'expires_at' => now()->addHour()]);
-        $pendingPin = PinLogin::create(['email' => 'pending@example.com', 'pin' => '654321', 'expires_at' => now()->addHour()]);
-        $duplicatePin = PinLogin::create(['email' => 'other@example.com', 'pin' => '111111', 'expires_at' => now()->addHour()]);
+        $pin = PinLogin::create(['email' => 'pin@example.com', 'pin' => '12345678', 'expires_at' => now()->addHour()]);
+        $pendingPin = PinLogin::create(['email' => 'pending@example.com', 'pin' => '87654321', 'expires_at' => now()->addHour()]);
+        $duplicatePin = PinLogin::create(['email' => 'other@example.com', 'pin' => '11111111', 'expires_at' => now()->addHour()]);
 
         // Written past the mutators, as rows stored before them were.
         DB::table('users')->where('id', $mixed->id)->update(['email' => 'Mixed@Example.com']);
@@ -44,7 +44,7 @@ class LowercaseEmailsTest extends TestCase
     public function test_models_store_email_lowercase()
     {
         $user = User::factory()->create(['email' => 'Some.One@Example.com']);
-        $pin = PinLogin::create(['email' => 'Some.One@Example.com', 'pin' => '123456', 'expires_at' => now()->addHour()]);
+        $pin = PinLogin::create(['email' => 'Some.One@Example.com', 'pin' => '12345678', 'expires_at' => now()->addHour()]);
 
         $this->assertEquals('some.one@example.com', DB::table('users')->where('id', $user->id)->value('email'));
         $this->assertEquals('some.one@example.com', DB::table('pin_logins')->where('id', $pin->id)->value('email'));

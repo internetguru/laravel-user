@@ -16,8 +16,8 @@
 
 .pin-input-boxes {
     display: flex;
+    min-width: 0;
     gap: $spacer * 0.25;
-    flex-wrap: wrap;
     justify-content: center;
 
     @include media-1 {
@@ -26,7 +26,10 @@
 }
 
 .pin-input-box {
+    flex: 0 1 2.25rem;
     width: 2.25rem;
+    min-width: 0;
+    padding: 0;
     height: 2.75rem;
     text-align: center;
     font-size: 1.25rem;
@@ -46,7 +49,8 @@
     }
 
     @include media-1 {
-        width: 3rem;
+        flex-basis: 2.5rem;
+        width: 2.5rem;
         height: 3.5rem;
         font-size: 1.75rem;
     }

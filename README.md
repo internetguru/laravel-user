@@ -224,13 +224,13 @@ The list is provided by `User::getDemoUsers()`, which returns all non-automatic 
 
 ## PIN Login
 
-PIN login allows users to authenticate with a 6-digit PIN sent to their email address. The PIN is prefixed with `IG-` in the UI, for example `IG-123456`.
+PIN login allows users to authenticate with an 8-digit PIN sent to their email address. The PIN is prefixed with `IG-` in the UI, for example `IG-1234 5678`.
 
 ### Flow
 
 1. User submits their email on the unified `/login` page.
 2. The server sends a PIN email and redirects to `/pin-login/verify`. The address stays in the session, never in a URL, and the email carries no link; without it in the session, the verify page redirects to `/login`.
-3. User enters the PIN in the 6-box input; a hidden field assembles the full value.
+3. User enters the PIN in the 8-box input; a hidden field assembles the full value.
 4. On success, the user is logged in and redirected.
 
 ### Settings
@@ -242,7 +242,7 @@ PIN login allows users to authenticate with a 6-digit PIN sent to their email ad
 | Verify throttle | 5 attempts per 10 minutes from one IP address, or one /64 network on IPv6 |
 | Wrong tries | The PIN is canceled after 5 for its email address, from all IP addresses together |
 | PIN emails | 5 an hour to one email address, resends included, on top of `AUTH_PIN_EMAIL_LIMIT` per IP address |
-| PIN format | `IG-` prefix + 6-digit numeric code |
+| PIN format | `IG-` prefix + 8-digit numeric code |
 
 The wrong tries and PIN emails of an address are counted in the cache under a lock, so the default cache store must support [atomic locks](https://laravel.com/docs/cache#atomic-locks). With the `database` store, that needs the `cache_locks` table. The `array` store keeps no counts between requests, so it limits nothing.
 
@@ -397,12 +397,12 @@ The full-width notice above the page header: the application's system message wh
 
 ### `<x-ig-user::pin-input>`
 
-Alpine.js-powered 6-box PIN input with paste, backspace, and arrow key support.
+Alpine.js-powered 8-box PIN input with paste, backspace, and arrow key support.
 
 | Prop | Default | Description |
 |---|---|---|
 | `name` | `'pin'` | Hidden input field name |
-| `length` | `6` | Number of digit boxes |
+| `length` | `8` | Number of digit boxes; the server accepts only `PinLogin::PIN_LENGTH` digits |
 | `prefix` | `'IG-'` | Visual prefix label |
 
 ## Add to Home Screen
@@ -960,7 +960,9 @@ Changes worth considering that were not carried out yet: what to do and why.
 - **Add-to-homescreen guide on `<x-ig::modal>`.** Replace the `pwa-add-to-homescreen` library with a component on `<x-ig::modal>`: one block of steps per platform, a native Install button where the browser offers one, and text in `lang/`. The library needs a layer of patches and looks unlike the other modals, while the modal now handles focus itself (laravel-common). Needs a major version and Pavel's review first. Once done, remove the npm package, the `addToHomescreenAssets` Vite plugin, `resources/js/add-to-homescreen.js`, `add-to-homescreen.scss` and their README setup.
 - **PIN sign-in: check the shared limit on wrong PINs against real traffic.** The default of `AUTH_PIN_FAILED_LIMIT` (30 an hour) is an estimate. After about two weeks in the applications, count the `Invalid PIN login attempt` lines per hour and adjust the default. Nothing in the applications to remove.
 - **PIN sign-in: check the shared limits on PIN emails against real traffic.** The defaults of `AUTH_PIN_SENT_LIMIT` and `AUTH_PIN_SENT_NEW_LIMIT` (30 an hour each) come from a few days of logs of small shops, which sent 1 to 3 in their busiest hours. After about two weeks in the applications, count the `Mail sent` lines of `PinLoginNotification` per hour and adjust them. Nothing in the applications to remove.
-- **PIN sign-in: configurable and tighter limits.** The 5 tries and 5 emails an hour per address are constants in `Models\PinLogin`. Add config keys next to `pin_email_limit`, so an application with shared or test accounts can raise them, and consider a daily cap: each new PIN brings 5 fresh tries, so an address can still be guessed at 25 times an hour. In the same change, store the new PIN and clear its tries under one lock, as a try landing between the two is not counted. Update the table under PIN Login once done.
+- **PIN sign-in: configurable and tighter limits.** The 5 tries and 5 emails an hour per address are constants in `Models\PinLogin`. Add config keys next to `pin_email_limit`, so an application with shared or test accounts can raise them, and consider a daily cap: each new PIN brings 5 fresh tries, so an address can still be guessed at 25 times an hour. With 8 digits that is about a 0.2% chance in a year, while a cap lets anyone lock an address out for the day, so it may not be worth it. In the same change, store the new PIN and clear its tries under one lock, as a try landing between the two is not counted. Update the table under PIN Login once done.
+- **PIN sign-in: a second factor for staff.** Offer passkeys, or require Google sign-in with 2-step verification, for the higher roles. A longer PIN does not help against a stolen mailbox or phishing. Nothing in the applications to remove.
+- **PIN sign-in: giftcarder expects a 6-digit PIN.** Its `tests/Feature/SendWelcomeEmailTest.php` matches `/^\d{6}$/`; change it to 8 digits when giftcarder updates to the release with 8-digit PINs, then remove this note.
 - **Refuse changing to a temporary email.** A signed-in user can still switch to one on the user detail, as only opening an account is checked. Add the rule `PermanentEmail` to `UserController::updateEmail()` and mention it under Temporary Emails.
 
 ## License & Commercial Terms

@@ -95,7 +95,7 @@ class UserTests
                     Notification::assertSentOnDemand(PinLoginNotification::class, function (PinLoginNotification $notification, array $channels, object $notifiable) {
                         $mail = (string) $notification->toMail($notifiable)->render();
 
-                        return preg_match('/' . preg_quote(User::PIN_PREFIX, '/') . '\d{6}/', $mail)
+                        return preg_match('/' . preg_quote(User::PIN_PREFIX, '/') . '\d{4} \d{4}/', $mail)
                             && ! str_contains($mail, '/pin-login');
                     });
                 });
@@ -187,10 +187,25 @@ class UserTests
                     expect(User::where('email', 'new@example.com')->exists())->toBeTrue();
                 });
 
+                it('signs in once the PIN is pasted as the e-mail shows it', function () {
+                    $user = User::factory()->create(['logged_at' => null]);
+
+                    $page = UserTests::sendPin($user->email);
+                    $pin = json_encode(User::formatPin(PinLogin::where('email', $user->email)->value('pin')));
+                    // Firefox empties the data of a ClipboardEvent made by a script
+                    $page->script("document.querySelector('.pin-input-box').dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { getData: () => $pin } }))");
+
+                    UserTests::leaveVerification($page)
+                        ->assertPathIsNot('/pin-login/verify')
+                        ->assertNoJavascriptErrors();
+
+                    expect($user->refresh()->logged_at)->not->toBeNull();
+                });
+
                 it('keeps a wrong PIN on the verification page with an error', function () {
                     $user = User::factory()->create(['logged_at' => null]);
 
-                    $page = UserTests::sendPin($user->email)->typeSlowly('.pin-input-box:first-child', '000000');
+                    $page = UserTests::sendPin($user->email)->typeSlowly('.pin-input-box:first-child', '00000000');
 
                     UserTests::waitFor($page, fn () => $page->script('document.querySelector(\'[data-testid="system-message-danger"]\') !== null'))
                         ->assertPathIs('/pin-login/verify')

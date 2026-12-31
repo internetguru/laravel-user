@@ -70,7 +70,7 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '111111',
+            'pin' => '11111111',
             'expires_at' => now()->subMinutes(5),
             'register' => false,
         ]);
@@ -89,7 +89,7 @@ class PinLoginControllerTest extends TestCase
             'register' => true,
         ]);
         $this->assertDatabaseMissing('pin_logins', [
-            'pin' => '111111',
+            'pin' => '11111111',
         ]);
     }
 
@@ -102,7 +102,7 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '111111',
+            'pin' => '11111111',
             'expires_at' => now()->subMinutes(5),
             'register' => true,
         ]);
@@ -213,7 +213,7 @@ class PinLoginControllerTest extends TestCase
         Notification::fake();
         $known = User::factory()->create(['email' => 'known@example.com']);
         $user = User::factory()->create();
-        PinLogin::create(['user_id' => $known->id, 'email' => $known->email, 'pin' => '123456', 'expires_at' => now()->addMinutes(5)]);
+        PinLogin::create(['user_id' => $known->id, 'email' => $known->email, 'pin' => '12345678', 'expires_at' => now()->addMinutes(5)]);
         $this->actingAs($user)->withSession([PinLogin::SESSION_KEY => $known->email]);
 
         // The same answer for an email with an account and without one
@@ -221,7 +221,7 @@ class PinLoginControllerTest extends TestCase
             $this->post(route('pin-login.form'), ['email' => $email])->assertRedirect('/')->assertSessionHasNoErrors();
         }
         $this->get(route('pin-login.verify'))->assertRedirect('/');
-        $this->post(route('pin-login.verify.submit'), ['pin' => 'IG-123456'])->assertRedirect('/');
+        $this->post(route('pin-login.verify.submit'), ['pin' => 'IG-12345678'])->assertRedirect('/');
 
         Notification::assertNothingSent();
         $this->assertTrue($user->is(auth()->user()));
@@ -256,7 +256,7 @@ class PinLoginControllerTest extends TestCase
         $this->travel(-2)->minutes();
         PinLogin::create([
             'email' => 'newuser@example.com',
-            'pin' => '111111',
+            'pin' => '11111111',
             'expires_at' => now()->addMinutes(10),
             'register' => true,
         ]);
@@ -284,13 +284,13 @@ class PinLoginControllerTest extends TestCase
 
         PinLogin::create([
             'email' => 'newuser@example.com',
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => true,
         ]);
 
         $response = $this->withSession([PinLogin::SESSION_KEY => 'newuser@example.com'])->post(route('pin-login.verify.submit'), [
-            'pin' => '123456',
+            'pin' => '12345678',
         ]);
 
         $response->assertRedirect();
@@ -307,13 +307,13 @@ class PinLoginControllerTest extends TestCase
     {
         PinLogin::create([
             'email' => 'newuser@example.com',
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => false,
         ]);
 
         $response = $this->withSession([PinLogin::SESSION_KEY => 'newuser@example.com'])->post(route('pin-login.verify.submit'), [
-            'pin' => '123456',
+            'pin' => '12345678',
         ]);
 
         $response->assertRedirect(route('login'));
@@ -326,13 +326,13 @@ class PinLoginControllerTest extends TestCase
     {
         PinLogin::create([
             'email' => 'newuser@example.com',
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->subMinute(),
             'register' => true,
         ]);
 
         $response = $this->withSession([PinLogin::SESSION_KEY => 'newuser@example.com'])->post(route('pin-login.verify.submit'), [
-            'pin' => '123456',
+            'pin' => '12345678',
         ]);
 
         $response->assertRedirect();
@@ -361,13 +361,13 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => false,
         ]);
 
         $response = $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.verify.submit'), [
-            'pin' => '123456',
+            'pin' => '12345678',
         ]);
 
         $response->assertRedirect();
@@ -382,13 +382,13 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => false,
         ]);
 
         $response = $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.verify.submit'), [
-            'pin' => '123456',
+            'pin' => '12345678',
         ]);
 
         $response->assertRedirect();
@@ -403,13 +403,13 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->subMinutes(1),
             'register' => false,
         ]);
 
         $response = $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.verify.submit'), [
-            'pin' => '123456',
+            'pin' => '12345678',
         ]);
 
         $response->assertRedirect();
@@ -423,13 +423,13 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => false,
         ]);
 
         $response = $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.verify.submit'), [
-            'pin' => '654321',
+            'pin' => '87654321',
         ]);
 
         $response->assertRedirect();
@@ -445,13 +445,13 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $owner->id,
             'email' => $owner->email,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => false,
         ]);
 
         $response = $this->withSession([PinLogin::SESSION_KEY => 'other@example.com'])->post(route('pin-login.verify.submit'), [
-            'pin' => '123456',
+            'pin' => '12345678',
         ]);
 
         $response->assertSessionHasErrors();
@@ -466,12 +466,12 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => false,
         ]);
 
-        $this->post(route('pin-login.verify.submit'), ['pin' => '123456'])->assertRedirect(route('login'));
+        $this->post(route('pin-login.verify.submit'), ['pin' => '12345678'])->assertRedirect(route('login'));
 
         $this->assertGuest();
     }
@@ -482,12 +482,12 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
             'register' => false,
         ]);
 
-        $this->withSession([PinLogin::SESSION_KEY => 'Test@Example.com'])->post(route('pin-login.verify.submit'), ['pin' => '123456']);
+        $this->withSession([PinLogin::SESSION_KEY => 'Test@Example.com'])->post(route('pin-login.verify.submit'), ['pin' => '12345678']);
 
         $this->assertAuthenticatedAs($user);
     }
@@ -542,12 +542,12 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '123456',
+            'pin' => '12345678',
             'expires_at' => now()->addMinutes(10),
         ]);
 
         $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])
-            ->post(route('pin-login.verify.submit'), ['pin' => '123456'])
+            ->post(route('pin-login.verify.submit'), ['pin' => '12345678'])
             ->assertSessionMissing(PinLogin::SESSION_KEY);
     }
 
@@ -565,6 +565,31 @@ class PinLoginControllerTest extends TestCase
             return str_contains($mail, User::formatPin((string) PinLogin::where('email', 'test@example.com')->value('pin')))
                 && ! str_contains($mail, '/pin-login');
         });
+    }
+
+    public function test_the_sent_pin_has_eight_digits_and_a_shorter_one_is_refused()
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'test@example.com']);
+
+        $this->post(route('pin-login.form'), ['email' => 'test@example.com']);
+
+        $pin = PinLogin::firstOrFail()->pin;
+        $this->assertMatchesRegularExpression('/^\d{8}$/', $pin);
+        $this->assertSame('IG-0123 4567', User::formatPin('01234567'));
+
+        $this->post(route('pin-login.verify.submit'), ['pin' => substr($pin, 0, 6)])->assertSessionHasErrors('pin');
+        $this->assertGuest();
+
+        $this->post(route('pin-login.verify.submit'), ['pin' => $pin])->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_the_verify_page_has_a_box_for_every_digit()
+    {
+        $page = $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->get(route('pin-login.verify'));
+
+        $this->assertSame(8, substr_count((string) $page->getContent(), 'class="pin-input-box"'));
     }
 
     public function test_register_redirects_to_login()
@@ -593,7 +618,7 @@ class PinLoginControllerTest extends TestCase
         $response->assertSessionHas(PinLogin::SESSION_KEY, 'test@example.com');
         $response->assertSessionHasNoErrors();
         $response->assertSessionMissing('success');
-        $this->assertDatabaseHas('pin_logins', ['email' => 'test@example.com', 'pin' => '111111']);
+        $this->assertDatabaseHas('pin_logins', ['email' => 'test@example.com', 'pin' => '11111111']);
         Notification::assertNothingSent();
     }
 
@@ -626,7 +651,7 @@ class PinLoginControllerTest extends TestCase
         $response->assertRedirect(route('pin-login.verify'));
         $response->assertSessionHas('success');
         $pinLogin = PinLogin::firstOrFail();
-        $this->assertSame('111111', $pinLogin->pin);
+        $this->assertSame('11111111', $pinLogin->pin);
         $this->assertTrue($expiresAt->equalTo($pinLogin->expires_at));
         Notification::assertSentTo($user, PinLoginNotification::class);
     }
@@ -638,13 +663,13 @@ class PinLoginControllerTest extends TestCase
         $this->createPin($user, minutesAgo: 0);
 
         foreach (range(1, 4) as $connection) {
-            $this->verifyPin('999999', $connection);
+            $this->verifyPin('99999999', $connection);
             $this->assertSame(__('ig-user::pin_login.invalid'), session('errors')?->first());
         }
-        $this->verifyPin('999999', 5);
+        $this->verifyPin('99999999', 5);
         $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
 
-        $this->verifyPin('111111', 6);
+        $this->verifyPin('11111111', 6);
         $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
         $this->assertGuest();
         Log::shouldHaveReceived('warning')->with('PIN login canceled after too many tries', ['user_id' => $user->id])->once();
@@ -656,9 +681,9 @@ class PinLoginControllerTest extends TestCase
         $this->createPin($user, minutesAgo: 0);
 
         foreach (range(1, 4) as $connection) {
-            $this->verifyPin('999999', $connection);
+            $this->verifyPin('99999999', $connection);
         }
-        $this->verifyPin('111111', 5);
+        $this->verifyPin('11111111', 5);
 
         $this->assertAuthenticatedAs($user);
     }
@@ -669,7 +694,7 @@ class PinLoginControllerTest extends TestCase
         $user = User::factory()->create(['email' => 'test@example.com']);
         $this->createPin($user, minutesAgo: 0);
         foreach (range(1, 5) as $connection) {
-            $this->verifyPin('999999', $connection);
+            $this->verifyPin('99999999', $connection);
         }
 
         $this->travel(2)->minutes();
@@ -686,7 +711,7 @@ class PinLoginControllerTest extends TestCase
         $user = User::factory()->create(['email' => 'test@example.com']);
         $this->createPin($user, minutesAgo: 2);
         foreach (range(1, 5) as $connection) {
-            $this->verifyPin('999999', $connection);
+            $this->verifyPin('99999999', $connection);
         }
 
         $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.form'), ['resend' => '1'])
@@ -701,13 +726,13 @@ class PinLoginControllerTest extends TestCase
         $user = User::factory()->create(['email' => 'test@example.com']);
         $this->createPin($user, minutesAgo: 2);
         foreach (range(1, 4) as $connection) {
-            $this->verifyPin('999999', $connection);
+            $this->verifyPin('99999999', $connection);
         }
 
         $this->withSession([PinLogin::SESSION_KEY => 'test@example.com'])->post(route('pin-login.form'), ['resend' => '1'])
             ->assertSessionHas('success');
-        $this->verifyPin('999999', 5);
-        $this->verifyPin('111111', 6);
+        $this->verifyPin('99999999', 5);
+        $this->verifyPin('11111111', 6);
 
         $this->assertGuest();
         $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
@@ -719,12 +744,12 @@ class PinLoginControllerTest extends TestCase
         $user = User::factory()->create(['email' => 'test@example.com']);
         $this->createPin($user, minutesAgo: 2);
         foreach (range(1, 4) as $connection) {
-            $this->verifyPin('999999', $connection);
+            $this->verifyPin('99999999', $connection);
         }
 
         User::sendPinLogin('Test@Example.com', resend: true);
-        $this->verifyPin('999999', 5);
-        $this->verifyPin('111111', 6);
+        $this->verifyPin('99999999', 5);
+        $this->verifyPin('11111111', 6);
 
         $this->assertGuest();
     }
@@ -772,7 +797,7 @@ class PinLoginControllerTest extends TestCase
         User::factory()->create(['email' => 'test@example.com']);
 
         foreach (range(1, 5) as $connection) {
-            $this->verifyPin('999999', $connection);
+            $this->verifyPin('99999999', $connection);
         }
 
         $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
@@ -785,7 +810,7 @@ class PinLoginControllerTest extends TestCase
         $user = User::factory()->create(['email' => 'test@example.com']);
         $this->createPin($user, minutesAgo: 9);
         foreach (range(1, 4) as $connection) {
-            $this->verifyPin('999999', $connection);
+            $this->verifyPin('99999999', $connection);
         }
 
         $this->travel(2)->minutes();
@@ -809,9 +834,9 @@ class PinLoginControllerTest extends TestCase
         $this->createPin($user, minutesAgo: 0);
 
         foreach (['tést', 'tèst', 'têst', 'tešt', 'test'] as $connection => $name) {
-            $this->verifyPin('999999', $connection + 1, "$name@example.com");
+            $this->verifyPin('99999999', $connection + 1, "$name@example.com");
         }
-        $this->verifyPin('111111', 6);
+        $this->verifyPin('11111111', 6);
 
         $this->assertGuest();
         $this->assertSame(__('ig-user::pin_login.canceled'), session('errors')?->first());
@@ -825,13 +850,13 @@ class PinLoginControllerTest extends TestCase
 
         // Each try is for another email, so only the limit per connection can refuse
         foreach (range(1, 5) as $host) {
-            $this->verifyPinFrom("2001:db8:0:1::$host", '999999', "other$host@example.com");
+            $this->verifyPinFrom("2001:db8:0:1::$host", '99999999', "other$host@example.com");
         }
 
-        $this->verifyPinFrom('2001:db8:0:1:ffff::6', '111111');
+        $this->verifyPinFrom('2001:db8:0:1:ffff::6', '11111111');
         $this->assertGuest();
 
-        $this->verifyPinFrom('2001:db8:0:2::1', '111111');
+        $this->verifyPinFrom('2001:db8:0:2::1', '11111111');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -846,17 +871,17 @@ class PinLoginControllerTest extends TestCase
 
         $this->createOtherPins(2);
 
-        $this->verifyPin('999999', 1, 'other1@example.com');
+        $this->verifyPin('99999999', 1, 'other1@example.com');
         $this->assertSame(__('ig-user::pin_login.invalid'), session('errors')?->first());
-        $this->verifyPin('999999', 2, 'other2@example.com');
+        $this->verifyPin('99999999', 2, 'other2@example.com');
 
-        $this->verifyPin('111111', 3);
+        $this->verifyPin('11111111', 3);
         $this->assertSame(__('recaptchav3::messages.not-loaded'), session('errors')?->first('g-recaptcha-response'));
         $this->assertGuest();
 
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.3'])
             ->withSession([PinLogin::SESSION_KEY => 'test@example.com'])
-            ->post(route('pin-login.verify.submit'), ['pin' => '111111', 'g-recaptcha-response' => 'token']);
+            ->post(route('pin-login.verify.submit'), ['pin' => '11111111', 'g-recaptcha-response' => 'token']);
         $this->assertAuthenticatedAs($user);
     }
 
@@ -903,15 +928,15 @@ class PinLoginControllerTest extends TestCase
         $this->createPin($expired, minutesAgo: 11);
         $this->createPin(User::factory()->create(['email' => 'test@example.com']), minutesAgo: 0);
 
-        $this->verifyPin('999999', 1, 'unknown@example.com');
-        $this->verifyPin('111111', 2, 'expired@example.com');
-        $this->verifyPin('111111', 3);
+        $this->verifyPin('99999999', 1, 'unknown@example.com');
+        $this->verifyPin('11111111', 2, 'expired@example.com');
+        $this->verifyPin('11111111', 3);
         $this->assertAuthenticated();
         $this->assertFalse(Throttle::isSpent('pin-login-failed'));
 
         auth()->logout();
         $this->createOtherPins(1);
-        $this->verifyPin('999999', 4, 'other1@example.com');
+        $this->verifyPin('99999999', 4, 'other1@example.com');
         $this->assertTrue(Throttle::isSpent('pin-login-failed'));
     }
 
@@ -1114,10 +1139,10 @@ class PinLoginControllerTest extends TestCase
         $this->createOtherPins(3);
 
         foreach (range(1, 3) as $connection) {
-            $this->verifyPin('999999', $connection, "other$connection@example.com");
+            $this->verifyPin('99999999', $connection, "other$connection@example.com");
         }
 
-        $this->verifyPin('111111', 4);
+        $this->verifyPin('11111111', 4);
         $this->assertAuthenticatedAs($user);
     }
 
@@ -1155,7 +1180,7 @@ class PinLoginControllerTest extends TestCase
         PinLogin::create([
             'user_id' => $user->id,
             'email' => $user->email,
-            'pin' => '111111',
+            'pin' => '11111111',
             'expires_at' => now()->addMinutes(10),
             'register' => false,
         ]);

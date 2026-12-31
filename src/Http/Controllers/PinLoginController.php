@@ -97,7 +97,7 @@ class PinLoginController extends Controller
     public function handlePinVerify(Request $request): RedirectResponse
     {
         $request->validate([
-            'pin' => 'required|string|size:6',
+            'pin' => 'required|string|size:' . PinLoginModel::PIN_LENGTH,
             ...$this->pinVerifyRecaptchaRules($request),
         ], [
             'g-recaptcha-response.required' => __('recaptchav3::messages.not-loaded'),

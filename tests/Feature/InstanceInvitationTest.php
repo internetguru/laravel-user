@@ -129,7 +129,7 @@ class InstanceInvitationTest extends InstanceTestCase
             $this->get(route('instances.invitation.show'));
         }
 
-        $this->post(route('pin-login.verify.submit'), ['pin' => '123456'])->assertRedirect(route('login'));
+        $this->post(route('pin-login.verify.submit'), ['pin' => '12345678'])->assertRedirect(route('login'));
     }
 
     public function test_an_unknown_link_says_so()
