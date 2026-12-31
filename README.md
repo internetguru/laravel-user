@@ -15,6 +15,7 @@ Internet Guru Laravel User is a library that provides seamless integration with 
 - [Roles](#roles)
 - [Socialite Providers](#socialite-providers)
 - [Demo Mode](#demo-mode)
+- [Safe Mode](#safe-mode)
 - [PIN Login](#pin-login)
 - [Language and Locale](#language-and-locale)
 - [User Management](#user-management)
@@ -222,6 +223,21 @@ AUTH_DEMO=true
 
 The list is provided by `User::getDemoUsers()`, which returns all non-automatic users sorted by role level descending.
 
+## Safe Mode
+
+While laravel-common's safe mode is on, whatever the role:
+
+- **No new accounts**, by PIN, provider or invitation. The sign-in form disables the checkbox and says why. An automatic account, such as one made by a guest order, is still created but cannot be signed in to for the first time.
+- **Existing users sign in as usual**, but are not remembered beyond their session. Entering the PIN always needs reCAPTCHA. Both steps ask for a score of 0.7, or `RECAPTCHAV3_SCORE` when it is higher, not for the stricter one of other forms. Signing in with a provider that is not linked yet works, but does not link it.
+- **Paused:** editing an account (name, email, phone, role), merging and splitting, linking and unlinking providers, sending and accepting invitations, asking for a role and approving it, changing a member's role. An invitation still expires on its day.
+- **Still possible, for recovery:** revoking an invitation, declining a request, removing a member, disabling an account.
+
+The pause covers this package's routes. An application changing accounts on a route of its own adds `PauseInSafeMode` to it:
+
+```php
+Route::post('/profile', ...)->middleware(\InternetGuru\LaravelUser\Http\Middleware\PauseInSafeMode::class);
+```
+
 ## PIN Login
 
 PIN login allows users to authenticate with an 8-digit PIN sent to their email address. The PIN is prefixed with `IG-` in the UI, for example `IG-1234-5678`.
@@ -387,7 +403,7 @@ Dropdown menu for authenticated users showing name, role icon, link to user deta
 
 ### `<x-ig-user::system-notice>`
 
-The full-width notice above the page header: the application's system message when it passes one, otherwise the hints to link an identity or install the app.
+The full-width notices above the page header: laravel-common's `<x-ig::mode-info />`, then the application's system message when it passes one, otherwise the hints to link an identity or install the app.
 
 | Prop | Default | Description |
 |---|---|---|
@@ -948,6 +964,8 @@ The tests use the application's `UserFactory` with `withRole()` and fake notific
 
 Changes worth considering that were not carried out yet: what to do and why.
 
+- **Safe mode: ask for a fresh PIN before a manager's sensitive actions.** The PIN pages are open only to guests, so this needs a confirmation step of its own, like Laravel's `password.confirm`.
+- **Safe mode: mask emails and phones below a manager.** User pages are manager-only already; the instance member lists are not. Build the masking helper in laravel-common, and mind that sorting or filtering a masked column reveals it.
 - **OAuth: show every configured provider.** `Provider::enabledCases()` hides providers by `{X}_OAUTH_ENABLED`. Instead, show every provider whose `client_id` and `client_secret` are set (detected, no flag), so a missing client never renders a failing button. Show the highlighted ones as full buttons and the rest behind a "More providers" button, hidden when empty. Keep a stable order: highlighted ones in the order of their default set, the rest in enum order, so buttons do not jump between visits.
 - **OAuth: highlight by language, with an override.** Pick the highlighted providers from hard-coded default sets in the package, keyed by app locale or `Accept-Language` rather than IP (e.g. `cs`/`sk` → Seznam, Google; otherwise Google, Facebook), since language predicts which accounts a user has better than location does. Resolve it per request, not in config, so `config:cache` does not freeze it. Replace `{X}_OAUTH_ENABLED` with `{X}_OAUTH_HIGHLIGHT`: unset follows the default set, `true`/`false` overrides it.
 - **OAuth: last-used provider first.** Remember the provider the user last signed in with in a cookie and always show it first as a full button, ahead of the default set.

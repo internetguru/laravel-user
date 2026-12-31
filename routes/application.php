@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use InternetGuru\LaravelUser\Http\Controllers\ApplicationInvitationController;
 use InternetGuru\LaravelUser\Http\Controllers\ApplicationRequestController;
 use InternetGuru\LaravelUser\Http\Controllers\InstanceInvitationController;
+use InternetGuru\LaravelUser\Http\Middleware\PauseInSafeMode;
 use InternetGuru\LaravelUser\Support\Application;
 
 // Each throttle names its own counter; unnamed ones count a user or an address together across all routes
@@ -12,7 +13,7 @@ Route::controller(ApplicationInvitationController::class)
     ->middleware(['web', 'auth', 'can:view-any,App\Models\User'])
     ->group(function () {
         Route::post('/', 'store')
-            ->middleware('throttle:20,60,application-invitations')
+            ->middleware([PauseInSafeMode::class, 'throttle:20,60,application-invitations'])
             ->name('users.invitations.store');
 
         Route::post('/{invitation}/revoke', 'revoke')
@@ -25,11 +26,11 @@ if (Application::requestsEnabled()) {
         ->middleware(['web', 'auth'])
         ->group(function () {
             Route::post('/', 'store')
-                ->middleware('throttle:5,60,role-requests')
+                ->middleware([PauseInSafeMode::class, 'throttle:5,60,role-requests'])
                 ->name('users.requests.store');
 
             Route::post('/{roleRequest}/approve', 'approve')
-                ->middleware('can:view-any,App\Models\User')
+                ->middleware(['can:view-any,App\Models\User', PauseInSafeMode::class])
                 ->name('users.requests.approve');
 
             Route::post('/{roleRequest}/decline', 'decline')
@@ -49,6 +50,6 @@ Route::controller(InstanceInvitationController::class)
             ->name('instances.invitation.show');
 
         Route::post('/', 'accept')
-            ->middleware(['auth', 'throttle:10,1,instance-invitation-accept'])
+            ->middleware(['auth', PauseInSafeMode::class, 'throttle:10,1,instance-invitation-accept'])
             ->name('instances.invitation.accept');
     });

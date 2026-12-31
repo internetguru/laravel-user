@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- In laravel-common's safe mode no new accounts are opened, and account edits, invitations, role requests, merging and provider links are paused. Existing users still sign in, with reCAPTCHA at both steps and without being remembered.
+- `User::newAccountRefusal()` tells why an email may not open an account.
+- `PauseInSafeMode` middleware pauses a route in safe mode.
+
+### Changed
+
+- `<x-ig-user::system-notice>` shows read-only mode in laravel-common's `<x-ig::mode-info>`, next to the system message instead of in its place.
+- Require laravel-common `^15.1`, laravel-recaptchav3 `^1.11` and laravel-model-browser `^10.10`.
+
 ## [12.0.1] - 2026-12-30
 
 ### Changed

@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
+use InternetGuru\LaravelCommon\Support\SafeMode;
 
 class LoginController extends Controller
 {
@@ -73,7 +74,7 @@ class LoginController extends Controller
         ]);
         $user = User::where('email', $credentials['email'])->firstOrFail();
         $lang = app()->getLocale();
-        auth()->login($user, remember: true);
+        auth()->login($user, remember: ! SafeMode::active());
         User::authenticated($user);
 
         // $request->session()->regenerate(); // reason?

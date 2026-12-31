@@ -2,12 +2,14 @@
     $providers = App\Models\User::providers()::enabledCases();
     $prev_url = App\Models\User::getPreviousUrl();
     $managerExists = App\Models\User::managerExists();
+    $isRegistrationPaused = InternetGuru\LaravelCommon\Support\SafeMode::active();
+    $registers = ! $isRegistrationPaused && (! $managerExists || request()->boolean('register'));
 @endphp
 
 <section class="section section-login">
     <div class="row row-basic row-stretched">
         <div class="card card-login" x-data="{
-            register: {{ ! $managerExists || request()->boolean('register') ? 'true' : 'false' }},
+            register: @js($registers),
         }">
             <h2 class="display-6">@lang('ig-user::auth.login.choose_method')</h2>
 
@@ -36,11 +38,14 @@
             </x-ig::form>
 
             <x-ig::input type="checkbox" name="register_check" id="register_check"
-                :checked="! $managerExists"
-                :disabled="! $managerExists"
+                :checked="$registers"
+                :disabled="! $managerExists || $isRegistrationPaused"
                 x-bind:checked="register"
                 x-on:change="register = !register"
             >@lang('ig-user::auth.login.register_if_not_found')</x-ig::input>
+            @if ($isRegistrationPaused)
+                <p class="mb-0" data-testid="registration-paused">@lang('ig-user::messages.register.safe-mode')</p>
+            @endif
         </div>
     </div>
 </section>

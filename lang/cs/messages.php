@@ -15,7 +15,9 @@ return [
     'register.noemail' => 'Registrace se nezdařila. Poskytovatel nepředal e-mailovou adresu.',
     'register.success' => 'Registrován jako :name.',
     'register.pin-login.success' => 'Účet vytvořen. Ověřovací kód odeslán na váš e-mail.',
+    'register.safe-mode' => 'Nové registrace jsou v bezpečném režimu vypnuté. Zkuste to později.',
     'register.temporary' => 'Dočasné e-mailové adresy nepřijímáme. Použijte svůj trvalý e-mail.',
+    'safe-mode.paused' => 'V bezpečném režimu je tato akce pozastavená. Zkuste to později.',
     'unexpected' => 'Došlo k neočekávané chybě. Zkuste to prosím později.',
 
 ];
