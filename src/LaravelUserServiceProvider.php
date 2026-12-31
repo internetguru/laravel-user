@@ -164,8 +164,8 @@ class LaravelUserServiceProvider extends ServiceProvider
         $budgets = [
             'pin-login-email' => ['limit' => config('ig-user.pin_email_limit'), 'per' => 3600, 'mode' => 'enforce'],
             'pin-login-lookup' => ['limit' => config('ig-user.pin_lookup_limit'), 'per' => 3600, 'mode' => 'enforce'],
-            // Only logs until real traffic confirms the limit; shared, as guesses spread over many accounts and addresses pass the other limits
-            'pin-login-failed' => ['limit' => config('ig-user.pin_failed_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'log'],
+            // Shared, as guesses spread over many accounts and addresses pass the other limits
+            'pin-login-failed' => ['limit' => config('ig-user.pin_failed_limit'), 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
         ];
 
         foreach ($budgets as $budget => $defaults) {

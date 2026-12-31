@@ -869,9 +869,8 @@ class PinLoginControllerTest extends TestCase
             ->assertSee('[action:pin_login_verify_submit]', false);
     }
 
-    public function test_the_shared_limit_on_wrong_pins_only_logs_by_default()
+    public function test_the_shared_limit_on_wrong_pins_can_only_log()
     {
-        $this->assertSame('log', config('ig-common.throttle.budgets.pin-login-failed.mode'));
         $this->setFailedPinBudget('log');
 
         $this->assertPinWorksWithoutRecaptchaAfterWrongOnes();
@@ -915,12 +914,12 @@ class PinLoginControllerTest extends TestCase
 
     public function test_a_partly_declared_pin_budget_keeps_the_other_defaults()
     {
-        config(['ig-common.throttle.budgets.pin-login-failed' => ['mode' => 'enforce']]);
+        config(['ig-common.throttle.budgets.pin-login-failed' => ['limit' => 50]]);
 
         Closure::bind(fn () => $this->registerPinBudgets(), new LaravelUserServiceProvider($this->app), LaravelUserServiceProvider::class)();
 
         $this->assertSame(
-            ['limit' => 30, 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
+            ['limit' => 50, 'per' => 3600, 'scope' => 'shared', 'mode' => 'enforce'],
             config('ig-common.throttle.budgets.pin-login-failed'),
         );
     }

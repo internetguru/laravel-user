@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Security
 
-- Wrong PINs of all visitors are counted together, against guessing spread over many accounts and addresses. Reaching `AUTH_PIN_FAILED_LIMIT` (30 an hour) is only logged for now; with the `pin-login-failed` budget set to `enforce`, verifying a PIN then needs reCAPTCHA. Requires laravel-common 14.20.
+- Wrong PINs of all visitors are counted together, against guessing spread over many accounts and addresses. After `AUTH_PIN_FAILED_LIMIT` (30) in an hour, verifying a PIN also needs reCAPTCHA until the hour is over. Requires laravel-common 14.20.
 
 ## [11.12.0] - 2026-12-30
 
