@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Outside demo mode, the demo sign-in (`POST /login`) answers 404 instead of 400 and no longer logs "Invalid login.".
+
 ### Fixed
 
 - An application that declares only some keys of a PIN throttle budget, such as its `mode`, keeps the defaults of the rest instead of getting an error.
