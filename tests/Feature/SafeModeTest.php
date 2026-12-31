@@ -29,13 +29,12 @@ class SafeModeTest extends ApplicationTestCase
     {
         $this->get(route('login', ['register' => 'true']))
             ->assertOk()
-            ->assertSee('data-testid="registration-paused"', false)
-            ->assertSee('aria-describedby="registration-paused"', false)
+            ->assertSee('data-bs-title="' . __('ig-user::messages.register.safe-mode') . '"', false)
             ->assertSee('register: false', false);
 
         config(['ig-common.safe.enabled' => false]);
         $this->get(route('login', ['register' => 'true']))
-            ->assertDontSee('registration-paused', false)
+            ->assertDontSee(__('ig-user::messages.register.safe-mode'))
             ->assertSee('register: true', false);
     }
 
@@ -63,14 +62,14 @@ class SafeModeTest extends ApplicationTestCase
         $this->assertTrue($automatic->refresh()->isAutomatic());
     }
 
-    public function test_an_existing_user_signs_in_by_pin_without_being_remembered()
+    public function test_an_existing_user_signs_in_by_pin_and_is_remembered()
     {
         $user = $this->user(Role::CUSTOMER);
 
         $response = $this->submitPin($user->email, $user);
 
         $this->assertAuthenticatedAs($user);
-        $response->assertCookieMissing(auth()->guard()->getRecallerName());
+        $response->assertCookie(auth()->guard()->getRecallerName());
     }
 
     public function test_providers_open_no_account_but_let_an_existing_user_in_without_linking()
@@ -172,6 +171,27 @@ class SafeModeTest extends ApplicationTestCase
             $this->assertSame(__('ig-user::messages.safe-mode.paused'), session('errors')?->first());
         }
         $this->assertSame(1, $user->socialites()->count());
+    }
+
+    public function test_paused_controls_stay_in_place_with_their_reason()
+    {
+        $manager = $this->user(Role::MANAGER);
+        $manager->socialites()->create(['provider' => Provider::GOOGLE, 'provider_id' => '1', 'name' => 'Jane', 'email' => $manager->email]);
+        $hint = 'data-bs-title="' . __('ig-user::messages.safe-mode.paused') . '"';
+
+        $detail = $this->actingAs($manager)->get(route('users.show', $manager))->assertOk()
+            ->assertSee(__('ig-user::socialite.unlink'))
+            ->assertDontSee('/google/disconnect', false)
+            ->assertDontSee('/google/connect', false)
+            ->assertDontSee('editName = open', false);
+        $this->assertGreaterThan(4, substr_count($detail->getContent(), $hint));
+
+        $this->actingAs($manager)->get(route('users.index'))->assertOk()
+            ->assertSee(__('ig-user::instances.invitations.send'))
+            ->assertSee($hint, false);
+
+        config(['ig-common.safe.enabled' => false]);
+        $this->actingAs($manager)->get(route('users.show', $manager))->assertDontSee($hint, false)->assertSee('editName = open', false);
     }
 
     public function test_the_notice_shows_next_to_the_system_message_and_nobody_is_asked_to_link()

@@ -1,4 +1,7 @@
 @use('InternetGuru\LaravelUser\Support\Instances')
+@php
+    $pausedHint = InternetGuru\LaravelCommon\Support\SafeMode::active() ? __('ig-user::messages.safe-mode.paused') : null;
+@endphp
 
 <section {{ $attributes->class(['section', 'section-instance-members']) }} data-testid="instance-members">
     <div class="row row-stretched">
@@ -28,11 +31,12 @@
                                         :id="'instance-member-role-' . $member->user_id"
                                         :options="$roleOptions($assignableRoles)"
                                         :value="$member->role->value"
+                                        :disabled="(bool) $pausedHint"
                                         :aria-label="__('ig-user::instances.members.role.name', ['name' => $memberName])"
                                         :data-role="$member->role->value"
                                         x-on:change="changed = $event.target.value !== $event.target.dataset.role"
                                     >@lang('ig-user::instances.members.role')</x-ig::input>
-                                    <x-ig::submit x-bind:disabled="! changed">@lang('ig-user::user.save')</x-ig::submit>
+                                    <x-ig::submit :inactive="$pausedHint" x-bind:disabled="! changed">@lang('ig-user::user.save')</x-ig::submit>
                                 </x-ig::form>
                             @else
                                 {!! formatInstanceRoleLabel($member->role) !!}
@@ -80,7 +84,7 @@
                                     :options="$roleOptions($approvableRoles)"
                                     :aria-label="__('ig-user::instances.members.role.name', ['name' => (string) $joinRequest->user?->name])"
                                 >@lang('ig-user::instances.members.role')</x-ig::input>
-                                <x-ig::submit>@lang('ig-user::instances.requests.approve')</x-ig::submit>
+                                <x-ig::submit :inactive="$pausedHint">@lang('ig-user::instances.requests.approve')</x-ig::submit>
                             </x-ig::form>
                         </div>
                         <div class="instance-list-actions">
@@ -97,11 +101,11 @@
                         <x-ig::form class="editable-skip" :recaptcha="false" :action="Instances::route('invitations.store', $instance)">
                             <div class="instance-list-who">
                                 <div class="instance-list-lead">@lang('ig-user::instances.invitations.new')</div>
-                                <x-ig::input type="email" name="email" id="instance-invitation-email" autocomplete="off" required>@lang('ig-user::instances.invitations.email')</x-ig::input>
+                                <x-ig::input type="email" name="email" id="instance-invitation-email" autocomplete="off" :disabled="(bool) $pausedHint" required>@lang('ig-user::instances.invitations.email')</x-ig::input>
                             </div>
                             <div class="instance-list-role">
-                                <x-ig::input type="select" name="role" id="instance-invitation-role" :options="$roleOptions($invitableRoles)">@lang('ig-user::instances.invitations.role')</x-ig::input>
-                                <x-ig::submit>@lang('ig-user::instances.invitations.send')</x-ig::submit>
+                                <x-ig::input type="select" name="role" id="instance-invitation-role" :disabled="(bool) $pausedHint" :options="$roleOptions($invitableRoles)">@lang('ig-user::instances.invitations.role')</x-ig::input>
+                                <x-ig::submit :inactive="$pausedHint">@lang('ig-user::instances.invitations.send')</x-ig::submit>
                             </div>
                         </x-ig::form>
 

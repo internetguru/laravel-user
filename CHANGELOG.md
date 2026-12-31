@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- In safe mode paused controls (registration, account edits, provider links, merging, invitations, requests and roles) stay in place, grayed out, and tell the reason in a tooltip.
+- Signing in is remembered in safe mode too.
+- Require laravel-common `^15.2`.
+
 ## [12.1.0] - 2026-12-30
 
 _Stable release based on [12.1.0-rc.1]._

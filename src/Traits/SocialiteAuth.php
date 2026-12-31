@@ -80,7 +80,7 @@ trait SocialiteAuth
             return redirect()->to($backUrl)->withErrors($refusal);
         }
 
-        auth()->login($user, remember: ! SafeMode::active());
+        auth()->login($user, remember: true);
         User::authenticated($user);
 
         // Connect socialite if not connected yet; in safe mode the next sign-in does
@@ -177,7 +177,7 @@ trait SocialiteAuth
         ]);
         $user->socialites()->save($socialite);
 
-        auth()->login($user, remember: ! SafeMode::active());
+        auth()->login($user, remember: true);
         User::authenticated($user);
 
         $user->associationHistories()->create([
