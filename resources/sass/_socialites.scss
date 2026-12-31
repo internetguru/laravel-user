@@ -13,14 +13,18 @@
     }
 }
 
-a[class*="btn-socialite"] {
+:is(a, button)[class*="btn-socialite"] {
     font-size: 1.5em;
     border: none !important;
     padding: $spacer;
 
     @include btn-white;
-    @include btn-shadow;
     @include btn-ico;
+
+    // Hovering changes nothing; only the keyboard focus shows
+    &:not(.ig-inactive, :focus-visible) {
+        box-shadow: $box-shadow-sm;
+    }
 
     &.btn-socialite-facebook svg {
         color: $facebook-color;

@@ -128,7 +128,7 @@ class ApplicationInvitationTest extends ApplicationTestCase
         $this->actingAs($manager)
             ->post(route('users.requests.approve', ['roleRequest' => $request->id]), ['request_role' => Role::OPERATOR->value])
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('success', __('ig-user::instances.requests.app.approved', ['name' => $customer->name]));
+            ->assertSessionHas('success', __('ig-user::instances.requests.app.approved', ['name' => e($customer->name)]));
 
         $this->assertSame(Role::OPERATOR, $customer->fresh()->role);
     }
@@ -141,7 +141,7 @@ class ApplicationInvitationTest extends ApplicationTestCase
 
         $this->actingAs($this->user(Role::MANAGER))
             ->post(route('users.requests.approve', ['roleRequest' => $request->id]), ['request_role' => Role::OPERATOR->value])
-            ->assertSessionHas('success', __('ig-user::instances.requests.app.unchanged', ['name' => $customer->name]));
+            ->assertSessionHas('success', __('ig-user::instances.requests.app.unchanged', ['name' => e($customer->name)]));
     }
 
     public function test_the_buttons_to_decline_and_revoke_say_whose_row_it_is()

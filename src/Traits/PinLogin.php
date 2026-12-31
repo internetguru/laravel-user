@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use InternetGuru\LaravelCommon\Support\Helpers;
-use InternetGuru\LaravelCommon\Support\SafeMode;
 use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelUser\Models\PinLogin as PinLoginModel;
 use InternetGuru\LaravelUser\Notifications\PinLoginNotification;
@@ -188,7 +187,7 @@ trait PinLogin
             event(new Registered($user));
         }
 
-        auth()->login($user, remember: ! SafeMode::active());
+        auth()->login($user, remember: true);
         User::authenticated($user);
 
         return User::successLoginRedirect($user);
