@@ -13,7 +13,7 @@
     }
 }
 
-a[class*="btn-socialite"] {
+:is(a, button)[class*="btn-socialite"] {
     font-size: 1.5em;
     border: none !important;
     padding: $spacer;
@@ -30,6 +30,9 @@ a[class*="btn-socialite"] {
     }
     &.btn-socialite-seznam svg {
         color: $seznam-color;
+    }
+    &.ig-inactive svg {
+        color: inherit !important;
     }
 }
 

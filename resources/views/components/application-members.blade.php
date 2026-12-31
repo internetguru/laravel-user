@@ -21,6 +21,7 @@
                                         type="select"
                                         name="request_role"
                                         :id="'application-request-role-' . $roleRequest->user_id"
+                                        :disabled="(bool) $pausedHint"
                                         :options="$roleOptions($roles)"
                                         :aria-label="__('ig-user::instances.members.role.name', ['name' => (string) $roleRequest->user?->name])"
                                     >@lang('ig-user::instances.members.role')</x-ig::input>

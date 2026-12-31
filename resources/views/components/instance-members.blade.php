@@ -81,6 +81,7 @@
                                     type="select"
                                     name="request_role"
                                     :id="'instance-request-role-' . $joinRequest->user_id"
+                                    :disabled="(bool) $pausedHint"
                                     :options="$roleOptions($approvableRoles)"
                                     :aria-label="__('ig-user::instances.members.role.name', ['name' => (string) $joinRequest->user?->name])"
                                 >@lang('ig-user::instances.members.role')</x-ig::input>
