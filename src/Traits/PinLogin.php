@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use InternetGuru\LaravelCommon\Support\EmailRule;
 use InternetGuru\LaravelCommon\Support\Helpers;
 use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelUser\Models\PinLogin as PinLoginModel;
@@ -40,6 +41,11 @@ trait PinLogin
         $refusal = User::newAccountRefusal($email, User::getByEmail($email));
         if ($refusal !== null) {
             return back()->withInput()->withErrors(['email' => $refusal]);
+        }
+
+        // No PIN would arrive, so nobody is sent to the page asking for it
+        if (EmailRule::isBroken()) {
+            return back()->withInput()->with('warning', __('ig-common::messages.mail.not_sent'));
         }
 
         session()->put(PinLoginModel::SESSION_KEY, $email);

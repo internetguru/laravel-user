@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
+use InternetGuru\LaravelCommon\Support\EmailRule;
 use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
 use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use InternetGuru\LaravelUser\Support\Application;
@@ -21,6 +22,10 @@ class ApplicationRequestController extends Controller
             $memberships->request($this->user($request));
         } catch (InstanceMembershipException $e) {
             return back()->withErrors(e($e->getMessage()));
+        }
+
+        if (EmailRule::isBroken()) {
+            return back()->with('warning', __('ig-user::instances.request.blocked'));
         }
 
         return back()->with('success', __('ig-user::instances.request.app.sent', ['app' => Application::name()]));

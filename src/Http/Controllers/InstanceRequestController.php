@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use InternetGuru\LaravelCommon\Support\EmailRule;
 use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
 use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
@@ -27,6 +28,9 @@ class InstanceRequestController extends Controller
             return back()->withErrors(e($e->getMessage()));
         }
 
+        if (EmailRule::isBroken()) {
+            return back()->with('warning', __('ig-user::instances.request.blocked'));
+        }
         $message = $memberships->hasManager($instance) ? 'ig-user::instances.request.sent' : 'ig-user::instances.request.sent.administrators';
 
         return back()->with('success', __($message, ['instance' => e(Instances::name($instance))]));

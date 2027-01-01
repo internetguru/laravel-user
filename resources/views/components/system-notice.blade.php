@@ -19,18 +19,16 @@
             Notice::HINT,
             __('ig-user::layouts.identity-link', ['url' => route('users.show', $user)]),
             __('ig-user::layouts.identity-link.label'),
-            'fa-solid fa-link',
-            'identity-link',
+            testid: 'identity-link',
         );
     }
     if ($isAppOffered) {
         $notices[] = new Notice(
             $appRequired ? 'info' : Notice::HINT,
             $appRequired ? __('ig-user::layouts.use-app-required') : __('ig-user::layouts.use-app'),
-            __('ig-user::layouts.use-app.label'),
-            'fa-solid fa-mobile-screen',
-            'use-app',
-            'use-app',
+            $appRequired ? __('ig-user::layouts.use-app-required.label') : __('ig-user::layouts.use-app.label'),
+            testid: 'use-app',
+            class: 'use-app',
         );
     }
     if (! $user) {
@@ -38,9 +36,8 @@
             Notice::HINT,
             __('ig-user::layouts.app-login', ['url' => route('login')]),
             __('ig-user::layouts.app-login.label'),
-            'fa-solid fa-right-to-bracket',
-            'app-login',
-            'app-login',
+            testid: 'app-login',
+            class: 'app-login',
             hidden: true,
         );
     }
