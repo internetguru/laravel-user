@@ -638,6 +638,21 @@ class PinLoginControllerTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_blocked_emails_keep_the_person_on_the_email_form()
+    {
+        Notification::fake();
+        User::factory()->create(['email' => 'test@example.com']);
+        config(['ig-common.email_rule_in_tests' => true, 'app.env' => 'production', 'mail.default' => 'log']);
+
+        $this->from(route('login'))->post(route('pin-login.form'), ['email' => 'test@example.com'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('warning', __('ig-common::messages.mail.not_sent'))
+            ->assertSessionMissing('success');
+
+        Notification::assertNothingSent();
+        $this->assertSame(0, PinLogin::count());
+    }
+
     public function test_resend_sends_the_valid_pin_again()
     {
         Notification::fake();

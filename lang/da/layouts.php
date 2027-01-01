@@ -4,11 +4,12 @@ return [
 
     'identity-link' => '<a href=":url">tilknyt en ekstern konto</a>, fx Google.',
     'identity-link.label' => 'Log ind med ét klik',
-    'use-app' => '<a href="#" role="button" data-add-to-homescreen>installer den</a> for nem og sikker brug.',
-    'use-app.label' => 'App',
+    'use-app' => '<a href="#" role="button" data-add-to-homescreen>føj den til din enhed</a> for nem og sikker brug.',
+    'use-app.label' => 'Installer appen',
     'use-app-required' => '<a href="#" role="button" data-add-to-homescreen>installer den</a> for at bruge alle funktioner.',
-    'app-login' => '<a href=":url">log ind</a> for at se dem.',
-    'app-login.label' => 'Flere muligheder',
+    'use-app-required.label' => 'Appen er påkrævet',
+    'app-login' => '<a href=":url">log ind</a> for flere muligheder.',
+    'app-login.label' => 'Du er logget ud',
 
     'login.description' => 'Log ind med en udbyder eller få en bekræftelseskode på e-mail.',
     'login.title' => 'Log ind',

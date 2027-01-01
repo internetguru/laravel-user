@@ -4,11 +4,12 @@ return [
 
     'identity-link' => '<a href=":url">připojte externí účet</a>, např. Google.',
     'identity-link.label' => 'Přihlášení jedním kliknutím',
-    'use-app' => 'pro pohodlí a bezpečnost si ji <a href="#" role="button" data-add-to-homescreen>nainstalujte</a>.',
-    'use-app.label' => 'Aplikace',
-    'use-app-required' => 'pro využití všech funkcí si ji <a href="#" role="button" data-add-to-homescreen>nainstalujte</a>.',
-    'app-login' => 'zobrazí se, když se <a href=":url">přihlásíte</a>.',
-    'app-login.label' => 'Více možností',
+    'use-app' => '<a href="#" role="button" data-add-to-homescreen>přidejte si ji do zařízení</a> pro pohodlí a bezpečnost.',
+    'use-app.label' => 'Nainstalujte si aplikaci',
+    'use-app-required' => '<a href="#" role="button" data-add-to-homescreen>nainstalujte si ji</a> pro využití všech funkcí.',
+    'use-app-required.label' => 'Aplikace je vyžadována',
+    'app-login' => 'pro více možností se <a href=":url">přihlaste</a>.',
+    'app-login.label' => 'Nejste přihlášeni',
 
     'login.description' => 'Přihlaste se pomocí poskytovatele nebo si nechte poslat ověřovací kód e-mailem.',
     'login.title' => 'Přihlášení',
