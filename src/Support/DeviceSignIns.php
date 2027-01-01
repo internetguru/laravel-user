@@ -117,9 +117,10 @@ class DeviceSignIns
     /** Signing out here only: the other devices stay signed in. */
     public function forget(User $user, Request $request): void
     {
-        UserDevice::query()->where('user_id', $user->getKey())
+        // Signing out must work even when the list of devices cannot be written
+        rescue(fn () => UserDevice::query()->where('user_id', $user->getKey())
             ->where('device_key', $this->deviceKey($request))
-            ->delete();
+            ->delete());
         Cookie::queue(Cookie::forget(self::COOKIE));
     }
 

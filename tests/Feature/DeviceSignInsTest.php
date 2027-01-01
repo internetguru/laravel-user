@@ -201,6 +201,16 @@ class DeviceSignInsTest extends TestCase
         $this->on('computer', 'get', '/private')->assertOk();
     }
 
+    public function test_signing_out_works_without_the_list_of_devices()
+    {
+        $this->on('computer', 'get', '/sign-in');
+        Schema::drop('user_device_sessions');
+
+        $this->on('computer', 'get', route('logout'))->assertRedirect('/');
+
+        $this->on('computer', 'get', '/private')->assertRedirect(route('login'));
+    }
+
     public function test_requests_arriving_at_once_without_the_device_cookie_make_one_device()
     {
         $this->on('computer', 'get', '/sign-in');
