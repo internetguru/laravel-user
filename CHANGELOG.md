@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The hints above the header have shorter titles: Fast sign-in, Install app and Signed out.
+
 ## [12.4.0] - 2026-12-31
 
 _Stable release based on [12.4.0-rc.1]._
