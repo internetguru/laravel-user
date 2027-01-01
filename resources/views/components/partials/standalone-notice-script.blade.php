@@ -20,6 +20,7 @@
                 const standalone = isStandalone();
                 document.querySelectorAll('.use-app').forEach(el => el.classList.toggle('d-none', standalone));
                 document.querySelectorAll('.app-login').forEach(el => el.classList.toggle('d-none', !standalone));
+                window.dispatchEvent(new Event('ig-notices-changed'));
             };
 
             const unwrapUnboundTrigger = () => {

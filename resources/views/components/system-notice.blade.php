@@ -1,41 +1,53 @@
-@props(['sysMessage' => null, 'sysMessageType' => 'info', 'appRequired' => false])
+@props(['sysMessage' => null, 'sysMessageType' => 'info', 'sysMessageLabel' => null, 'notices' => [], 'appRequired' => false])
 
 @php
+    use InternetGuru\LaravelCommon\Support\Notice;
+    use InternetGuru\LaravelCommon\Support\SafeMode;
+
     $user = auth()->user();
     $useAppRole = $user
         ? ($user::roles())::tryFrom(config('ig-user.system_notice_role', 'operator'))
         : null;
-    $canLinkIdentity = ! config('app.readonly') && ! InternetGuru\LaravelCommon\Support\SafeMode::active();
-    $sysMessageType = in_array($sysMessageType, ['info', 'success', 'warning', 'danger'], true) ? $sysMessageType : 'info';
+    $canLinkIdentity = ! config('app.readonly') && ! SafeMode::active();
+    $isAppOffered = $user && $useAppRole && $user->role->level() >= $useAppRole->level();
+
+    if ($sysMessage) {
+        array_unshift($notices, new Notice($sysMessageType, $sysMessage, $sysMessageLabel, testid: 'sys-message'));
+    }
+    if ($user && $canLinkIdentity && $user->socialites()->count() === 0) {
+        $notices[] = new Notice(
+            Notice::HINT,
+            __('ig-user::layouts.identity-link', ['url' => route('users.show', $user)]),
+            __('ig-user::layouts.identity-link.label'),
+            'fa-solid fa-link',
+            'identity-link',
+        );
+    }
+    if ($isAppOffered) {
+        $notices[] = new Notice(
+            $appRequired ? 'info' : Notice::HINT,
+            $appRequired ? __('ig-user::layouts.use-app-required') : __('ig-user::layouts.use-app'),
+            __('ig-user::layouts.use-app.label'),
+            'fa-solid fa-mobile-screen',
+            'use-app',
+            'use-app',
+        );
+    }
+    if (! $user) {
+        $notices[] = new Notice(
+            Notice::HINT,
+            __('ig-user::layouts.app-login', ['url' => route('login')]),
+            __('ig-user::layouts.app-login.label'),
+            'fa-solid fa-right-to-bracket',
+            'app-login',
+            'app-login',
+            hidden: true,
+        );
+    }
 @endphp
 
-{{-- Decides itself what to show, so it renders above the chain, not inside it. --}}
-<x-ig::mode-info />
+<x-ig::notice-bar :notices="$notices" />
 
-@if ($sysMessage)
-    <div class="container-fluid alert alert-{{ $sysMessageType }} mb-0 rounded-0" data-testid="sys-message">
-        <p class="my-0">
-            {!! $sysMessage !!}
-        </p>
-    </div>
-@elseif ($user && $canLinkIdentity && $user->socialites()->count() === 0)
-    <div class="container-fluid alert alert-info mb-0 rounded-0" data-testid="identity-link">
-        <p class="my-0">
-            {!! __('ig-user::layouts.identity-link', ['url' => route('users.show', $user)]) !!}
-        </p>
-    </div>
-@elseif ($user && $useAppRole && $user->role->level() >= $useAppRole->level())
-    <div class="container-fluid alert alert-info mb-0 rounded-0 use-app" data-testid="use-app">
-        <p class="my-0">
-            {!! $appRequired ? __('ig-user::layouts.use-app-required') : __('ig-user::layouts.use-app') !!}
-        </p>
-    </div>
-    @include('ig-user::components.partials.standalone-notice-script')
-@elseif (auth()->guest())
-    <div class="container-fluid alert alert-info mb-0 rounded-0 d-none app-login" data-testid="app-login">
-        <p class="my-0">
-            {!! __('ig-user::layouts.app-login', ['url' => route('login')]) !!}
-        </p>
-    </div>
+@if ($isAppOffered || ! $user)
     @include('ig-user::components.partials.standalone-notice-script')
 @endif

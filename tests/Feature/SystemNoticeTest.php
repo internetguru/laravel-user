@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Testing\TestView;
+use InternetGuru\LaravelCommon\Support\Notice;
 use InternetGuru\LaravelUser\Enums\Role;
 use Tests\TestCase;
 
@@ -141,6 +143,41 @@ class SystemNoticeTest extends TestCase
         $view->assertSee('data-testid="demo-info"', false);
         $view->assertSee('data-testid="sys-message"', false);
         $view->assertSee('Plan notice', false);
+    }
+
+    private function isShown(TestView $view, string $testid): bool
+    {
+        return preg_match('/<li[^>]*data-testid="' . $testid . '"([^>]*)>/', (string) $view, $match) === 1 && ! str_contains($match[1], 'hidden');
+    }
+
+    public function test_hints_show_together_only_without_another_message()
+    {
+        $this->actingAs(User::factory()->withRole(Role::OPERATOR)->create());
+
+        $alone = $this->blade('<x-ig-user::system-notice />');
+        $this->assertTrue($this->isShown($alone, 'identity-link'));
+        $this->assertTrue($this->isShown($alone, 'use-app'));
+
+        $besideMessage = $this->blade('<x-ig-user::system-notice sysMessage="Plan notice" sysMessageLabel="Plan" />');
+        $this->assertTrue($this->isShown($besideMessage, 'sys-message'));
+        $this->assertFalse($this->isShown($besideMessage, 'identity-link'));
+        $this->assertFalse($this->isShown($besideMessage, 'use-app'));
+    }
+
+    public function test_a_required_app_is_asked_for_beside_another_message()
+    {
+        $this->actingAs($this->operator());
+
+        $this->assertTrue($this->isShown($this->blade('<x-ig-user::system-notice sysMessage="Plan notice" :appRequired="true" />'), 'use-app'));
+    }
+
+    public function test_further_notices_stay_apart_from_the_system_message()
+    {
+        $view = $this->blade('<x-ig-user::system-notice sysMessage="Plan notice" :notices="$notices" />', [
+            'notices' => [new Notice('info', 'Page notice', testid: 'page-notice')],
+        ]);
+
+        $view->assertSeeInOrder(['data-testid="sys-message"', 'Plan notice', 'data-testid="page-notice"', 'Page notice', 'data-testid="app-login"'], false);
     }
 
     public function test_mail_notice_shows_when_mail_is_captured_off_localhost()
