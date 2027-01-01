@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Models\UserDevice;
 use InternetGuru\LaravelUser\Support\Browser;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ReadOnlyUserPolicy;
 use Tests\TestCase;
 
 class DeviceSignInsTest extends TestCase
@@ -176,7 +178,7 @@ class DeviceSignInsTest extends TestCase
         $this->on('computer', 'get', route('users.show', $this->user))
             ->assertOk()
             ->assertSee(__('ig-user::user.devices.none'))
-            ->assertDontSee("igModal.open('sign-out-others')", false);
+            ->assertDontSee("igModal.open('sign-out-devices')", false);
     }
 
     public function test_a_session_from_before_the_update_is_ended_by_signing_out_elsewhere()
@@ -216,16 +218,62 @@ class DeviceSignInsTest extends TestCase
         $this->assertSame(1, UserDevice::query()->count());
     }
 
-    public function test_nobody_else_sees_or_signs_out_the_devices()
+    public function test_a_manager_sees_the_devices_of_an_account_and_signs_it_out_everywhere()
+    {
+        $this->on('phone', 'get', '/sign-in', self::IPHONE);
+        $this->on('computer', 'get', '/sign-in');
+        $manager = User::factory()->withRole(Role::MANAGER)->create();
+
+        $this->actingAs($manager)->get(route('users.show', $this->user))
+            ->assertOk()
+            ->assertSee('Chrome on Linux')
+            ->assertSee('Chrome on iPhone')
+            ->assertDontSee(__('ig-user::user.devices.this'))
+            ->assertDontSee(__('ig-user::user.devices.sign-out-here'));
+        $this->actingAs($manager)->post(route('users.sign-out-everywhere', $this->user))->assertRedirect()->assertSessionHas('success');
+
+        $this->assertSame(0, UserDevice::query()->where('user_id', $this->user->id)->count());
+        $this->on('phone', 'get', '/private', self::IPHONE)->assertRedirect(route('login'));
+        $this->endSession('computer');
+        $this->on('computer', 'get', '/private')->assertRedirect(route('login'));
+    }
+
+    #[DataProvider('refusedRoles')]
+    public function test_nobody_signs_out_an_account_they_may_not_manage(Role $role, Role $target)
+    {
+        $actor = User::factory()->withRole($role)->create();
+        $account = User::factory()->withRole($target)->create(['remember_token' => str_repeat('a', 60)]);
+
+        $this->actingAs($actor)->get(route('users.show', $account))->assertForbidden();
+        $this->actingAs($actor)->post(route('users.sign-out-everywhere', $account))->assertForbidden();
+        $this->assertSame(str_repeat('a', 60), $account->fresh()->getRememberToken());
+    }
+
+    /** @return array<string, array{Role, Role}> */
+    public static function refusedRoles(): array
+    {
+        return [
+            'manager over an admin' => [Role::MANAGER, Role::ADMIN],
+            'supervisor over a customer' => [Role::SUPERVISOR, Role::CUSTOMER],
+            'customer over a customer' => [Role::CUSTOMER, Role::CUSTOMER],
+        ];
+    }
+
+    public function test_who_may_only_read_an_account_sees_no_devices()
     {
         $this->on('computer', 'get', '/sign-in');
+        Gate::policy(User::class, ReadOnlyUserPolicy::class);
+
+        $this->actingAs(User::factory()->withRole(Role::OPERATOR)->create())->get(route('users.show', $this->user))
+            ->assertOk()
+            ->assertDontSee('user-panel-devices', false);
+    }
+
+    public function test_an_admin_does_not_sign_themselves_out_everywhere()
+    {
         $admin = User::factory()->withRole(Role::ADMIN)->create();
 
-        $this->actingAs($admin)->get(route('users.show', $this->user))
-            ->assertOk()
-            ->assertDontSee('user-panel-devices', false)
-            ->assertDontSee('Chrome on Linux');
-        $this->actingAs($admin)->post(route('users.sign-out-others', $this->user))->assertForbidden();
+        $this->actingAs($admin)->post(route('users.sign-out-everywhere', $admin))->assertForbidden();
     }
 
     public function test_a_guest_cannot_sign_out_devices()

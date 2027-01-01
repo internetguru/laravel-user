@@ -128,11 +128,14 @@
     </div>
 </section>
 @if ($devices !== null)
-    <x-ig::modal id="sign-out-others" :title="__('ig-user::user.devices.sign-out.title')">
-        <p>@lang('ig-user::user.devices.sign-out.info')</p>
-        <x-ig::form class="editable-skip mt-3" :recaptcha="false" :action="route('users.sign-out-others', $user)">
-            <button type="submit" class="btn btn-danger" data-testid="devices-sign-out-confirm">@lang('ig-user::user.devices.sign-out')</button>
-            <button type="button" class="btn btn-link ms-2" onclick="window.igModal.close('sign-out-others')">@lang('ig-user::user.cancel')</button>
+    <x-ig::modal
+        id="sign-out-devices"
+        :title="$ownDetail ? __('ig-user::user.devices.sign-out.title') : __('ig-user::user.devices.sign-out-everywhere.title')"
+    >
+        <p>{{ $ownDetail ? __('ig-user::user.devices.sign-out.info') : __('ig-user::user.devices.sign-out-everywhere.info', ['name' => $user->name ?: $user->email]) }}</p>
+        <x-ig::form class="editable-skip mt-3" :recaptcha="false" :action="route($ownDetail ? 'users.sign-out-others' : 'users.sign-out-everywhere', $user)">
+            <button type="submit" class="btn btn-danger" data-testid="devices-sign-out-confirm">{{ $ownDetail ? __('ig-user::user.devices.sign-out') : __('ig-user::user.devices.sign-out-everywhere') }}</button>
+            <button type="button" class="btn btn-link ms-2" onclick="window.igModal.close('sign-out-devices')">@lang('ig-user::user.cancel')</button>
         </x-ig::form>
     </x-ig::modal>
 @endif

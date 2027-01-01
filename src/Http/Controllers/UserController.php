@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -54,6 +55,7 @@ class UserController extends Controller
         }
 
         $isOwn = $user->is($request->user());
+        $showsDevices = DeviceSignIns::enabled() && ($isOwn || Gate::allows('crud', $user) && Gate::allows('administrate', $user));
 
         return view('ig-common::layouts.base', [
             'view' => 'users.show',
@@ -63,8 +65,7 @@ class UserController extends Controller
                 'user' => $user,
                 'refusedField' => $refusedField,
                 'refusedValue' => is_string($refusedValue) ? $refusedValue : '',
-                // IP addresses are shown to nobody else
-                'devices' => $isOwn && DeviceSignIns::enabled() ? $signIns->of($user, $request) : null,
+                'devices' => $showsDevices ? $signIns->of($user, $request) : null,
             ],
         ]);
     }
@@ -82,6 +83,22 @@ class UserController extends Controller
         $signIns->signOutOthers($own, $guard, $request);
 
         return back()->with('success', __('ig-user::user.devices.signed-out'));
+    }
+
+    /**
+     * @return RedirectResponse
+     */
+    public function signOutEverywhere(Request $request, User $user, DeviceSignIns $signIns)
+    {
+        Gate::authorize('crud', $user);
+        Gate::authorize('administrate', $user);
+        $guard = auth()->guard();
+        abort_if(! DeviceSignIns::enabled() || ! $guard instanceof SessionGuard || $user->is($request->user()), 403);
+
+        $signIns->signOutEverywhere($user, $guard);
+        Log::info('User signed out everywhere', ['user' => $user->getKey()]);
+
+        return back()->with('success', __('ig-user::user.devices.signed-out-everywhere', ['name' => e($user->name ?: $user->email)]));
     }
 
     private function refusedField(Request $request): ?string

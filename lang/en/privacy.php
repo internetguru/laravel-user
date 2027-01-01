@@ -11,7 +11,7 @@ return [
     'received.seznam' => 'Seznam: your name or nickname and the email address of your Seznam account.',
     'tokens' => 'We also store the access and refresh tokens the provider issues, to keep you signed in.',
 
-    'devices' => 'For each device you are signed in on, we store its IP address, browser, and when it signed in and was last used, so you can check it and sign it out. We delete it when you sign out or after 400 days without use.',
+    'devices' => 'For each device you are signed in on, we store its IP address, browser, and when it signed in and was last used, so you can check it and sign it out. The managers of the site can do the same. We delete it when you sign out or after 400 days without use.',
 
     'use' => 'We use this information to authenticate you, authorize access to your account, and communicate with you about your account and the service.',
 

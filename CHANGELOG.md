@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
-- The user detail lists the devices the account is signed in on, to its owner only, with buttons to sign out of this device and everywhere except this device. Requires running the migrations.
+- The user detail lists the devices the account is signed in on, with buttons to sign out of this device and everywhere except this device. Requires running the migrations.
+- Managers see the devices of accounts they may edit and can sign such an account out everywhere.
 
 ### Changed
 

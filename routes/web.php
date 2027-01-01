@@ -52,6 +52,9 @@ Route::controller(UserController::class)
         Route::post('/{user}/sign-out-others', 'signOutOthers')
             ->name('users.sign-out-others');
 
+        Route::post('/{user}/sign-out-everywhere', 'signOutEverywhere')
+            ->name('users.sign-out-everywhere');
+
         // check on controller level: the merge ability takes two subjects, which the
         // can: middleware cannot express (it only passes the route-bound model)
         Route::get('/{user}/merge-candidates', 'mergeCandidates')

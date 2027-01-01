@@ -11,7 +11,7 @@ return [
     'received.seznam' => 'Seznam: vaše jméno nebo přezdívku a e-mailovou adresu vašeho účtu Seznam.',
     'tokens' => 'Ukládáme také přístupové a obnovovací tokeny vydané poskytovatelem, abyste zůstali přihlášeni.',
 
-    'devices' => 'U každého zařízení, na kterém jste přihlášeni, ukládáme jeho IP adresu, prohlížeč a čas přihlášení a posledního použití, abyste je mohli zkontrolovat a odhlásit. Smažeme je po odhlášení nebo po 400 dnech bez použití.',
+    'devices' => 'U každého zařízení, na kterém jste přihlášeni, ukládáme jeho IP adresu, prohlížeč a čas přihlášení a posledního použití, abyste je mohli zkontrolovat a odhlásit. Totéž mohou správci webu. Smažeme je po odhlášení nebo po 400 dnech bez použití.',
 
     'use' => 'Tyto údaje používáme k ověření vaší totožnosti, k autorizaci přístupu k vašemu účtu a ke komunikaci o vašem účtu a službě.',
 

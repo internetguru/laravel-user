@@ -107,6 +107,13 @@ class DeviceSignIns
         $this->record($user, $request);
     }
 
+    /** For another person's account: one's own session would end as well. */
+    public function signOutEverywhere(User $user, SessionGuard $guard): void
+    {
+        $guard->getProvider()->updateRememberToken($user, Str::random(60));
+        UserDevice::query()->where('user_id', $user->getKey())->delete();
+    }
+
     /** Signing out here only: the other devices stay signed in. */
     public function forget(User $user, Request $request): void
     {
