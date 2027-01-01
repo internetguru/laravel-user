@@ -34,6 +34,16 @@ class UserPolicy
     }
 
     /**
+     * Open the user detail without being able to edit it
+     *
+     * The same as crud, until an application overrides it to let more people read
+     */
+    public function view(User $user, User $targetUser): bool
+    {
+        return $this->crud($user, $targetUser);
+    }
+
+    /**
      * Only admins and managers can view other users
      */
     public function viewAny(User $user): bool

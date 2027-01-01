@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 
 - The hints above the header have shorter titles: Fast sign-in, Install app and Signed out.
+- Opening a user detail is its own `view` ability of `UserPolicy`, the same as `crud` by default, so an application can let more people open it without editing. An application whose policy does not extend the package's must add `view`.
 
 ## [12.4.0] - 2026-12-31
 

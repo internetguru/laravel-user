@@ -41,7 +41,7 @@ Route::controller(UserController::class)
             ->name('users.index');
 
         Route::get('/{user}', 'show')
-            ->middleware('can:crud,user')
+            ->middleware('can:view,user')
             ->name('users.show');
 
         Route::post('/{user}', 'update') // check on controller level based on attribute sent

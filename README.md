@@ -506,6 +506,7 @@ The history is displayed on the user detail page, visible to managers and above.
 | Gate | Description |
 |---|---|
 | `crud` | User can edit themselves; admins can edit all; managers can edit users with lower/equal roles |
+| `view` | Whoever passes `crud`; override it to let others open the user detail without editing it |
 | `viewAny` | Managers and above can view the user list |
 | `administrate` | Managers and above; needed besides `crud` to change an email |
 | `setRole` | Admins can set any role; managers can set roles up to their own level, on accounts up to their own level |
