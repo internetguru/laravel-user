@@ -13,9 +13,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
-- "Sign out" ends only the device it is used on; before, it signed the account out on every device.
+- "Sign out" ends only the device it is used on; before, it signed the account out on every device. It fires `CurrentDeviceLogout` instead of `Logout`.
 - The user detail is one card with side tabs, and "Identities" is called "Authentication". Styles come with `ig::user/user-detail`.
-- The privacy page mentions the stored devices.
+- Each browser gets an `ig_device` cookie that tells the devices apart, and the scheduler prunes devices unused for 400 days. The privacy page mentions the stored devices.
 - The hints above the header have shorter titles: Fast sign-in, Install app and Signed out.
 - Opening a user detail is its own `view` ability of `UserPolicy`, the same as `crud` by default, so an application can let more people open it without editing. An application whose policy does not extend the package's must add `view`.
 
