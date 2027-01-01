@@ -2,10 +2,13 @@
 
 return [
 
-    'identity-link' => 'Pro přihlašování jedním kliknutím <a href=":url">připojte externí účet</a>, např. Google.',
-    'use-app' => 'Pro pohodlí a bezpečnost si <a href="#" role="button" data-add-to-homescreen>nainstalujte aplikaci</a>.',
-    'use-app-required' => 'Pro využití všech funkcí si <a href="#" role="button" data-add-to-homescreen>nainstalujte aplikaci</a>.',
-    'app-login' => 'Pro více možností se <a href=":url">přihlaste</a>.',
+    'identity-link' => '<a href=":url">připojte externí účet</a>, např. Google.',
+    'identity-link.label' => 'Přihlášení jedním kliknutím',
+    'use-app' => 'pro pohodlí a bezpečnost si ji <a href="#" role="button" data-add-to-homescreen>nainstalujte</a>.',
+    'use-app.label' => 'Aplikace',
+    'use-app-required' => 'pro využití všech funkcí si ji <a href="#" role="button" data-add-to-homescreen>nainstalujte</a>.',
+    'app-login' => 'zobrazí se, když se <a href=":url">přihlásíte</a>.',
+    'app-login.label' => 'Více možností',
 
     'login.description' => 'Přihlaste se pomocí poskytovatele nebo si nechte poslat ověřovací kód e-mailem.',
     'login.title' => 'Přihlášení',

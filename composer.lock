@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2bf00fcbe8c94c8003401b5ee09396e5",
+    "content-hash": "a51f9fea237f51bd4467e73d042ee358",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1402,16 +1402,16 @@
         },
         {
             "name": "internetguru/laravel-common",
-            "version": "v15.2.0",
+            "version": "v15.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/internetguru/laravel-common.git",
-                "reference": "5623a3f64e4b5aaef35d1d2c24c0ed33dc763347"
+                "reference": "7cfc752d4976b5e54768edd76de192b08a2940b7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/internetguru/laravel-common/zipball/5623a3f64e4b5aaef35d1d2c24c0ed33dc763347",
-                "reference": "5623a3f64e4b5aaef35d1d2c24c0ed33dc763347",
+                "url": "https://api.github.com/repos/internetguru/laravel-common/zipball/7cfc752d4976b5e54768edd76de192b08a2940b7",
+                "reference": "7cfc752d4976b5e54768edd76de192b08a2940b7",
                 "shasum": ""
             },
             "require": {
@@ -1461,9 +1461,9 @@
             ],
             "support": {
                 "issues": "https://github.com/internetguru/laravel-common/issues",
-                "source": "https://github.com/internetguru/laravel-common/tree/v15.2.0"
+                "source": "https://github.com/internetguru/laravel-common/tree/v15.4.0"
             },
-            "time": "2026-12-31T10:49:18+00:00"
+            "time": "2027-01-01T00:02:36+00:00"
         },
         {
             "name": "internetguru/laravel-model-browser",
