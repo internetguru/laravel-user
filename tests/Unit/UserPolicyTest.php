@@ -17,6 +17,17 @@ class UserPolicyTest extends TestCase
         $this->policy = new UserPolicy;
     }
 
+    public function test_view_is_granted_to_who_can_edit()
+    {
+        $manager = User::factory()->create(['role' => Role::MANAGER]);
+        $operator = User::factory()->create(['role' => Role::OPERATOR]);
+        $customer = User::factory()->create(['role' => Role::CUSTOMER]);
+
+        $this->assertTrue($this->policy->view($manager, $customer));
+        $this->assertTrue($this->policy->view($customer, $customer));
+        $this->assertFalse($this->policy->view($operator, $customer));
+    }
+
     public function test_crud()
     {
         $admin = User::factory()->create(['role' => Role::ADMIN]);

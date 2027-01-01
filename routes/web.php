@@ -41,12 +41,19 @@ Route::controller(UserController::class)
             ->name('users.index');
 
         Route::get('/{user}', 'show')
-            ->middleware('can:crud,user')
+            ->middleware('can:view,user')
             ->name('users.show');
 
         Route::post('/{user}', 'update') // check on controller level based on attribute sent
             ->middleware(PauseInSafeMode::class)
             ->name('users.update');
+
+        // Not paused in safe mode: that is when somebody may need it
+        Route::post('/{user}/sign-out-others', 'signOutOthers')
+            ->name('users.sign-out-others');
+
+        Route::post('/{user}/sign-out-everywhere', 'signOutEverywhere')
+            ->name('users.sign-out-everywhere');
 
         // check on controller level: the merge ability takes two subjects, which the
         // can: middleware cannot express (it only passes the route-bound model)

@@ -3,13 +3,13 @@
 return [
 
     'identity-link' => '<a href=":url">link an external account</a>, such as Google.',
-    'identity-link.label' => 'One-click sign-in',
+    'identity-link.label' => 'Fast sign-in',
     'use-app' => '<a href="#" role="button" data-add-to-homescreen>add it to your device</a> for convenience and security.',
-    'use-app.label' => 'Install the app',
-    'use-app-required' => '<a href="#" role="button" data-add-to-homescreen>install it</a> to use all features.',
-    'use-app-required.label' => 'App required',
+    'use-app.label' => 'Install app',
+    'use-app-required' => '<a href="#" role="button" data-add-to-homescreen>add it to your device</a> to use all features.',
+    'use-app-required.label' => 'Install app',
     'app-login' => '<a href=":url">sign in</a> for more options.',
-    'app-login.label' => 'You are signed out',
+    'app-login.label' => 'Signed out',
 
     'login.description' => 'Sign in with a provider or get a verification code by email.',
     'login.title' => 'Sign in',
@@ -19,7 +19,7 @@ return [
     'pin-verify.description' => 'Enter the verification code from the email we sent you.',
     'pin-verify.title' => 'Verification code',
     'users.index.title' => 'Users and roles',
-    'users.show.description' => 'User information and linked identities.',
+    'users.show.description' => 'User information and authentication.',
     'users.show.own-title' => 'My account',
     'users.show.title' => 'User details',
     'instances.members.title' => 'Members',

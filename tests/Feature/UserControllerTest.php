@@ -14,6 +14,7 @@ use InternetGuru\LaravelUser\Enums\Provider;
 use InternetGuru\LaravelUser\Enums\Role;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\LenientRolePolicy;
+use Tests\Concerns\ReadOnlyUserPolicy;
 use Tests\TestCase;
 
 class UserControllerTest extends TestCase
@@ -79,6 +80,33 @@ class UserControllerTest extends TestCase
         $response->assertViewIs('ig-common::layouts.base');
         $response->assertViewHas('view', 'users.show');
         $response->assertViewHas('props.user', $user);
+    }
+
+    public function test_an_application_lets_others_open_a_user_detail_without_editing_it()
+    {
+        Gate::policy(User::class, ReadOnlyUserPolicy::class);
+        $operator = User::factory()->create(['role' => Role::OPERATOR]);
+        $customer = User::factory()->create(['role' => Role::CUSTOMER]);
+
+        $this->actingAs($operator)->get(route('users.show', $customer))
+            ->assertOk()
+            ->assertSeeText($customer->email)
+            ->assertDontSee('open = ! editName', false)
+            ->assertDontSee('open = ! editEmail', false);
+        $this->post(route('users.update', $customer), ['name' => 'Changed Name'])->assertForbidden();
+    }
+
+    public function test_a_manager_who_may_only_open_an_admin_gets_no_edit_buttons_or_history()
+    {
+        Gate::policy(User::class, ReadOnlyUserPolicy::class);
+        $manager = User::factory()->create(['role' => Role::MANAGER]);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+
+        $this->actingAs($manager)->get(route('users.show', $admin))
+            ->assertOk()
+            ->assertDontSee('open = ! editEmail', false)
+            ->assertDontSee('open = ! editRole', false)
+            ->assertDontSee('user-panel-history', false);
     }
 
     public function test_show_displays_last_login_with_sign_out_only_on_own_detail()

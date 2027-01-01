@@ -250,13 +250,18 @@ class LoginControllerTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_signing_out_ends_the_accounts_remembered_sign_ins_on_every_device()
+    public function test_signing_out_keeps_the_accounts_remembered_sign_ins_on_other_devices()
     {
+        config(['auth.providers.users.model' => User::class]);
         $user = User::factory()->withRole(Role::CUSTOMER)->create(['remember_token' => str_repeat('a', 60)]);
+        $guard = auth()->guard();
+        $recaller = $user->getAuthIdentifier() . '|' . $user->getRememberToken() . '|' . $guard->hashPasswordForCookie($user->getAuthPassword());
 
-        $this->actingAs($user)->get(route('logout'));
+        $response = $this->actingAs($user)->withCookie($guard->getRecallerName(), $recaller)->get(route('logout'));
 
-        $this->assertNotSame(str_repeat('a', 60), $user->fresh()->getRememberToken());
+        $this->assertGuest();
+        $this->assertTrue($response->getCookie($guard->getRecallerName(), false)->isCleared());
+        $this->assertSame(str_repeat('a', 60), $user->fresh()->getRememberToken());
     }
 
     public function test_signing_out_of_a_shared_demo_account_keeps_its_remembered_sign_ins_elsewhere()

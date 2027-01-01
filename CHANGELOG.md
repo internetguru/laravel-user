@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The user detail lists the devices the account is signed in on, with buttons to sign out of this device and everywhere except this device. Requires running the migrations.
+- Managers see the devices of accounts they may edit and can sign such an account out everywhere.
+
+### Changed
+
+- "Sign out" ends only the device it is used on; before, it signed the account out on every device. It fires `CurrentDeviceLogout` instead of `Logout`.
+- The user detail is one card with side tabs, and "Identities" is called "Authentication". Styles come with `ig::user/user-detail`.
+- Each browser gets an `ig_device` cookie that tells the devices apart, and the scheduler prunes devices unused for 400 days. The privacy page mentions the stored devices.
+- The hints above the header have shorter titles: Fast sign-in, Install app and Signed out.
+- Opening a user detail is its own `view` ability of `UserPolicy`, the same as `crud` by default, so an application can let more people open it without editing. An application whose policy does not extend the package's must add `view`.
+
 ## [12.4.0] - 2026-12-31
 
 _Stable release based on [12.4.0-rc.1]._
@@ -2348,6 +2363,7 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-user/compare/staging...dev
 [12.4.0]: https://github.com/internetguru/laravel-user/compare/v12.3.0...v12.4.0
 [12.4.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v12.3.0...staging
 [12.3.0]: https://github.com/internetguru/laravel-user/compare/v12.2.0...v12.3.0

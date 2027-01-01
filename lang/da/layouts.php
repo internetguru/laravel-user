@@ -3,13 +3,13 @@
 return [
 
     'identity-link' => '<a href=":url">tilknyt en ekstern konto</a>, fx Google.',
-    'identity-link.label' => 'Log ind med ét klik',
+    'identity-link.label' => 'Hurtigt login',
     'use-app' => '<a href="#" role="button" data-add-to-homescreen>føj den til din enhed</a> for nem og sikker brug.',
-    'use-app.label' => 'Installer appen',
-    'use-app-required' => '<a href="#" role="button" data-add-to-homescreen>installer den</a> for at bruge alle funktioner.',
-    'use-app-required.label' => 'Appen er påkrævet',
+    'use-app.label' => 'Installer app',
+    'use-app-required' => '<a href="#" role="button" data-add-to-homescreen>føj den til din enhed</a> for at bruge alle funktioner.',
+    'use-app-required.label' => 'Installer app',
     'app-login' => '<a href=":url">log ind</a> for flere muligheder.',
-    'app-login.label' => 'Du er logget ud',
+    'app-login.label' => 'Logget ud',
 
     'login.description' => 'Log ind med en udbyder eller få en bekræftelseskode på e-mail.',
     'login.title' => 'Log ind',
@@ -19,7 +19,7 @@ return [
     'pin-verify.description' => 'Indtast bekræftelseskoden fra den e-mail, vi har sendt dig.',
     'pin-verify.title' => 'Bekræftelseskode',
     'users.index.title' => 'Brugere og roller',
-    'users.show.description' => 'Brugeroplysninger og tilknyttede identiteter.',
+    'users.show.description' => 'Brugeroplysninger og login.',
     'users.show.own-title' => 'Min konto',
     'users.show.title' => 'Brugerdetaljer',
     'instances.members.title' => 'Medlemmer',

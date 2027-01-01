@@ -7,6 +7,7 @@ return [
     'no-additional-permissions' => 'Ingen yderligere rettigheder.',
 
     'UserPolicy@crud' => 'Administrere egen profil',
+    'UserPolicy@view' => 'Åbne egen profil',
     'UserPolicy@viewAny' => 'Se andre brugere',
     'UserPolicy@viewRoleList' => 'Se roller og rettigheder',
     'UserPolicy@administrate' => 'Administrere andre brugere',

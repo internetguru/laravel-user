@@ -17,7 +17,7 @@
     if ($user && $canLinkIdentity && $user->socialites()->count() === 0) {
         $notices[] = new Notice(
             Notice::HINT,
-            __('ig-user::layouts.identity-link', ['url' => route('users.show', $user)]),
+            __('ig-user::layouts.identity-link', ['url' => route('users.show', $user) . '#authentication']),
             __('ig-user::layouts.identity-link.label'),
             testid: 'identity-link',
         );

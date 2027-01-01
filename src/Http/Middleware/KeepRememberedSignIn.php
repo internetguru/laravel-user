@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use InternetGuru\LaravelUser\Auth\LegacyUserId;
+use InternetGuru\LaravelUser\Support\DeviceSignIns;
 use Symfony\Component\HttpFoundation\Response;
 
 class KeepRememberedSignIn
@@ -26,7 +27,7 @@ class KeepRememberedSignIn
             $this->replaceLegacySessionId($guard, $user);
 
             if ($guard->viaRemember() || $this->cookieNamesLegacyId($guard, $request, $user)) {
-                $this->renew($guard, $user);
+                DeviceSignIns::remember($guard, $user);
             }
 
             return $next($request);
@@ -75,12 +76,6 @@ class KeepRememberedSignIn
         $owner = $guard->getProvider()->retrieveByToken($recaller->id(), $recaller->token());
 
         return $owner instanceof Model && $user instanceof Model && $owner->is($user);
-    }
-
-    private function renew(SessionGuard $guard, Authenticatable $user): void
-    {
-        $value = $user->getAuthIdentifier() . '|' . $user->getRememberToken() . '|' . $guard->hashPasswordForCookie($user->getAuthPassword());
-        Cookie::queue(Cookie::forever($guard->getRecallerName(), $value));
     }
 
     private function noticeEndedSignIn(SessionGuard $guard, Request $request, Closure $next): Response

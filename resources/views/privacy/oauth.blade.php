@@ -13,6 +13,10 @@
         <p>@lang('ig-user::privacy.tokens')</p>
     @endif
 
+    @if (InternetGuru\LaravelUser\Support\DeviceSignIns::enabled())
+        <p>@lang('ig-user::privacy.devices')</p>
+    @endif
+
     <p>@lang('ig-user::privacy.use')</p>
 
     <h3>@lang('ig-user::privacy.deletion.title')</h3>
