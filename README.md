@@ -404,12 +404,14 @@ Dropdown menu for authenticated users showing name, role icon, link to user deta
 
 ### `<x-ig-user::system-notice>`
 
-The full-width notices above the page header: laravel-common's `<x-ig::mode-info />`, then the application's system message when it passes one, otherwise the hints to link an identity or install the app.
+The messages above the page header in laravel-common's `<x-ig::notice-bar />`: the active modes, the application's system message, and the hints to link an identity, install the app or sign in. All that apply are shown, sorted by severity; the most severe is open and the others are chips. The hints show only when there is no other message, except that a required app is always asked for.
 
 | Prop | Default | Description |
 |---|---|---|
 | `sysMessage` | `null` | HTML of the application's system message |
 | `sysMessageType` | `'info'` | Look of the system message: `info`, `success`, `warning` or `danger`; any other value is shown as `info` |
+| `sysMessageLabel` | `null` | Short name of the system message; without one its chip is named by its type |
+| `notices` | `[]` | Further messages, such as one of the page, each as laravel-common's `Notice` |
 | `appRequired` | `false` | The install hint says the app is mandatory |
 
 ### `<x-ig-user::pin-input>`
