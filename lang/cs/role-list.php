@@ -7,6 +7,7 @@ return [
     'no-additional-permissions' => 'Žádná další oprávnění.',
 
     'UserPolicy@crud' => 'Spravovat svůj profil',
+    'UserPolicy@view' => 'Otevřít svůj profil',
     'UserPolicy@viewAny' => 'Zobrazit ostatní uživatele',
     'UserPolicy@viewRoleList' => 'Zobrazit role a oprávnění',
     'UserPolicy@administrate' => 'Spravovat ostatní uživatele',

@@ -7,6 +7,7 @@ return [
     'no-additional-permissions' => 'No additional permissions.',
 
     'UserPolicy@crud' => 'Manage own profile',
+    'UserPolicy@view' => 'Open own profile',
     'UserPolicy@viewAny' => 'View other users',
     'UserPolicy@viewRoleList' => 'View roles and permissions',
     'UserPolicy@administrate' => 'Manage other users',

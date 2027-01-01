@@ -76,7 +76,7 @@ class LegacyIdSignInTest extends TestCase
 
     public function test_a_remember_cookie_of_another_user_is_not_renewed()
     {
-        $response = $this->withSession([$this->sessionKey() => $this->alice['ulid']])
+        $response = $this->withSession([$this->sessionKey() => $this->alice['ulid'], 'ig-user.sign-in-key' => hash('sha256', str_repeat('a', 60))])
             ->withCookie($this->recallerName(), $this->recaller($this->bob['id']))
             ->get('/page');
 

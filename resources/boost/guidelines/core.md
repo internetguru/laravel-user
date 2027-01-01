@@ -9,7 +9,7 @@ Accounts, sign-in (Google, Seznam, emailed PIN, demo), roles, locale and the use
 - Roles are the five-level `InternetGuru\LaravelUser\Enums\Role`: `CUSTOMER` 10, `OPERATOR` 20, `SUPERVISOR` 30, `MANAGER` 40, `ADMIN` 50. An application may swap the enum through `User::roles()`, so reach cases with `User::roles()::MANAGER` rather than hard-coding the package enum.
 - Check roles with the magic methods `$user->isManager()` (exactly) and `$user->isManagerPlus()` (that level or higher). Compare levels, never role names. `User::publicRolesArray()` leaves out `ADMIN`, and `User::roleOptions()` feeds a select.
 - `Role` implements laravel-common's `HasLabel`: show a role with `$role->toLabelHtml()`. In a user list use `formatUserRoleLabel`; `formatUserRole` stays plain text for sorting and export. Don't add an application-side role formatter.
-- Authorization goes through policies. `UserPolicy` provides `crud`, `viewAny`, `administrate`, `setRole`, `merge` and `viewRoleList`; publish it (`--tag=ig-user:policies`) only to change it.
+- Authorization goes through policies. `UserPolicy` provides `crud`, `view` (open the user detail read-only; same as `crud` unless overridden), `viewAny`, `administrate`, `setRole`, `merge` and `viewRoleList`; publish it (`--tag=ig-user:policies`) only to change it.
 - Validate a person's name with `new InternetGuru\LaravelUser\Rules\PersonName` (starts with a letter or digit, at least 2 letters or digits, only letters, digits, spaces and `. ' -`). When a user is created without a name, use `User::nameFromEmail($email)` rather than leaving it empty.
 - `/roles` (route name `role-list`) documents every policy ability per role automatically. Name a new ability with the flat translation key `'{Policy}@{ability}'` in `lang/<locale>/role-list.php`, e.g. `'MachinePolicy@manage' => 'Manage machines'`.
 
@@ -35,10 +35,11 @@ Opt-in (`AUTH_INSTANCES_ENABLED=true`, off by default): a user holds a role in o
 
 ## Sign-in and locale
 
-- Routes: `login`, `logout`, `pin-login.*`, `socialite.action` / `socialite.callback`, `users.index`, `users.show`, `users.update`, `role-list`.
+- Routes: `login`, `logout`, `pin-login.*`, `socialite.action` / `socialite.callback`, `users.index`, `users.show`, `users.update`, `users.sign-out-others`, `users.sign-out-everywhere`, `role-list`.
 - `AUTH_LOGIN_ENABLED=false` turns every way in into a 404 while keeping the routes registered. `AUTH_DEMO=true` lists users for one-click sign-in. `AUTH_MERGE_ENABLED=true` allows merging accounts.
 - An *automatic account* (`created_by === id`, `logged_at` null) was created by the system and never signed in to; demo lists and `User::summary()` leave it out.
 - In laravel-common's safe mode no account is opened (`User::newAccountRefusal()` tells why) and account edits, invitations, role requests and provider links are paused. Add the `PauseInSafeMode` middleware to the application's own routes that change accounts.
+- `logout` ends only the current device. To end an account's other devices, use `InternetGuru\LaravelUser\Support\DeviceSignIns::signOutOthers()` (the button on the user detail), and another person's all with `signOutEverywhere()`; `auth()->logout()` ends one's own everywhere.
 - The `SetAppLocale` middleware extends laravel-common's and picks the locale from `?lang=`, the user's `lang` column, the session, `Accept-Language`, then `app.locale`. `LANG_DOMAINS` maps languages to domains. Don't set the locale by hand in controllers.
 - The package requires `session.expire_on_close = true` and `session.lifetime = 120`, and throws in debug mode otherwise.
 

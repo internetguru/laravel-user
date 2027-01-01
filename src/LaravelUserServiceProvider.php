@@ -5,12 +5,15 @@ namespace InternetGuru\LaravelUser;
 use Exception;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -19,8 +22,10 @@ use Illuminate\Support\ServiceProvider;
 use InternetGuru\LaravelCommon\Support\PrivacyPolicy;
 use InternetGuru\LaravelCommon\Support\Throttle;
 use InternetGuru\LaravelUser\Auth\LegacyIdUserProvider;
+use InternetGuru\LaravelUser\Http\Middleware\EndRevokedSignIn;
 use InternetGuru\LaravelUser\Http\Middleware\KeepRememberedSignIn;
 use InternetGuru\LaravelUser\Models\User;
+use InternetGuru\LaravelUser\Models\UserDevice;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
 use InternetGuru\LaravelUser\Models\UserInstanceRequest;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
@@ -28,6 +33,7 @@ use InternetGuru\LaravelUser\Policies\UserInstancePolicy;
 use InternetGuru\LaravelUser\Policies\UserPolicy;
 use InternetGuru\LaravelUser\SocialiteProviders\SeznamProvider;
 use InternetGuru\LaravelUser\Support\Application;
+use InternetGuru\LaravelUser\Support\DeviceSignIns;
 use InternetGuru\LaravelUser\Support\InstanceContext;
 use InternetGuru\LaravelUser\Support\Instances;
 use InvalidArgumentException;
@@ -84,7 +90,7 @@ class LaravelUserServiceProvider extends ServiceProvider
         // Invitations to the whole application, and their links, are always there
         Route::middleware('web')->group(__DIR__ . '/../routes/application.php');
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
-            $schedule->command('model:prune', ['--model' => [UserInstanceInvitation::class, UserInstanceRequest::class]])->daily();
+            $schedule->command('model:prune', ['--model' => [UserDevice::class, UserInstanceInvitation::class, UserInstanceRequest::class]])->daily();
         });
 
         if (array_key_exists(Application::TYPE, Instances::models())) {
@@ -187,7 +193,12 @@ class LaravelUserServiceProvider extends ServiceProvider
     {
         // Through the kernel: it overwrites the router's groups whenever it is resolved after boot, as in tests.
         $this->callAfterResolving(HttpKernelContract::class, function (HttpKernel $kernel) {
+            $kernel->appendMiddlewareToGroup('web', EndRevokedSignIn::class);
             $kernel->appendMiddlewareToGroup('web', KeepRememberedSignIn::class);
+            // Otherwise a route's auth check would let an ended session through
+            $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, EndRevokedSignIn::class);
         });
+
+        Event::listen(Login::class, fn (Login $event) => $this->app->make(DeviceSignIns::class)->signedIn($event));
     }
 }
