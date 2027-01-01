@@ -4,10 +4,12 @@ namespace InternetGuru\LaravelUser\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
+use InternetGuru\LaravelUser\Support\DeviceSignIns;
 
 class LoginController extends Controller
 {
@@ -44,12 +46,17 @@ class LoginController extends Controller
     /**
      * @return RedirectResponse
      */
-    public function logout(Request $request)
+    public function logout(Request $request, DeviceSignIns $signIns)
     {
         $guard = auth()->guard();
+        /** @var Authenticatable|null $user */
+        $user = $guard->user();
 
-        // A demo account is shared, so signing out here must not end its remembered sign-ins elsewhere
-        if (config('app.demo') && $guard instanceof SessionGuard) {
+        if ($user instanceof User && DeviceSignIns::enabled()) {
+            $signIns->forget($user, $request);
+        }
+
+        if ($guard instanceof SessionGuard) {
             $guard->logoutCurrentDevice();
         } else {
             auth()->logout();

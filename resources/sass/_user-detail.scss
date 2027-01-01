@@ -1,8 +1,135 @@
-// The cards of the user pages follow each other closely, as parts of one page
+// One card with a tab for each part of the page, wide enough for the tabs and a form beside them
+.card-user-detail {
+    max-width: 60em;
+}
+
+.user-tabs {
+    display: grid;
+    // Lets a panel slide between nothing and its content height
+    interpolate-size: allow-keywords;
+}
+
+// A heading only for the outline of the page; the button gives it its look
+.user-tab-heading {
+    margin: 0;
+    font-size: 1em;
+    line-height: inherit;
+}
+
+.user-tab {
+    display: flex;
+    align-items: center;
+    gap: $spacer * 0.25;
+    width: 100%;
+    padding: $spacer * 0.5 $spacer * 0.75;
+    background: none;
+    border: 0;
+    border-radius: $border-radius;
+    text-align: left;
+    font-weight: 600;
+    color: inherit;
+
+    &:hover {
+        background-color: rgba($primary, 0.06);
+    }
+
+    &-selected {
+        background-color: rgba($primary, 0.1);
+        color: $primary;
+    }
+}
+
+// A plus turning into a cross on the open tab
+.user-tab-mark {
+    transition: transform .2s ease;
+}
+
+.user-tab-selected .user-tab-mark {
+    transform: rotate(45deg);
+}
+
+.user-panel {
+    height: auto;
+    min-width: 0;
+    padding: $spacer * 0.5 0 $spacer;
+    // Clipped while it slides, with room left for the focus ring of a field at its edge
+    overflow: clip;
+    overflow-clip-margin: $input-btn-focus-width;
+    transition:
+        height .25s ease,
+        padding .25s ease,
+        opacity .25s ease,
+        visibility .25s;
+}
+
+// Hidden rather than only folded, so it is out of the tab order too
+.user-panel-hidden {
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+    visibility: hidden;
+}
+
+@include media-2 {
+    .user-tabs {
+        grid-template-columns: minmax(11em, 1fr) 3fr;
+        // A row for each tab and a last one for what the open panel is taller by
+        grid-template-rows: repeat(var(--user-tabs, 3), auto) 1fr;
+        column-gap: $spacer;
+    }
+
+    .user-tab-heading {
+        grid-column: 1;
+    }
+
+    // Side by side one tab is always open, so its cross closes nothing
+    .user-tab-selected .user-tab-mark {
+        color: $gray-500;
+    }
+
+    .user-panel {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        padding: 0 0 0 $spacer;
+        overflow: visible;
+        transition: none;
+    }
+
+    .user-panel-hidden {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .user-tab-mark,
+    .user-panel {
+        transition: none;
+    }
+}
+
+.user-device-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.user-devices-others {
+    margin-top: $spacer * 2.5;
+}
+
+.user-device {
+    display: flex;
+    gap: $spacer * 0.75;
+    margin-bottom: $spacer;
+}
+
+.user-device-icon {
+    flex: 0 0 auto;
+    margin-top: 0.25em;
+}
+
 .section-user-detail,
-.section-instance-roles,
-.user-merges,
-.user-history {
+.section-instance-roles {
     padding-block: $spacer * 0.5;
 
     dd {
@@ -19,7 +146,7 @@
     .socialite {
         padding-top: 0;
     }
-    dl + h2 {
+    dl + h3 {
         margin-top: $spacer * 1.5;
     }
     // Ways to connect are a choice in a card, not the big buttons of the sign-in page
@@ -38,13 +165,6 @@
     .socialite {
         @include link-color($red);
     }
-    .btn-link {
-        padding: 0;
-        vertical-align: 0;
-        font-weight: normal;
-    }
-}
-.user-merges {
     .btn-link {
         padding: 0;
         vertical-align: 0;

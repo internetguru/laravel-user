@@ -19,7 +19,7 @@ return [
     'pin-verify.description' => 'Zadejte ověřovací kód z e-mailu, který jsme vám poslali.',
     'pin-verify.title' => 'Ověřovací kód',
     'users.index.title' => 'Uživatelé a role',
-    'users.show.description' => 'Informace o uživateli a připojené identity.',
+    'users.show.description' => 'Informace o uživateli a přihlašování.',
     'users.show.own-title' => 'Můj účet',
     'users.show.title' => 'Detail uživatele',
     'instances.members.title' => 'Členové',

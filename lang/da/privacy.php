@@ -11,6 +11,8 @@ return [
     'received.seznam' => 'Seznam: dit navn eller kaldenavn og e-mailadressen på din Seznam-konto.',
     'tokens' => 'Vi gemmer også de adgangs- og fornyelsestokens, udbyderen udsteder, så du forbliver logget ind.',
 
+    'devices' => 'For hver enhed, du er logget ind på, gemmer vi dens IP-adresse, browser, og hvornår den loggede ind og sidst blev brugt, så du kan kontrollere den og logge den ud. Vi sletter det, når du logger ud, eller efter 400 dage uden brug.',
+
     'use' => 'Vi bruger disse oplysninger til at bekræfte din identitet, give adgang til din konto og kommunikere med dig om din konto og tjenesten.',
 
     'deletion.title' => 'Tilbagekaldelse af adgang og sletning af dine data',

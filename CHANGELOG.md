@@ -6,8 +6,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The user detail lists the devices the account is signed in on, to its owner only, with buttons to sign out of this device and everywhere except this device. Requires running the migrations.
+
 ### Changed
 
+- "Sign out" ends only the device it is used on; before, it signed the account out on every device.
+- The user detail is one card with side tabs, and "Identities" is called "Authentication". Styles come with `ig::user/user-detail`.
+- The privacy page mentions the stored devices.
 - The hints above the header have shorter titles: Fast sign-in, Install app and Signed out.
 - Opening a user detail is its own `view` ability of `UserPolicy`, the same as `crud` by default, so an application can let more people open it without editing. An application whose policy does not extend the package's must add `view`.
 

@@ -19,7 +19,7 @@ return [
     'pin-verify.description' => 'Enter the verification code from the email we sent you.',
     'pin-verify.title' => 'Verification code',
     'users.index.title' => 'Users and roles',
-    'users.show.description' => 'User information and linked identities.',
+    'users.show.description' => 'User information and authentication.',
     'users.show.own-title' => 'My account',
     'users.show.title' => 'User details',
     'instances.members.title' => 'Members',

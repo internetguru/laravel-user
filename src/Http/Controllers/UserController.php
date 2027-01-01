@@ -3,6 +3,8 @@
 namespace InternetGuru\LaravelUser\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use InternetGuru\LaravelCommon\Rules\Phone;
 use InternetGuru\LaravelCommon\Rules\Uuid32;
 use InternetGuru\LaravelUser\Enums\Role;
 use InternetGuru\LaravelUser\Rules\PersonName;
+use InternetGuru\LaravelUser\Support\DeviceSignIns;
 use InternetGuru\LaravelUser\Support\PermissionSummary;
 
 class UserController extends Controller
@@ -41,7 +44,7 @@ class UserController extends Controller
     /**
      * @return View
      */
-    public function show(Request $request, User $user)
+    public function show(Request $request, User $user, DeviceSignIns $signIns)
     {
         $refusedField = $this->refusedField($request);
         $refusedValue = $refusedField ? $request->old($refusedField) : null;
@@ -50,16 +53,35 @@ class UserController extends Controller
             $request->session()->forget('errors');
         }
 
+        $isOwn = $user->is($request->user());
+
         return view('ig-common::layouts.base', [
             'view' => 'users.show',
             'prefix' => 'ig-user::',
-            'title' => $user->is($request->user()) ? __('ig-user::layouts.users.show.own-title') : ($user->name ?: $user->email),
+            'title' => $isOwn ? __('ig-user::layouts.users.show.own-title') : ($user->name ?: $user->email),
             'props' => [
                 'user' => $user,
                 'refusedField' => $refusedField,
                 'refusedValue' => is_string($refusedValue) ? $refusedValue : '',
+                // IP addresses are shown to nobody else
+                'devices' => $isOwn && DeviceSignIns::enabled() ? $signIns->of($user, $request) : null,
             ],
         ]);
+    }
+
+    /**
+     * @return RedirectResponse
+     */
+    public function signOutOthers(Request $request, User $user, DeviceSignIns $signIns)
+    {
+        $guard = auth()->guard();
+        /** @var Authenticatable|null $own */
+        $own = $guard->user();
+        abort_unless(DeviceSignIns::enabled() && $guard instanceof SessionGuard && $own instanceof User && $own->is($user), 403);
+
+        $signIns->signOutOthers($own, $guard, $request);
+
+        return back()->with('success', __('ig-user::user.devices.signed-out'));
     }
 
     private function refusedField(Request $request): ?string

@@ -19,7 +19,7 @@ return [
     'pin-verify.description' => 'Indtast bekræftelseskoden fra den e-mail, vi har sendt dig.',
     'pin-verify.title' => 'Bekræftelseskode',
     'users.index.title' => 'Brugere og roller',
-    'users.show.description' => 'Brugeroplysninger og tilknyttede identiteter.',
+    'users.show.description' => 'Brugeroplysninger og login.',
     'users.show.own-title' => 'Min konto',
     'users.show.title' => 'Brugerdetaljer',
     'instances.members.title' => 'Medlemmer',
