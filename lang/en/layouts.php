@@ -4,11 +4,12 @@ return [
 
     'identity-link' => '<a href=":url">link an external account</a>, such as Google.',
     'identity-link.label' => 'One-click sign-in',
-    'use-app' => 'for convenience and security, <a href="#" role="button" data-add-to-homescreen>install it</a>.',
-    'use-app.label' => 'App',
-    'use-app-required' => 'to use all features, <a href="#" role="button" data-add-to-homescreen>install it</a>.',
-    'app-login' => '<a href=":url">sign in</a> to see them.',
-    'app-login.label' => 'More options',
+    'use-app' => '<a href="#" role="button" data-add-to-homescreen>add it to your device</a> for convenience and security.',
+    'use-app.label' => 'Install the app',
+    'use-app-required' => '<a href="#" role="button" data-add-to-homescreen>install it</a> to use all features.',
+    'use-app-required.label' => 'App required',
+    'app-login' => '<a href=":url">sign in</a> for more options.',
+    'app-login.label' => 'You are signed out',
 
     'login.description' => 'Sign in with a provider or get a verification code by email.',
     'login.title' => 'Sign in',

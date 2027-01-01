@@ -115,6 +115,21 @@ class InstanceMembersTest extends InstanceTestCase
             ->assertDontSee(' disabled', false);
     }
 
+    public function test_blocked_emails_are_told_about_after_a_request_and_an_invitation()
+    {
+        config(['ig-common.email_rule_in_tests' => true, 'app.env' => 'production', 'mail.default' => 'log']);
+        $team = $this->team();
+
+        $this->actingAs($this->customer())->post(Instances::route('requests.store', $team))
+            ->assertSessionHas('warning', __('ig-user::instances.request.blocked'))
+            ->assertSessionMissing('success');
+
+        $this->actingAs(User::factory()->withRole(Role::ADMIN)->create())
+            ->post(Instances::route('invitations.store', $team), ['email' => 'new@example.com', 'role' => Role::OPERATOR->value])
+            ->assertSessionHas('warning', __('ig-user::instances.invitations.blocked', ['email' => 'new@example.com']))
+            ->assertSessionMissing('success');
+    }
+
     public function test_a_request_to_an_instance_without_a_manager_reaches_the_administrators()
     {
         $team = $this->team();

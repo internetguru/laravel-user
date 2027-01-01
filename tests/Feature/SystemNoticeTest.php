@@ -184,6 +184,7 @@ class SystemNoticeTest extends TestCase
     {
         config([
             'app.env' => 'production',
+            'app.demo' => true,
             'app.url' => 'https://example.com',
             'mail.default' => 'smtp',
             'mail.mailers.smtp.host' => 'mailpit',

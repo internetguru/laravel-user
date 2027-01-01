@@ -326,9 +326,9 @@ Users can update their own `name`, `email`, `phone`, and `role` via POST to `/us
 
 The `InternetGuru\LaravelUser\Rules\PersonName` rule validates a name: it starts with a letter or digit, holds at least two letters or digits, and uses only letters, digits, spaces and `. ' -`. The user detail form applies it.
 
-When a provider shares no usable name, and on PIN registration, the name is made of the e-mail by `User::nameFromEmail()`: the local part without a `+tag`, separators turned into spaces, trailing digits dropped, title case, and a period kept after a one- or two-letter word. A result with fewer than two letters or digits gets the domain without its top-level domain appended.
+When a provider shares no usable name, and on PIN registration, the name is made of the email by `User::nameFromEmail()`: the local part without a `+tag`, separators turned into spaces, trailing digits dropped, title case, and a period kept after a one- or two-letter word. A result with fewer than two letters or digits gets the domain without its top-level domain appended.
 
-| E-mail | Name |
+| Email | Name |
 | --- | --- |
 | `jan.novak85@seznam.cz` | Jan Novak |
 | `j.k.rowling@x.com` | J. K. Rowling |
@@ -343,7 +343,7 @@ Merging joins several accounts of the same person into one group, so any of them
 AUTH_MERGE_ENABLED=true
 ```
 
-A candidate list of at most `User::MERGE_CANDIDATES_SHOWN` accounts is listed straight away, each row with an **Add** button and no search box at all. A longer one is searched by typing: the search matches name and e-mail, accents ignored on both sides (it uses `whereLikeUnaccented` from laravel-model-browser), nothing is listed until something is typed, and a query still matching more accounts than the list holds asks for a narrower one instead of paginating. The candidate list never loads the whole table: while an installation holds at most `AUTH_MERGE_INLINE_LIMIT` candidates they travel with the page and are filtered in the browser, and above that every keystroke searches `users.merge-candidates` instead. An account already in the group keeps its row, greyed out and with its button disabled, so adding one does not pull the rows below it up. The `merge` ability authorizes the picked account again on the way in.
+A candidate list of at most `User::MERGE_CANDIDATES_SHOWN` accounts is listed straight away, each row with an **Add** button and no search box at all. A longer one is searched by typing: the search matches name and email, accents ignored on both sides (it uses `whereLikeUnaccented` from laravel-model-browser), nothing is listed until something is typed, and a query still matching more accounts than the list holds asks for a narrower one instead of paginating. The candidate list never loads the whole table: while an installation holds at most `AUTH_MERGE_INLINE_LIMIT` candidates they travel with the page and are filtered in the browser, and above that every keystroke searches `users.merge-candidates` instead. An account already in the group keeps its row, greyed out and with its button disabled, so adding one does not pull the rows below it up. The `merge` ability authorizes the picked account again on the way in.
 
 ### Temporary Emails
 
@@ -507,7 +507,7 @@ The history is displayed on the user detail page, visible to managers and above.
 |---|---|
 | `crud` | User can edit themselves; admins can edit all; managers can edit users with lower/equal roles |
 | `viewAny` | Managers and above can view the user list |
-| `administrate` | Managers and above; needed besides `crud` to change an e-mail |
+| `administrate` | Managers and above; needed besides `crud` to change an email |
 | `setRole` | Admins can set any role; managers can set roles up to their own level, on accounts up to their own level |
 | `merge` | Managers and above, both subjects editable; requires `AUTH_MERGE_ENABLED=true` |
 | `viewRoleList` | Everyone signed in; override to restrict the roles and permissions page |
@@ -595,7 +595,7 @@ Import the stylesheet in your `app.scss` next to the other package partials, wit
 
 A manager invites someone to a role in the whole application, and with `AUTH_ROLE_REQUESTS_ENABLED=true` a signed-in user
 asks for one, which a manager approves with a role or declines. It needs no [instances](#instance-roles): the same
-invitation link, e-mails, limits and pruning serve both, and the rows are stored with the reserved target `app`, `0`
+invitation link, emails, limits and pruning serve both, and the rows are stored with the reserved target `app`, `0`
 (the alias `app` cannot be an instance model; the application fails to boot with one).
 
 - **Who.** Whoever may list the users (`UserPolicy::viewAny`, `MANAGER` and above) revokes any waiting invitation, and
@@ -717,7 +717,7 @@ $user->instanceIds(Restaurant::class);             // subquery of instance keys,
 
 An instance model with `HasInstanceMembers` has `instanceMemberships()`, `instanceInvitations()` and
 `instanceRequests()`, and three methods to override: `instanceName()` (its `name` by default), `instanceUrl()` (where a
-person lands after joining, `/` by default) and `instanceMembersUrl()` (the members screen the e-mails link to).
+person lands after joining, `/` by default) and `instanceMembersUrl()` (the members screen the emails link to).
 
 A role is looked up once per request and remembered in `InstanceContext`, which is bound as scoped, so nothing reaches
 the next request under Octane. The same object holds the instance a request works in, for an application that sets it
@@ -768,8 +768,8 @@ rows deleted by a query.
 ### Requests to Join
 
 A signed-in user asks to join through `<x-ig-user::instance-request>`, and a `MANAGER` of the instance confirms the
-request on the members screen and picks the role. The managers are e-mailed about a new request and the user about
-its approval; neither e-mail shows the other side's IP address or time zone. A request to an instance that has no
+request on the members screen and picks the role. The managers are emailed about a new request and the user about
+its approval; neither email shows the other side's IP address or time zone. A request to an instance that has no
 manager goes to the administrators of the application instead, and the user is told so.
 
 - One request per user and instance waits at a time, and at most `instance_request_max_waiting` per user over all
@@ -792,12 +792,12 @@ In the second form the application's controller resolves the instance and calls 
 
 ### Invitations
 
-An invitation is a one-time link bound to an instance and a role, e-mailed to any address. Whoever opens it signs in
-or registers by any method and becomes a member; the managers are e-mailed when that happens.
+An invitation is a one-time link bound to an instance and a role, emailed to any address. Whoever opens it signs in
+or registers by any method and becomes a member; the managers are emailed when that happens.
 
 - The link holds 48 random characters as `?token=`, which laravel-common masks in logs. The database stores only
   their SHA-256, so the link is shown once, right after it is made. On its way there it is flashed to the manager's
-  session encrypted, for that one page, and the queued e-mail is encrypted too.
+  session encrypted, for that one page, and the queued email is encrypted too.
 - Opening the link only previews the invitation. The first request moves the secret into the visitor's session,
   encrypted, and redirects to the same address without it; a value of another length is dropped. The page a browser
   renders therefore has no secret in its address, for analytics or as a referrer, the session never records the
@@ -810,10 +810,10 @@ or registers by any method and becomes a member; the managers are e-mailed when 
   be revoked on the members screen.
 - One address gets at most `instance_invitation_recipient_limit` invitations a day, from all instances together, and
   one instance sends at most `instance_invitation_instance_limit` a day.
-- The e-mail names the inviter and shows neither their IP address nor their time zone. laravel-common 9.6 or newer is
+- The email names the inviter and shows neither their IP address nor their time zone. laravel-common 9.6 or newer is
   required, which no longer stores the bodies of sent mail.
 - In demo mode (`app.demo`), where anyone signs in as anyone, an invitation can be accepted only by the account of the
-  address it was sent to, and it is e-mailed only when that address has an account.
+  address it was sent to, and it is emailed only when that address has an account.
 
 Settled invitations (accepted, revoked or expired) and requests (declined or expired) are deleted
 `instance_prune_days` after they were settled, by a `model:prune` the package schedules daily while the feature is on.
@@ -956,8 +956,8 @@ In demo mode (`app.demo`), register both with `demo: true` from a file that turn
 
 | Tests | What is tested |
 | --- | --- |
-| `register()` | The login form (the PIN form, or the demo user list with `demo: true`); guests and `/register` redirected to the login; a signed-in user sent away from it; an unknown address refused unless it registers; the PIN e-mail; the user list for a manager but not a customer; the user detail. |
-| `registerBrowser()` | Signing in and registering by typing the e-mailed PIN, which submits itself, and a wrong PIN (or signing in from the demo list with `demo: true`); renaming a user on the detail page. |
+| `register()` | The login form (the PIN form, or the demo user list with `demo: true`); guests and `/register` redirected to the login; a signed-in user sent away from it; an unknown address refused unless it registers; the PIN email; the user list for a manager but not a customer; the user detail. |
+| `registerBrowser()` | Signing in and registering by typing the emailed PIN, which submits itself, and a wrong PIN (or signing in from the demo list with `demo: true`); renaming a user on the detail page. |
 | `register()`, invitations | A manager inviting someone to a role in the application, and the invited person getting it through the link; skipped where no manager may invite. |
 | `registerInstances()` | With [instance roles](#instance-roles) on, and given a closure that creates an instance (`UserTests::registerInstances(fn () => Restaurant::factory()->create())`): a role in an instance kept apart from the role in the application; the members screen for a manager of the instance only; the last manager staying; asking to join and a manager confirming; an invited person joining once, through a link that hides its secret. |
 

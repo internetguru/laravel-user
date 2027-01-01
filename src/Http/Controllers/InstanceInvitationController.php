@@ -10,6 +10,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use InternetGuru\LaravelCommon\Support\EmailRule;
 use InternetGuru\LaravelUser\Exceptions\InstanceMembershipException;
 use InternetGuru\LaravelUser\Models\UserInstanceInvitation;
 use InternetGuru\LaravelUser\Models\UserInstanceRole;
@@ -48,12 +49,14 @@ class InstanceInvitationController extends Controller
             return back()->withInput()->withErrors(e($e->getMessage()));
         }
 
-        $message = $memberships->mailsInvitationTo($invitation->email)
-            ? __('ig-user::instances.invitations.sent', ['email' => e($invitation->email)])
-            : __('ig-user::instances.invitations.made', ['email' => e($invitation->email)]);
+        [$type, $message] = match (true) {
+            ! $memberships->mailsInvitationTo($invitation->email) => ['success', __('ig-user::instances.invitations.made', ['email' => e($invitation->email)])],
+            EmailRule::isBroken() => ['warning', __('ig-user::instances.invitations.blocked', ['email' => e($invitation->email)])],
+            default => ['success', __('ig-user::instances.invitations.sent', ['email' => e($invitation->email)])],
+        };
 
         return back()
-            ->with('success', $message)
+            ->with($type, $message)
             ->with(self::LINK_FLASH_KEY, [
                 'instance_type' => Instances::alias($instance),
                 'instance_id' => $instance->getKey(),
