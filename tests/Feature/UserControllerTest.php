@@ -96,6 +96,19 @@ class UserControllerTest extends TestCase
         $this->post(route('users.update', $customer), ['name' => 'Changed Name'])->assertForbidden();
     }
 
+    public function test_a_manager_who_may_only_open_an_admin_gets_no_edit_buttons_or_history()
+    {
+        Gate::policy(User::class, ReadOnlyUserPolicy::class);
+        $manager = User::factory()->create(['role' => Role::MANAGER]);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+
+        $this->actingAs($manager)->get(route('users.show', $admin))
+            ->assertOk()
+            ->assertDontSee('open = ! editEmail', false)
+            ->assertDontSee('open = ! editRole', false)
+            ->assertDontSee('user-panel-history', false);
+    }
+
     public function test_show_displays_last_login_with_sign_out_only_on_own_detail()
     {
         $user = User::factory()->create(['role' => Role::ADMIN, 'logged_at' => '2026-01-15 10:30:00']);

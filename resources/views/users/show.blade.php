@@ -27,6 +27,8 @@
 >
     @php
         $ownDetail = $user->id == auth()->user()->id;
+        // `administrate` looks only at the viewer's role, `crud` at whose account it is
+        $canAdministrate = auth()->user()->can('crud', $user) && auth()->user()->can('administrate', $user);
         $pausedHint = InternetGuru\LaravelCommon\Support\SafeMode::active() ? __('ig-user::messages.safe-mode.paused') : null;
         // Where people hold roles in an instance, the account role says nothing to anyone but an administrator
         $showAccountRole = ! InternetGuru\LaravelUser\Support\Instances::enabled() || auth()->user()->isAdmin();
@@ -38,7 +40,7 @@
             'instances' => $instanceRoles->shouldRender() ? __('ig-user::instances.roles.heading') : null,
             'merges' => auth()->user()->can('merge', [$user, $user]) ? __('ig-user::user.merges') : null,
             'devices' => $devices !== null ? __('ig-user::user.devices') : null,
-            'history' => auth()->user()->can('administrate', $user) ? __('ig-user::user.history') : null,
+            'history' => $canAdministrate ? __('ig-user::user.history') : null,
         ]);
         $selected = array_key_first($tabs);
     @endphp

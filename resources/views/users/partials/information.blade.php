@@ -30,7 +30,7 @@
     {{-- email --}}
     <dt>
         @lang('ig-user::user.email')
-        @can('administrate', $user)
+        @if ($canAdministrate)
             @if ($pausedHint)
                 <x-ig::inactive :hint="$pausedHint" class="btn btn-link ms-2">@lang('ig-user::user.edit')</x-ig::inactive>
             @else
@@ -39,7 +39,7 @@
                     <span x-show="editEmail">@lang('ig-user::user.cancel')</span>
                 </button>
             @endif
-        @endcan
+        @endif
     </dt>
     <dd x-bind:class="{ 'user-edit-active': editEmail }">
         <span x-show="!editEmail">{{ $user->email }}</span>
@@ -81,7 +81,7 @@
     {{-- role --}}
     <dt>
         @lang('ig-user::user.role')
-        @can('administrate', $user)
+        @if ($canAdministrate)
             @if ($pausedHint)
                 <x-ig::inactive :hint="$pausedHint" class="btn btn-link ms-2">@lang('ig-user::user.edit')</x-ig::inactive>
             @else
@@ -90,7 +90,7 @@
                     <span x-show="editRole">@lang('ig-user::user.cancel')</span>
                 </button>
             @endif
-        @endcan
+        @endif
     </dt>
     <dd x-bind:class="{ 'user-edit-active': editRole }">
         <span x-show="!editRole">{!! formatUserRoleLabel($user->role) !!}</span>
