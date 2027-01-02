@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [12.6.0] - 2027-01-01
+
+_Stable release based on [12.6.0-rc.1]._
+
+## [12.6.0-rc.1] - 2027-01-01
+
+### Changed
+
+- The notice about a sign-in that ended says only that you have been signed out on this device, without naming security reasons.
+
 ## [12.5.0] - 2027-01-01
 
 _Stable release based on [12.5.0-rc.1]._
@@ -2367,6 +2377,8 @@ _Stable release based on [0.1.0-rc.1]._
 
 - New changelog file.
 
+[12.6.0]: https://github.com/internetguru/laravel-user/compare/v12.5.0...v12.6.0
+[12.6.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v12.5.0...staging
 [12.5.0]: https://github.com/internetguru/laravel-user/compare/v12.4.0...v12.5.0
 [12.5.0-rc.1]: https://github.com/internetguru/laravel-user/compare/v12.4.0...staging
 [12.4.0]: https://github.com/internetguru/laravel-user/compare/v12.3.0...v12.4.0
